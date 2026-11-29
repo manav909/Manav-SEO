@@ -798,7 +798,7 @@ ROOF_GUIDES = [
  {
   "slug": "guides/roofing-seo-cost", "also": (("/seo-for-roofers", "SEO agency for roofers: what a local SEO agency for roofing companies does"), ("/guides/local-seo-cost", "How much local SEO costs per month for any small business (2026 benchmarks)")), "parent": "seo-for-roofers",
   "title": "How Much Does Roofing SEO Cost? Honest Pricing Guide | Business Santa",
-  "desc": "What roofing SEO costs, what drives the price, what a fair package includes, and red flags to avoid. With Business Santa's own prices: free check, fixes from $120.",
+  "desc": "What roofing SEO costs, what drives the price, what a fair package includes, and red flags. With Business Santa's own prices: free check, fixes from $120.",
   "h1": "How much does roofing SEO cost?", "h1ac": "An honest answer",
   "answer": "Roofing SEO costs depend on how competitive your market is, how many towns you want to rank in, and the state of your Google Business Profile and website today. With Business Santa, the first check is free, one-time fixes start at $120 for on-page work and $160 for technical work, monthly local SEO for one location is $299 a month with no contract, and bigger plans are priced after the free check so you only pay for what your company needs.",
   "items": [
@@ -863,7 +863,7 @@ DENT_GUIDES = [
  {
   "slug": "guides/google-business-profile-for-dentists", "parent": "seo-for-dentists", "nav": "Google profile for dentists",
   "title": "Google Business Profile for Dentists: Rank in the Map Pack | Business Santa",
-  "desc": "How dental practices set up a Google Business Profile that ranks on Google Maps: categories, treatments, booking link, office photos, HIPAA-safe reviews and hours.",
+  "desc": "How dental practices set up a Google Business Profile that ranks on Google Maps: categories, treatments, booking link, photos, HIPAA-safe reviews and hours.",
   "h1": "Google Business Profile for dentists:", "h1ac": "get into the map pack",
   "answer": "To rank a dental practice on Google Maps, choose the right primary category (Dentist, or your specialty), list every treatment, add an online booking link, post real photos of your office and team, get steady reviews and reply to them without confirming anyone is a patient, and keep hours and emergency availability accurate. Google ranks map results on relevance, distance and prominence, and these steps improve the two you control.",
   "items": [
@@ -910,7 +910,7 @@ DENT_GUIDES = [
  {
   "slug": "guides/dental-seo-cost", "also": (("/guides/local-seo-cost", "How much local SEO costs per month for any small business (2026 benchmarks)"),), "parent": "seo-for-dentists", "nav": "Dental SEO cost",
   "title": "How Much Does Dental SEO Cost? Honest Pricing Guide | Business Santa",
-  "desc": "What dental SEO costs, what drives the price, what a fair package includes, and red flags to avoid. With Business Santa's own prices: free check, fixes from $120.",
+  "desc": "What dental SEO costs, what drives the price, what a fair package includes, and red flags. With Business Santa's own prices: free check, fixes from $120.",
   "h1": "How much does dental SEO cost?", "h1ac": "An honest answer",
   "answer": "Dental SEO costs depend on how competitive your area is, how many locations and treatments you want to rank for, and the state of your Google Business Profile and website today. With Business Santa, the first check is free, one-time fixes start at $120 for on-page work and $160 for technical work, monthly local SEO for one location is $299 a month with no contract, and bigger plans are priced after the free check so you only pay for what your practice needs.",
   "items": [
@@ -1129,7 +1129,7 @@ PLUMB_GUIDES = [
  {
   "slug": "guides/plumbing-seo-cost", "also": (("/guides/local-seo-cost", "How much local SEO costs per month for any small business (2026 benchmarks)"),), "parent": "seo-for-plumbers", "nav": "Plumbing SEO cost",
   "title": "How Much Does Plumbing SEO Cost? Honest Pricing Guide | Business Santa",
-  "desc": "What plumbing SEO costs, what drives the price, what a fair package includes, and red flags to avoid. With Business Santa's own prices: free check, fixes from $120.",
+  "desc": "What plumbing SEO costs, what drives the price, what a fair package includes, and red flags. With Business Santa's own prices: free check, fixes from $120.",
   "h1": "How much does plumbing SEO cost?", "h1ac": "An honest answer",
   "answer": "Plumbing SEO costs depend on how competitive your area is, how many towns and services you want to rank for, and the state of your Google Business Profile and website today. With Business Santa, the first check is free, one-time fixes start at $120 for on-page work and $160 for technical work, monthly local SEO for one location is $299 a month with no contract, and bigger plans are priced after the free check so you only pay for what your business needs.",
   "items": [
@@ -2020,3 +2020,45 @@ _wl["h1"], _wl["h1ac"] = "Wrong map pin on Google Maps?", "How to move it"
 _wl["answer"] = ("If your business address on Google Maps is right but the map pin is wrong, keep the address and move only the marker: open your Business Profile, choose Edit profile, then Location, choose Adjust and drag the map until the marker sits on your door, then save. "
                  "If the address itself is wrong, fix it first in the same Location screen, with the full official street address and any suite or unit. "
                  "If customers do not come to you, hide the address and set a service area instead. Edits usually show fast, but Google says some reviews take up to 30 days.")
+
+# 29 Nov 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 27 Nov 2026.
+# (1) insight-BS-20261129-2: the shipping guide has 15 impressions at 59.2 ("last day to ship for christmas" 4 at 77,
+# "when to ship for christmas delivery" 3 at 74). Answer-first title, H1 and first line with the exact search words,
+# USPS dates only (UPS and FedEx dates were not read this run). FAQ "What is the last day to ship for Christmas 2026?".
+_sd = next(_g for _g in HOLIDAY_GUIDES if _g["slug"] == "guides/christmas-shipping-deadlines-2026")
+_sd["date"] = "2026-11-29"
+_sd["title"] = "Last Day to Ship for Christmas 2026: USPS Dec 17 to 19 | Business Santa"
+_sd["desc"] = "The last day to ship for Christmas 2026 with USPS is December 17, 18 or 19, by service. A dated table, and how a small business sets its last order date."
+_sd["h1"], _sd["h1ac"] = "Last day to ship for Christmas 2026:", "USPS December 17 to 19"
+_sd["answer"] = ("The last day to ship for Christmas 2026 with USPS is Thursday, December 17 for USPS Ground Advantage and First-Class Mail, Friday, December 18 for Priority Mail and Saturday, December 19 for Priority Mail Express, "
+                 "for delivery before December 25 within the lower 48 states (USPS, September 22, 2026). "
+                 "Set your own last order date a day or two before the deadline of the service you use, then show that date on your Google Business Profile, at the top of your website and in every order email, so shoppers know when to buy and you avoid refunds after Christmas.")
+_sd["faq"] = [["What is the last day to ship for Christmas 2026?",
+               "With USPS, Thursday, December 17 for Ground Advantage and First-Class Mail, Friday, December 18 for Priority Mail and Saturday, December 19 for Priority Mail Express, for delivery before December 25 within the lower 48 states (USPS release of September 22, 2026). FedEx and UPS publish their own dates; check the carrier you use."],
+              ["When should I ship for Christmas delivery?",
+               "Ship on or before your carrier's date. If you need a day to pack, set your last order date one working day earlier: Wednesday, December 16 for USPS Ground Advantage. Ship earlier to Alaska, Hawaii and US territories."]] + [f for f in _sd["faq"] if not f[0].startswith("What is the last day to ship for Christmas 2026 with USPS")]
+
+# (2) insight-BS-20261129-2: the Black Friday, Small Business Saturday and Cyber Monday guides rank better (32.0 and 32.9
+# for two of them) but lose their reason after 30 Nov, so each gets a short "Next" block to the shipping guide and the
+# Christmas promotion ideas guide, with the anchors the insight names.
+_NEXT = ('<p class="src"><b>Next: your last order date for Christmas.</b> See the <a href="/guides/christmas-shipping-deadlines-2026">last day to ship for Christmas 2026</a> '
+         '(USPS December 17 to 19) and our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas</a> for December.</p>')
+for _s in ("guides/black-friday-small-business-checklist", "guides/small-business-saturday-checklist", "guides/cyber-monday-small-business"):
+    _g = _g23(_s)
+    _g["top"] = _g.get("top", "") + _NEXT
+
+# (3) 12 Days of Business Santa, Day 2 (2 Dec): offer posts. Google Business Profile Help, "Create and manage posts on
+# your Business Profile" (support.google.com/business/answer/7342169, read 29 Nov 2026): the Offers post type needs a
+# title and dates, adds a "View offer" button, and can carry a coupon code, link and terms; posts show on Search and Maps.
+GOOGLE_POSTS = ("https://support.google.com/business/answer/7342169?hl=en", "Google Business Profile Help: Create and manage posts on your Business Profile")
+_gp = _g23("guides/christmas-google-business-profile-posts")
+_gp["date"] = "2026-11-29"
+_gp["top"] = _gp.get("top", "") + (
+ '<h2>How to add a Christmas <span class="ac" id="offer-post">Offer post</span></h2>'
+ '<ol class="steps"><li><b>Open your Business Profile.</b>Search your business name on Google while signed in, or go to business.google.com.</li>'
+ "<li><b>Choose Posts, then Add post, then Offer.</b>If you do not see Offer, use an Update post with the same details.</li>"
+ "<li><b>Add a title, a start date and an end date.</b>These are required. Google adds a View offer button to the post.</li>"
+ "<li><b>Add the extras if you have them.</b>A photo, a coupon code, a link to the offer page and short terms are optional.</li>"
+ "<li><b>Post it, then check it.</b>Posts show on Search and Maps, and a post can show as pending before it goes live. Do not put a phone number in the post text; Google may reject it.</li></ol>"
+ f'<p class="src">Source: <a href="{GOOGLE_POSTS[0]}" rel="noopener">{GOOGLE_POSTS[1]}</a>, read November 29, 2026. This is Day 2 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one Google fix a day, December 1 to 12.</p>')
+_gp["faq"] = [("How do I add an offer on my Google Business Profile?", "Open your Business Profile, choose Posts, then Add post, then the post type Offer. Add a title, a start date and an end date, plus a photo, coupon code, link and terms if you have them, then post it. Google adds a View offer button (Google Business Profile Help, read November 29, 2026).")] + list(_gp["faq"])

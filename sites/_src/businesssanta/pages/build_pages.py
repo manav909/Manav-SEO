@@ -541,6 +541,10 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <h2>The <span class="ac">12 days</span></h2>
 <p>One small business a day, December 1 to 12. Each winner appears here on their day.</p>
 <ol class="days" aria-label="The 12 days of Business Santa"><li data-day="1"><b>1</b><span>Dec 1</span><em>Gift waiting</em></li><li data-day="2"><b>2</b><span>Dec 2</span><em>Gift waiting</em></li><li data-day="3"><b>3</b><span>Dec 3</span><em>Gift waiting</em></li><li data-day="4"><b>4</b><span>Dec 4</span><em>Gift waiting</em></li><li data-day="5"><b>5</b><span>Dec 5</span><em>Gift waiting</em></li><li data-day="6"><b>6</b><span>Dec 6</span><em>Gift waiting</em></li><li data-day="7"><b>7</b><span>Dec 7</span><em>Gift waiting</em></li><li data-day="8"><b>8</b><span>Dec 8</span><em>Gift waiting</em></li><li data-day="9"><b>9</b><span>Dec 9</span><em>Gift waiting</em></li><li data-day="10"><b>10</b><span>Dec 10</span><em>Gift waiting</em></li><li data-day="11"><b>11</b><span>Dec 11</span><em>Gift waiting</em></li><li data-day="12"><b>12</b><span>Dec 12</span><em>Gift waiting</em></li></ol>
+<h2>One Google fix a day, <span class="ac">for every business</span></h2>
+<p>Not picked? Each of the 12 days also brings one holiday Google fix any US small business can do itself in a few minutes, posted on our Instagram, Facebook and YouTube. Here are the first two:</p>
+<ol class="steps"><li><b>Dec 1: set Christmas hours as Special hours.</b>Christmas Eve, Christmas Day and New Year's Day go in Special hours, not Temporarily closed. <a href="/guides/holiday-hours-on-google">How to set holiday hours on Google</a>.</li>
+<li><b>Dec 2: put your Christmas deal in an Offer post.</b>A title, a start date and an end date, and Google adds a View offer button on Search and Maps. <a href="/guides/christmas-google-business-profile-posts#offer-post">How to add an Offer post</a>.</li></ol>
 {form}
 <div class="mid"><p>Own a small business? Write to Santa yourself and get a free check.</p><a class="btn" href="/dear-business-santa">Send my wish</a></div>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
@@ -873,7 +877,7 @@ def build_results():
 <p class="src">New stories are added every week. Want proof for your industry? Ask on the free check and we will send the stories closest to your business.</p>
 {form_html('other', 'business')}"""
     graph = [{"@type": "ItemList", "name": "Business Santa client results", "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/results/{r['url']}", "name": r["title"].split(" | ")[0]} for i, r in enumerate(STORIES)]}]
-    return shell(slug, "Client Results and Case Studies | Business Santa", "Real client results from Business Santa: Google rankings, traffic and leads for US and international businesses, each with dated proof and the client’s own words.", body, graph, "Client results")
+    return shell(slug, "Client Results and Case Studies | Business Santa", "Real client results from Business Santa: Google rankings, traffic and leads for US and global businesses, each with dated proof and the client’s own words.", body, graph, "Client results")
 
 def write(slug, s):
     assert "—" not in s and "–" not in s, f"dash in {slug}"
