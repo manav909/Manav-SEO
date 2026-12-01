@@ -2062,3 +2062,187 @@ _gp["top"] = _gp.get("top", "") + (
  "<li><b>Post it, then check it.</b>Posts show on Search and Maps, and a post can show as pending before it goes live. Do not put a phone number in the post text; Google may reject it.</li></ol>"
  f'<p class="src">Source: <a href="{GOOGLE_POSTS[0]}" rel="noopener">{GOOGLE_POSTS[1]}</a>, read November 29, 2026. This is Day 2 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one Google fix a day, December 1 to 12.</p>')
 _gp["faq"] = [("How do I add an offer on my Google Business Profile?", "Open your Business Profile, choose Posts, then Add post, then the post type Offer. Add a title, a start date and an end date, plus a photo, coupon code, link and terms if you have them, then post it. Google adds a View offer button (Google Business Profile Help, read November 29, 2026).")] + list(_gp["faq"])
+
+# 1 Dec 2026 (Business Santa daily, cloud): the 30 Nov run edited these built pages by hand, so a rebuild would have
+# reverted them. Ported here word for word from the live HTML (commit 377de02) so the source matches the site again.
+_mp = _g23("guides/why-my-business-is-not-on-google-maps")
+_mp.update({'date': '2026-11-30',
+ 'title': 'Why Is My Business Not Showing on Google Maps? 10 Fixes | Business Santa',
+ 'desc': "Why is my business not showing on Google Maps? Usually it is not verified, was suspended or is too new. A 10 step cause and fix checklist, with Google's rules.",
+ 'h1': 'Why is my business not showing',
+ 'h1ac': 'on Google Maps?',
+ 'answer': 'Your business is usually not showing on Google Maps because its Google Business Profile is not verified, was suspended for a guideline problem, or is too new or too recently edited to '
+           'appear yet. Google says only verified businesses can show on Maps and Search, rankings for new businesses can take up to a month and edits up to 3 days, so check those first, then work '
+           'down the list below.',
+ 'top': '<p class="src"><b>One minute check:</b> sign in to the Google Account that manages your profile and search your business name and city on Google Maps, or search &quot;my business&quot; on '
+        'Google. If you appear for your name but not for a search like &quot;plumber near me&quot;, the problem is ranking, not visibility, and fixes 4 to 10 apply. Source: <a '
+        'href="https://support.google.com/business/answer/145585?hl=en" rel="noopener">Google Business Profile Help: Find your business on Google</a>, read November 30, 2026.</p>',
+ 'list_h': 'Business not showing on Google Maps: <span class="ac">10 causes and fixes</span>',
+ 'items': [('The profile is not verified', 'Google says only verified businesses can show their business info on Maps and Search. Fix: sign in at business.google.com and finish verification.'),
+           ('The profile is suspended or disabled',
+            'Google says a profile that breaks its guidelines becomes disabled or suspended and will not show to other users until you resolve the issue; the owner gets a notice in the account. Fix: '
+            'read the notice, fix the cause (often keywords in the name or a virtual office address), then appeal. How to get a suspended profile back.'),
+           ('The profile is new or was just edited',
+            'Google says rankings for new businesses can take up to a month to appear, and edits can take up to 3 days. Fix: wait out those windows before you change anything else, and do not create '
+            'a second profile.'),
+           ('You are searching from too far away', 'Google favors businesses close to the person searching. Fix: check results from inside your service area, not from home.'),
+           ('The wrong primary category', 'If your category does not match the search, you will not show for it. Fix: choose the most accurate primary category, then add secondary ones.'),
+           ('Missing services and details',
+            'Empty services, hours and descriptions give Google little to match. Fix: fill in services, hours, Special hours for the holidays and a plain description.'),
+           ('Too few reviews', 'Competitors with more recent reviews look more prominent. Fix: ask every happy customer, every time, with your review link.'),
+           ('Details that do not match', 'Different names, addresses or phone numbers on different sites confuse Google. Fix: make them identical everywhere.'),
+           ('A duplicate listing', 'Two profiles for one business split your signals. Fix: find and remove the duplicate.'),
+           ('A weak website', 'Your website supports your profile. Fix: one fast page per main service and city, with the same name, address and phone as the profile.')],
+ 'items_raw': [('1. The profile is not verified',
+                'Google says only verified businesses can show their business info on Maps and Search. <b>Fix:</b> sign in at business.google.com and finish verification.'),
+               ('2. The profile is suspended or disabled',
+                'Google says a profile that breaks its guidelines becomes disabled or suspended and will not show to other users until you resolve the issue; the owner gets a notice in the account. '
+                '<b>Fix:</b> read the notice, fix the cause (often keywords in the name or a virtual office address), then appeal. <a href="/guides/google-business-profile-suspended">How to get a '
+                'suspended profile back</a>.'),
+               ('3. The profile is new or was just edited',
+                'Google says rankings for new businesses can take up to a month to appear, and edits can take up to 3 days. <b>Fix:</b> wait out those windows before you change anything else, and do '
+                'not create a second profile.'),
+               ('4. You are searching from too far away', 'Google favors businesses close to the person searching. <b>Fix:</b> check results from inside your service area, not from home.'),
+               ('5. The wrong primary category',
+                'If your category does not match the search, you will not show for it. <b>Fix:</b> choose the most accurate primary category, then add secondary ones.'),
+               ('6. Missing services and details',
+                'Empty services, hours and descriptions give Google little to match. <b>Fix:</b> fill in services, hours, Special hours for the holidays and a plain description.'),
+               ('7. Too few reviews', 'Competitors with more recent reviews look more prominent. <b>Fix:</b> ask every happy customer, every time, with your review link.'),
+               ('8. Details that do not match', 'Different names, addresses or phone numbers on different sites confuse Google. <b>Fix:</b> make them identical everywhere.'),
+               ('9. A duplicate listing', 'Two profiles for one business split your signals. <b>Fix:</b> <a href="/guides/duplicate-google-business-profile">find and remove the duplicate</a>.'),
+               ('10. A weak website', 'Your website supports your profile. <b>Fix:</b> one fast page per main service and city, with the same name, address and phone as the profile.')],
+ 'also': [('/guides/google-business-profile-verification-problems', 'Google Business Profile verification problems, and how to fix them'),
+          ('/guides/google-business-profile-suspended', 'Google Business Profile suspended? How to get it back'),
+          ('/guides/duplicate-google-business-profile', 'Two listings for your business? Find and remove the duplicate'),
+          ('/guides/wrong-location-on-google-maps', 'Address right but the map pin wrong? Fix your Google Maps pin'),
+          ('/guides/google-business-profile-marked-closed', 'Temporarily closed business on Google? How to fix it')],
+ 'src_html': '<p class="src">Sources: <a href="https://support.google.com/business/answer/145585?hl=en" rel="noopener">Google Business Profile Help: Find your business on Google</a> (verification, '
+             'suspension, new profile and edit times; read November 30, 2026) and <a href="https://support.google.com/business/answer/7091" rel="noopener">How to improve your local ranking on '
+             'Google</a>.</p>',
+ 'after_src': '<div class="mid"><p>Want it fixed before Christmas? This is Day 3 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>, and our one-time <a '
+              'href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a> (until December 10, 2026) checks and fixes your profile for you.</p><a class="btn" '
+              'href="#check">Get my free check</a></div>',
+ 'faq': [['Why is my business not showing up on Google Maps when I search the name?',
+          'Search the exact business name and the city on Google Maps. If it still does not appear, check three things in this order: the profile is verified (Google says only verified businesses '
+          'show on Maps and Search), it is not suspended or disabled for a guideline problem, and it is not brand new (Google says new businesses can take up to a month to appear in results).'],
+         ['Why is my business not appearing on Google Maps after verification?',
+          'Give it time first: Google says edits can take up to 3 days to appear and rankings for new businesses up to a month. If it is still missing after that, look for a suspension or policy '
+          "notice in the Google Account that manages the profile, and check that your name, address and category follow Google's guidelines."],
+         ["Why does my business show up on my phone but not my customer's?",
+          'Results depend on where the person searching is. You may appear near your location but not near theirs. Check from inside your service area.'],
+         ['How do I check if my profile is suspended?', 'Sign in at business.google.com. A suspended profile shows a notice at the top of the dashboard.'],
+         ['Can I pay Google to show up on Maps?',
+          'You can run ads that appear on Maps, but the regular map results cannot be bought. They are earned with a complete profile, reviews and a good website.']]})
+_g23("guides/google-business-profile-marked-closed")["also"] = (('/guides/why-my-business-is-not-on-google-maps', 'Open but business not showing on Google Maps? 10 fixes'),
+ ('/guides/holiday-hours-on-google', 'Closed only for the holiday? Set special hours instead'),
+ ('/guides/google-business-profile-calls-dropped', 'Calls from Google dropped? What to check first'),
+ ('/guides/duplicate-google-business-profile', 'Two listings for your business? Find and remove the duplicate'))
+_g23("guides/wrong-location-on-google-maps")["also"] = (('/guides/why-my-business-is-not-on-google-maps', 'Business not showing on Google Maps at all? 10 fixes'),
+ ('/guides/google-business-profile-verification-problems', 'Asked to verify again after an address change?'),
+ ('/guides/duplicate-google-business-profile', 'Old address still showing? Check for a duplicate listing'))
+_sd2 = next(_g for _g in HOLIDAY_GUIDES if _g["slug"] == "guides/christmas-shipping-deadlines-2026")
+_sd2["date"] = "2026-11-30"
+_SD_CHUNK = '<p>Dates from the USPS release of September 22, 2026, for expected delivery before December 25. USPS says Ground Advantage to Alaska, Hawaii and US territories can take 10 days or more, so set an earlier date for those buyers. Ship with FedEx or UPS? See their rules for Christmas 2026 just below.</p>\n<h2 id="ups-fedex">UPS and FedEx <span class="ac">for Christmas 2026</span></h2><div class="tbl"><table><thead><tr><th>Carrier</th><th>What it says for Christmas 2026</th><th>Christmas Eve and Christmas Day</th></tr></thead><tbody><tr><td><b>UPS</b></td><td>No single last day to ship. UPS says it depends on the service, where the package starts, where it goes and when it must arrive, and points to its Calculate Time and Cost tool. UPS 2nd Day Air sent on December 14, 15, 16 or 21 and UPS 3 Day Select sent on December 14 or 15 may need an extra day in transit.</td><td>Thursday, December 24: no UPS Ground pickup; Air pickup only if arranged by Friday, December 18; deliveries run. Friday, December 25: closed.</td></tr><tr><td><b>FedEx</b></td><td>FedEx publishes last ship dates for each service for arrival by Thursday, December 24, 2026, in its 2026 holiday PDF. Its Ground and Home Delivery dates assume a regular pickup or a drop off at a staffed FedEx location, and Ground transit is typically 1 to 5 business days in the lower 48 states.</td><td>Thursday, December 24: modified service and modified Ground pickups. Friday, December 25: closed.</td></tr></tbody></table></div><p>Read on ups.com and fedex.com on November 30, 2026. UPS also says a limited number of UPS Ground packages need extra time in transit from November 16, 2026 to January 8, 2027. Our tip: look up your own route in the carrier tool, then set your UPS or FedEx Ground last order date one working day before that ship date, as with USPS.</p>'
+_SD_SRC = '<p class="src">Sources: <a href="https://support.google.com/business/answer/7091" rel="noopener">Google Business Profile Help: How to improve your local ranking on Google</a>; <a href="https://about.usps.com/newsroom/national-releases/2026/0922-usps-recommends-2026-holiday-mailing-shipping-dates.htm" rel="noopener">USPS newsroom: USPS recommends 2026 holiday mailing and shipping dates (September 22, 2026)</a>; <a href="https://www.fedex.com/content/dam/fedex/us-united-states/services/2026_Peak_Last_Day_to_ship.pdf" rel="noopener">FedEx: 2026 last day to ship for arrival by December 24, 2026 (PDF)</a>; <a href="https://www.fedex.com/en-us/holiday/last-days-to-ship.html" rel="noopener">FedEx: holiday schedule and last days to ship</a>; <a href="https://www.ups.com/us/en/support/shipping-support/shipping-services/holiday-shipping-schedule" rel="noopener">UPS holiday schedule</a>; <a href="https://support.google.com/business/answer/7342169?hl=en" rel="noopener">Google Business Profile Help: Create and manage posts</a>; <a href="https://support.google.com/business/answer/6303076" rel="noopener">Google Business Profile Help: How to set special hours</a>.</p>'
+def _sdfix(sec):
+    h, b = sec
+    if "FedEx publishes its own chart" in b:
+        i = b.index("<p>Dates from the USPS release"); j = b.index("</p>", i) + 4
+        b = b[:i] + _SD_CHUNK + b[j:]
+    return (h, b)
+for _k in ("pre", "post"):
+    if _sd2.get(_k): _sd2[_k] = [_sdfix(x) for x in _sd2[_k]]
+_sd2["src_html"] = _SD_SRC
+_sd2["faq"] = [['What is the last day to ship for Christmas 2026?',
+  'With USPS, Thursday, December 17 for Ground Advantage and First-Class Mail, Friday, December 18 for Priority Mail and Saturday, December 19 for Priority Mail Express, for delivery before December '
+  '25 within the lower 48 states (USPS release of September 22, 2026). FedEx lists a last ship date for each service for arrival by December 24 in its 2026 holiday PDF. UPS gives no single date and '
+  'points to its Calculate Time and Cost tool; it has no Ground pickup on December 24 and is closed on December 25 (both read November 30, 2026).'],
+ ['What is the last day to ship UPS for Christmas 2026?',
+  'UPS does not publish one date. It says the last day depends on the service, the start and end of the trip and the arrival date, and points to its Calculate Time and Cost tool. On Thursday, '
+  'December 24 there is no UPS Ground pickup and Air pickup needs to be arranged by Friday, December 18; UPS is closed on December 25 (ups.com, read November 30, 2026).'],
+ ['When should I ship for Christmas delivery?',
+  "Ship on or before your carrier's date. If you need a day to pack, set your last order date one working day earlier: Wednesday, December 16 for USPS Ground Advantage. Ship earlier to Alaska, "
+  'Hawaii and US territories.'],
+ ['What last order date should a small business use?',
+  "One working day before your carrier's ship-by date if you need a day to pack, or the same day if you ship orders the day they come in. For USPS Ground Advantage that usually means Wednesday, "
+  'December 16.'],
+ ['How do I show my holiday shipping cutoff on Google?',
+  'Add an Update or Offer post on your Google Business Profile with the date and a photo, keep it fresh until the date, then replace it with your pickup or gift card message.'],
+ ['Can Business Santa set this up for me?',
+  'Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a '
+  'ChatGPT check, usually done in 3 to 7 days.']]
+
+# 1 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days 23 to 29 Nov 2026.
+# (1) insight-scn-scenario-BS-1796044632564-1, experiment BS-E16: /guides/remove-fake-google-reviews had 34 impressions at
+# 46.2 on review searches ("google review removal request", "false review on google", "how do you dispute a google
+# review"). Title and H1 answer the question, a two sentence answer, a dated "What changed in 2026" box, 3 new FAQs and
+# links with the anchor "remove a fake Google review" from the dentist, salon and roofer profile guides and the Maps guide.
+# Sources read 1 Dec 2026: Google's Keyword blog (16 Apr 2026) and Search Engine Roundtable (20 Oct 2026).
+GOOGLE_PROTECT = ("https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/", "Google Keyword blog: New ways we're protecting businesses on Maps (April 16, 2026)")
+SER_APPEALS = ("https://www.seroundtable.com/google-business-profiles-review-appeals-delays-42331.html", "Search Engine Roundtable: Google Business Profiles review appeals are delayed again (October 20, 2026)")
+_TUNE = ('<div class="mid"><p>Want help before Christmas? Get a free check of your Google profile, or book our one-time '
+         '<a href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a> (until December 10, 2026). '
+         'This fix is also part of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>.</p><a class="btn" href="#check">Get my free check</a></div>')
+_fr = _g23("guides/remove-fake-google-reviews")
+_fr["date"] = "2026-12-01"
+_fr["title"] = "How to Remove a Fake Google Review in 2026 | Business Santa"
+_fr["desc"] = "Remove a fake Google review in 2026: report it in the Reviews Management Tool under the policy it breaks, appeal once if Google says no, and reply calmly."
+_fr["h1"], _fr["h1ac"] = "How to remove a fake Google review (2026):", "report, appeal once, reply"
+_fr["answer"] = ("To remove a fake Google review, report it in Google's Reviews Management Tool and pick the exact policy it breaks, such as fake engagement, off topic or harassment, then check its status after a few days. "
+                 "If Google finds no violation, appeal once, and reply calmly in public while you wait. Only Google can remove a review, and a real but unfair review stays up, so outweigh it with fresh reviews from real customers.")
+_fr["top"] = _fr.get("top", "") + (
+ '<div class="note"><p><b>What changed in 2026</b></p><ul>'
+ '<li><b>Review extortion is easier to catch.</b> Google says its systems now better detect scam patterns such as demands for payment to remove fake one-star reviews, and owners can report these scams on a separate form.</li>'
+ '<li><b>A sudden flood of fake reviews can be paused.</b> Google says that when it sees a sudden spike in spam reviews it will remove the fake content, pause new reviews on the profile, alert the owner and show a notice on the profile.</li>'
+ '<li><b>Appeals can take longer.</b> Search Engine Roundtable reported on October 20, 2026 that Google posted &quot;Due to high volume of review related appeals, processing times are currently extended&quot;, with no timeframe, and asked owners not to file duplicate appeals.</li></ul>'
+ f'<p class="src">Sources: <a href="{GOOGLE_PROTECT[0]}" rel="noopener">{GOOGLE_PROTECT[1]}</a>; <a href="{SER_APPEALS[0]}" rel="noopener">{SER_APPEALS[1]}</a>. Read December 1, 2026. No one can promise a removal; Google decides.</p></div>')
+_fr["src"] = tuple(_fr.get("src", ())) + (GOOGLE_PROTECT, SER_APPEALS)
+_fr["after_src"] = _TUNE
+_fr["faq"] = [
+ ("How do I dispute a Google review?", "Report it in Google's Reviews Management Tool (or with Report review on Google Maps) and choose the policy it breaks. If the status later says no policy violation, use Appeal eligible reviews in the same tool. Each review can be appealed once, so say clearly which policy it breaks and keep your evidence."),
+ ("What happens when you report a fake review on Google?", "Google checks the review against its content policies. In the Reviews Management Tool the status shows Decision pending until it is checked, then either the review is removed, or Report reviewed, no policy violation, which you can appeal once. Google says checking usually takes several days, and appeals have taken longer during busy periods in 2026."),
+ ("Will Google remove fake reviews?", "Google removes reviews that break its policies, such as fake engagement, reviews from people who were never customers, harassment and off topic posts. A harsh but honest review stays up. In 2026 Google also said it pauses new reviews on a profile under a sudden spam attack and alerts the owner."),
+] + list(_fr["faq"])
+_FR_LINK = ("/guides/remove-fake-google-reviews", "Fake 1-star review? How to remove a fake Google review")
+for _s in ("guides/google-business-profile-for-dentists", "guides/google-business-profile-for-salons", "guides/google-business-profile-for-roofers", "guides/why-my-business-is-not-on-google-maps"):
+    _g = _g23(_s)
+    if not any(a[0] == _FR_LINK[0] for a in _g.get("also", ())):
+        _g["also"] = tuple(_g.get("also", ())) + (_FR_LINK,)
+
+# (2) council W49 point 2, experiment C1: an answer-first guide on Google's Ask Maps appointment finding and calls
+# (US, from 16 Nov 2026; PPC Land read 1 Dec 2026), Day 4 of the 12 Days. Google has not said which profile fields the
+# calls use or how to opt out, so the guide says only that and gives owner checks, not promises.
+GUIDES.append({
+ "slug": "guides/google-ask-maps-calling-your-business", "date": "2026-12-01", "nav": "Google Maps calling your business",
+ "src": (ASK_MAPS, GOOGLE_SPECIAL),
+ "title": "Is Google Maps Calling Your Business? Ask Maps, 2026 | Business Santa",
+ "desc": "Since November 16, 2026, Google's Ask Maps can find open slots and call US beauty, pet care, auto and home repair businesses. What it does and 5 checks.",
+ "also": (("/guides/holiday-hours-on-google", "Set holiday hours on Google the right way"), ("/guides/google-business-profile-for-salons#ask-maps", "Salons: 3 checks so Google Maps does not skip you"),
+          ("/guides/why-my-business-is-not-on-google-maps", "Business not showing on Google Maps? 10 fixes"), ("/12-days-of-business-santa", "12 Days of Business Santa: one Google fix a day")),
+ "h1": "Is Google Maps calling your business?", "h1ac": "What Ask Maps does, and 5 checks",
+ "answer": ("Yes, it may be. Since November 16, 2026, Google's Ask Maps in the US can look for open appointment slots at nearby beauty, pet care, auto and home repair businesses and phone local businesses for the person asking, who then decides what to book. "
+            "Google has not said how a business can opt out, so the safe move is to be ready: answer the phone in business hours, keep your hours, holiday hours and booking link right on your Business Profile, and list your services in plain words."),
+ "list_h": '5 checks so Ask Maps <span class="ac">does not skip you</span>',
+ "items": [
+  ("Answer every call in business hours", "A call that rings out looks like a closed business, to a customer and to an assistant. Forward calls to a phone someone carries, or set a clear voicemail with your next open times."),
+  ("Keep your hours and holiday hours right", "Ask Maps looks for open slots, so your hours on Google must match the hours you really work. Set Christmas Eve, Christmas Day and New Year's Day as Special hours on your Business Profile."),
+  ("Make your booking link work on a phone", "If you take bookings online, open the booking link on your Business Profile from your own phone and book a test slot. A broken or slow booking page loses the customer at the last step."),
+  ("List your services in plain words, with prices", "Name each service the way customers say it, such as gel manicure, dog grooming, brake repair or water heater repair, with a price or a from price where you can, so it is clear you do what was asked."),
+  ("Treat an automated call like a customer", "Give the open times and the price clearly, and never share another customer's details. If the call offers a way to stop future calls and you do not want them, use it."),
+ ],
+ "after_src": _TUNE,
+ "faq": [
+  ("Is Google Maps calling businesses now?", "Yes. PPC Land reported that from November 16, 2026, Ask Maps in the US can find beauty, pet care, auto and home repair appointments online and call local businesses for the person asking, on Android and iOS, with more regions coming later."),
+  ("Can I stop Google Maps from calling my business?", "Google has not said how a business can opt out of Ask Maps calls (PPC Land, November 16, 2026). Check your Business Profile settings for call options, and treat each call as a possible customer until Google says more."),
+  ("Does Ask Maps book the appointment for the customer?", "Google's example is a request like \"Find me a 4 p.m. nail appointment near me\". Ask Maps shows open slots across nearby businesses, and the person decides what to book."),
+  ("Which Business Profile details does Ask Maps use?", "Google has not listed them. Hours, attributes and photos all sit in your Business Profile, so keep them current, along with your services, prices and booking link."),
+ ],
+})
+
+# (3) 12 Days page: Dec 4 (Ask Maps) and Dec 5 (fake 1-star review) fixes are added in build_pages.py.
+_fr["list_h"] = 'Remove a fake Google review <span class="ac">in 10 steps</span>'
+_AMG = ("/guides/google-ask-maps-calling-your-business", "Is Google Maps calling your business? Ask Maps, 5 checks")
+for _s in ("guides/google-business-profile-for-salons", "guides/holiday-hours-on-google"):
+    _g = _g23(_s)
+    if not any(a[0] == _AMG[0] for a in _g.get("also", ())):
+        _g["also"] = tuple(_g.get("also", ())) + (_AMG,)

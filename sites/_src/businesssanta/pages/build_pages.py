@@ -56,7 +56,7 @@ ol.steps b{display:block;color:var(--ink);font-family:var(--fh);letter-spacing:-
 .cta .row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .by{display:flex;align-items:center;gap:14px;margin:40px 0 0;padding:16px;border-radius:18px;background:var(--soft)}.by img{border-radius:50%;flex:none}.by p{margin:2px 0 0;font-size:.92rem}
 .src{margin-top:10px;font-size:.88rem;color:var(--mut)}
-.also{margin:18px 0 0;padding:14px 18px;background:#f5f7fb;border-radius:12px;font-size:.98rem}.also a{font-weight:600}
+.also{margin:18px 0 0;padding:14px 18px;background:#f5f7fb;border-radius:12px;font-size:.98rem}.note{margin:18px 0 0;padding:14px 18px;background:#f5f7fb;border-left:4px solid #FDB913;border-radius:12px}.note p{margin:0}.note ul{margin:8px 0 0;padding-left:20px}.note li{margin:6px 0}.also a{font-weight:600}
 .rel{margin:48px 0 0}.rel ul{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}.rel a{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--soft);box-shadow:0 0 0 1px var(--line);text-decoration:none;font-size:.92rem}
 .proof{margin-top:18px}.proof .sum{display:flex;align-items:center;gap:12px;margin-bottom:12px}.proof .sum b{font:800 2.2rem var(--fh);color:var(--ink)}.proof .sum span{font-size:.92rem}.st{color:#f5a400;letter-spacing:2px}
 .rv{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.rv{grid-template-columns:repeat(3,1fr)}}
@@ -303,10 +303,14 @@ def _old_cta(k, who):
             '<p>A real person on our team checks how you show up on Google, Google Maps and ChatGPT, and sends you a short plain-English report with your top 3 fixes.</p>'
             f'<div class="row"><a class="btn" href="/?type={k}#check">Get my free check</a><a class="btn wa" href="{WA}" rel="noopener">WhatsApp us</a></div></section>')
 
-def byline():
+def _mdy(d):
+    import datetime as _dt
+    x = _dt.date.fromisoformat(d); return x.strftime('%B ') + str(x.day) + x.strftime(', %Y')
+
+def byline(d=None):
     return ('<div class="by"><img src="/assets/img/logo-96.webp" alt="Manav S" width="56" height="56" loading="lazy">'
             '<div><b>Written by Manav S</b><p>Founder of Business Santa and SEO Season. 10+ years in SEO and 3,000+ orders for businesses in the US and worldwide. '
-            f'Updated November 2026.</p></div></div>')
+            f'Updated {_mdy(d) if d else "November 2026"}.</p></div></div>')
 
 def google_src(extra=()):
     links = "; ".join(f'<a href="{u}" rel="noopener">{E(t)}</a>' for u, t in [GOOGLE_LOCAL, *extra])
@@ -427,7 +431,8 @@ def also_html(g):
 def build_guide(g):
     url = f"{SITE}/{g['slug']}"
     og_img = guide_img.make(g)
-    items = "".join(f"<li><b>{E(t)}</b>{E(d)}</li>" for t, d in g["items"])
+    # "items_raw" (optional): the same list with HTML bodies (links, <b>Fix:</b>) shown on the page; "items" still feeds the ItemList.
+    items = "".join(f"<li><b>{E(t)}</b>{d}</li>" for t, d in g["items_raw"]) if g.get("items_raw") else "".join(f"<li><b>{E(t)}</b>{E(d)}</li>" for t, d in g["items"])
     groups = "".join(f'<h3>{E(n)}</h3><ul class="qs">{"".join(f"<li>{E(q)}</li>" for q in qs)}</ul>' for n, qs in g.get("groups", []))
     groups = f'<h2>The keywords, <span class="ac">by job</span></h2><div class="kw">{groups}</div><h2>How to <span class="ac">use them</span></h2>' if groups else ""
     sec = lambda k: "".join(f"<h2>{h}</h2>{b}" for h, b in g.get(k, ()))  # optional raw-HTML sections ("pre" after the answer, "post" after the list)
@@ -439,10 +444,10 @@ def build_guide(g):
 <ol class="steps">{items}</ol>
 {sec("post")}
 {also_html(g)}
-{google_src(g.get('src', ()))}
+{g.get('src_html') or google_src(g.get('src', ()))}{g.get('after_src', '')}
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(g['faq'])}
-{byline()}
+{byline(g.get('date'))}
 {(holiday_offer() + holiday_cluster(g["slug"])) if g.get("holiday") else cluster_html(g["parent"], g["slug"]) if g.get("parent") else ""}
 {cta(_par(g)["k"], _par(g)["biz"]) if g.get("parent") else cta('other', 'business')}"""
     art = {"@type": "Article", "@id": url + "#article", "headline": g["title"].split(" | ")[0], "description": g["desc"],
@@ -542,9 +547,12 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <p>One small business a day, December 1 to 12. Each winner appears here on their day.</p>
 <ol class="days" aria-label="The 12 days of Business Santa"><li data-day="1"><b>1</b><span>Dec 1</span><em>Gift waiting</em></li><li data-day="2"><b>2</b><span>Dec 2</span><em>Gift waiting</em></li><li data-day="3"><b>3</b><span>Dec 3</span><em>Gift waiting</em></li><li data-day="4"><b>4</b><span>Dec 4</span><em>Gift waiting</em></li><li data-day="5"><b>5</b><span>Dec 5</span><em>Gift waiting</em></li><li data-day="6"><b>6</b><span>Dec 6</span><em>Gift waiting</em></li><li data-day="7"><b>7</b><span>Dec 7</span><em>Gift waiting</em></li><li data-day="8"><b>8</b><span>Dec 8</span><em>Gift waiting</em></li><li data-day="9"><b>9</b><span>Dec 9</span><em>Gift waiting</em></li><li data-day="10"><b>10</b><span>Dec 10</span><em>Gift waiting</em></li><li data-day="11"><b>11</b><span>Dec 11</span><em>Gift waiting</em></li><li data-day="12"><b>12</b><span>Dec 12</span><em>Gift waiting</em></li></ol>
 <h2>One Google fix a day, <span class="ac">for every business</span></h2>
-<p>Not picked? Each of the 12 days also brings one holiday Google fix any US small business can do itself in a few minutes, posted on our Instagram, Facebook and YouTube. Here are the first two:</p>
+<p>Not picked? Each of the 12 days also brings one holiday Google fix any US small business can do itself in a few minutes, posted on our Instagram, Facebook and YouTube. Here are the fixes so far:</p>
 <ol class="steps"><li><b>Dec 1: set Christmas hours as Special hours.</b>Christmas Eve, Christmas Day and New Year's Day go in Special hours, not Temporarily closed. <a href="/guides/holiday-hours-on-google">How to set holiday hours on Google</a>.</li>
-<li><b>Dec 2: put your Christmas deal in an Offer post.</b>A title, a start date and an end date, and Google adds a View offer button on Search and Maps. <a href="/guides/christmas-google-business-profile-posts#offer-post">How to add an Offer post</a>.</li></ol>
+<li><b>Dec 2: put your Christmas deal in an Offer post.</b>A title, a start date and an end date, and Google adds a View offer button on Search and Maps. <a href="/guides/christmas-google-business-profile-posts#offer-post">How to add an Offer post</a>.</li>
+<li><b>Dec 3: make sure shoppers can find you on Maps.</b>Search your business name and city on Google Maps. Not there? Google says only verified businesses show, new ones can take up to a month and edits up to 3 days. <a href="/guides/why-my-business-is-not-on-google-maps">Business not showing on Google Maps: 10 fixes</a>.</li>
+<li><b>Dec 4: get ready for Google Maps to call you.</b>Since November 16, 2026, Ask Maps can look for open slots and call US beauty, pet care, auto and home repair businesses. Answer in business hours and keep your hours and booking link right. <a href="/guides/google-ask-maps-calling-your-business">Is Google Maps calling your business? 5 checks</a>.</li>
+<li><b>Dec 5: a fake 1-star review before Christmas?</b>Report it in Google's Reviews Management Tool under the policy it breaks, appeal once if Google says no, and reply calmly while you wait. <a href="/guides/remove-fake-google-reviews">How to remove a fake Google review</a>.</li></ol>
 {form}
 <div class="mid"><p>Own a small business? Write to Santa yourself and get a free check.</p><a class="btn" href="/dear-business-santa">Send my wish</a></div>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
@@ -611,7 +619,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
     return shell(p["slug"], p["title"], p["desc"], body, [faq_ld(url, p["faq"])], "Dear Business Santa")
 
 NICE = {"slug": "nice-list",
-  "title": "Business Santa's Nice List 2026: US Small Businesses Doing Google Right | Business Santa",
+  "title": "Business Santa's Nice List 2026: US Small Businesses Doing Google Right",
   "desc": "10 US small businesses whose Google profiles help customers find them, checked on Google on Nov 19, 2026: strong ratings, real reviews, hours and a website.",
   "checked": "November 19, 2026",
   "list": [("Austin's Greatest Plumbing", "Plumber", "Austin, TX", "plumber", 5.0, 355, 4),
