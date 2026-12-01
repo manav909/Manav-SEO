@@ -178,6 +178,15 @@ export async function siteChecksCronTick() {
   return { ran };
 }
 
+/* Team pages only: say what the database actually refused, so a missing
+   table and a blocked write are never confused. */
+function saveErrorText(err: any): string {
+  const code = String(err?.code || "");
+  if (code === "42P01" || /does not exist/i.test(String(err?.message || ""))) return MIGRATION_HINT;
+  if (code === "42501" || /row-level security/i.test(String(err?.message || ""))) return "The database refused to save the checks (row security). The server is not using the Supabase service-role key.";
+  return `Couldn't save the checks: ${String(err?.message || err).slice(0, 200)}`;
+}
+
 /* ─── Actions ─────────────────────────────────────────────────── */
 
 export async function handleSiteFoundations(action: string, body: any): Promise<any | null> {
@@ -201,7 +210,7 @@ export async function handleSiteFoundations(action: string, body: any): Promise<
       const pid = String(body?.projectId || "");
       if (!pid) return { success: false, error: "projectId required" };
       const err = await saveChecks(pid, await runAutoChecks(pid));
-      if (err) return { success: false, error: MIGRATION_HINT };
+      if (err) return { success: false, error: saveErrorText(err) };
       return { success: true, ...(await listChecks(pid)) };
     }
     case "cps_site_check_set": {
@@ -211,7 +220,7 @@ export async function handleSiteFoundations(action: string, body: any): Promise<
       if (!pid || !def) return { success: false, error: "Unknown check" };
       if (!["good", "todo", "in_progress"].includes(status)) return { success: false, error: "Unknown status" };
       const err = await saveChecks(pid, [{ ...def, status: status as Status, detail: String(body?.detail || "").trim().slice(0, 300) || (status === "good" ? "Checked by your team." : "Your team is on it."), source: "team" }]);
-      return err ? { success: false, error: MIGRATION_HINT } : { success: true };
+      return err ? { success: false, error: saveErrorText(err) } : { success: true };
     }
     default: return null;
   }
