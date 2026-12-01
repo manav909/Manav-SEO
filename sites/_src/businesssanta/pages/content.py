@@ -2247,3 +2247,48 @@ for _s in ("guides/google-business-profile-for-salons", "guides/holiday-hours-on
     _g = _g23(_s)
     if not any(a[0] == _AMG[0] for a in _g.get("also", ())):
         _g["also"] = tuple(_g.get("also", ())) + (_AMG,)
+
+# 1 Dec 2026 (claude-chat, from Manav's plumber AI search draft): new plumbing cluster guide on getting named in ChatGPT and AI search.
+# Facts checked 1 Dec 2026: OpenAI bots page (OAI-SearchBot controls ChatGPT search inclusion), Perplexity bots page (PerplexityBot),
+# Google "AI features and your website" (no extra requirements or special schema for AI Overviews, last updated 10 Dec 2025).
+PLUMB_GUIDES.append({
+ "slug": "guides/how-plumbers-get-named-in-chatgpt", "parent": "seo-for-plumbers", "date": "2026-12-01", "nav": "Plumbers on ChatGPT and AI search",
+ "title": "How Plumbers Get Named in ChatGPT and AI Search | Business Santa",
+ "desc": "How plumbing companies get named when homeowners ask ChatGPT, Google AI Overviews or Perplexity for a plumber: what they read, and 7 steps to take first.",
+ "h1": "How plumbers get named in ChatGPT", "h1ac": "and other AI search",
+ "answer": ("A plumbing company gets named in ChatGPT, Google AI Overviews and Perplexity when those tools can read clear, matching facts about it across the web: "
+            "its own website, its Google, Bing and Apple Maps listings, Yelp and trade directories, reviews and local articles. "
+            "The plumbers who get named say plainly which jobs they do, which towns they cover and when they answer, say it the same way everywhere, "
+            "let the AI search crawlers read their site, and have reviews that describe real jobs. No one can guarantee a recommendation, because answers change with every question."),
+ "list_h": '7 steps that get a plumber <span class="ac">named first</span>',
+ "items": [
+  ("Keep your details the same everywhere", "Name, address, phone, service area, hours and emergency hours should read the same on your website, Google, Bing Places, Apple Business Connect, Yelp and the trade directories. Conflicting details make AI tools less sure about you."),
+  ("Let the AI search crawlers in", "Check your robots.txt allows Googlebot, Bingbot, OAI-SearchBot and PerplexityBot. OpenAI says sites that block OAI-SearchBot are not shown in ChatGPT search answers."),
+  ("Give each core job its own page", "Drain cleaning, water heater repair, leak detection, sewer line work and burst pipes, each on its own plain-English page that says who you serve, how fast you arrive and what the first visit involves."),
+  ("Put emergency facts where they can be read", "Response times, after-hours availability and the towns you cover, written as text on your site and listings. A homeowner asking for an emergency plumber wants speed, and so does the answer."),
+  ("Get winter and holiday pages ready early", "Frozen pipe and no hot water pages should be live before the first hard freeze, and holiday hours set on Google and your site before Christmas Eve, when emergency calls come in and wrong hours bring angry reviews."),
+  ("Earn reviews that describe the job", "\"Found our slab leak and fixed it the same afternoon\" gives an AI tool far more to say than five stars alone. Ask right after the job, reply to every review, and mention the service and town naturally."),
+  ("Get mentioned in local sources", "Local news, best-of lists, neighborhood guides and community pages that name your company give AI tools another trusted source to point to."),
+ ],
+ "post": (("How to check <span class=\"ac\">whether ChatGPT names you</span>",
+           "<p>Ask ChatGPT, Google, Gemini and Perplexity the same questions your customers ask, such as \"who can fix a leaking water heater near [your town] tonight\", and note whether your company appears and what is said about it. "
+           "Use the same questions every month so the results can be compared fairly. Google says there are no extra requirements and no special markup needed to appear in its AI Overviews: a page only has to be indexed and able to show in Search. "
+           "Structured data still helps machines read your services and service area, as long as it matches what the page shows.</p>"),),
+ "src": (("https://developers.openai.com/api/docs/bots", "OpenAI: Overview of OpenAI crawlers"),
+         ("https://docs.perplexity.ai/guides/bots", "Perplexity: Perplexity crawlers"),
+         ("https://developers.google.com/search/docs/appearance/ai-features", "Google Search Central: AI features and your website")),
+ "also": (("/seo-for-plumbers", "SEO for plumbers: what we do for plumbing companies"),
+          ("/guides/emergency-plumber-seo", "Emergency plumber SEO: get the 24 hour calls first"),
+          ("/ai-search-optimization", "AI search optimization for small businesses")),
+ "faq": [
+  ("What is GEO for plumbers?", "GEO, or generative engine optimization, is the work of making AI tools like ChatGPT, Google AI Overviews and Perplexity find, describe and recommend your plumbing company correctly. For a plumber it mostly means clear job and town pages, matching listings, open crawler access and reviews that describe real jobs."),
+  ("Is GEO different from regular SEO?", "They overlap heavily. GEO puts extra weight on plain answers, the same facts everywhere and mentions in the sources AI tools rely on, while the basics, a fast readable website and a strong Google Business Profile, serve both."),
+  ("Can anyone guarantee ChatGPT will recommend my plumbing company?", "No, and be careful with anyone who promises it. AI answers change with the wording of each question and the sources the tool finds that day."),
+  ("Do I still need Google Maps work if I want AI answers?", "Yes. AI tools lean on the same listings and reviews that power your Google Maps presence, so each effort supports the other."),
+  ("How often should I check what AI says about my plumbing company?", "Once a month works well, with the same set of questions each time. Our free check includes what ChatGPT says about your business today."),
+  ("How much does Business Santa charge for this?", "The free check costs nothing and covers AI search. One-time fixes start at $120 for on-page work and $160 for technical work, and monthly local SEO for one location is $299 a month with no contract. You keep your website and Google accounts in your name and get a short update on WhatsApp every week."),
+ ],
+})
+_PAI = ("/guides/how-plumbers-get-named-in-chatgpt", "How plumbers get named in ChatGPT and AI search")
+_also23("guides/emergency-plumber-seo", _PAI)
+_more23("seo-for-plumbers", _PAI)
