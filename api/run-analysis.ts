@@ -246,14 +246,64 @@ async function googleCount(query: string): Promise<number> {
   } catch (_e) { return 0; }
 }
 
+/* Build 1 Dec 2026: rankings must be checked in the client's own country.
+   The old check always scraped google.com from the server's (US) location, so
+   a German shop ranking #1 on google.de was reported "Not in top 30". */
+const TLD_COUNTRY: Record<string, { gl: string; hl: string; host: string }> = {
+  'de': { gl: 'de', hl: 'de', host: 'www.google.de' },
+  'at': { gl: 'at', hl: 'de', host: 'www.google.at' },
+  'ch': { gl: 'ch', hl: 'de', host: 'www.google.ch' },
+  'it': { gl: 'it', hl: 'it', host: 'www.google.it' },
+  'fr': { gl: 'fr', hl: 'fr', host: 'www.google.fr' },
+  'es': { gl: 'es', hl: 'es', host: 'www.google.es' },
+  'nl': { gl: 'nl', hl: 'nl', host: 'www.google.nl' },
+  'be': { gl: 'be', hl: 'nl', host: 'www.google.be' },
+  'pt': { gl: 'pt', hl: 'pt', host: 'www.google.pt' },
+  'pl': { gl: 'pl', hl: 'pl', host: 'www.google.pl' },
+  'se': { gl: 'se', hl: 'sv', host: 'www.google.se' },
+  'no': { gl: 'no', hl: 'no', host: 'www.google.no' },
+  'dk': { gl: 'dk', hl: 'da', host: 'www.google.dk' },
+  'fi': { gl: 'fi', hl: 'fi', host: 'www.google.fi' },
+  'gr': { gl: 'gr', hl: 'el', host: 'www.google.gr' },
+  'ie': { gl: 'ie', hl: 'en', host: 'www.google.ie' },
+  'uk': { gl: 'gb', hl: 'en', host: 'www.google.co.uk' },
+  'au': { gl: 'au', hl: 'en', host: 'www.google.com.au' },
+  'nz': { gl: 'nz', hl: 'en', host: 'www.google.co.nz' },
+  'ca': { gl: 'ca', hl: 'en', host: 'www.google.ca' },
+  'in': { gl: 'in', hl: 'en', host: 'www.google.co.in' },
+  'sg': { gl: 'sg', hl: 'en', host: 'www.google.com.sg' },
+  'ae': { gl: 'ae', hl: 'en', host: 'www.google.ae' },
+  'za': { gl: 'za', hl: 'en', host: 'www.google.co.za' },
+};
+const DEFAULT_COUNTRY = { gl: 'us', hl: 'en', host: 'www.google.com' };
+
+export function countryForDomain(domain: string): { gl: string; hl: string; host: string } {
+  const host = (domain || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  const tld = host.split('.').pop() || '';
+  return TLD_COUNTRY[tld] || DEFAULT_COUNTRY;
+}
+
+/* A Google page with no organic results (consent wall, robot check, empty
+   reply) must never be read as "not ranking". */
+function looksBlocked(html: string): boolean {
+  if (!html || html.length < 5000) return true;
+  if (/unusual traffic|consent\.google\.|before you continue|ungew\u00f6hnlichen Datenverkehr|\/sorry\/index/i.test(html)) return true;
+  const organic = (html.match(/<h3/gi) || []).length;
+  return organic < 3;
+}
+
 async function checkGoogleRank(keyword: string, domain: string): Promise<{ found: boolean; position: number | null; page: number | null; snippet: string; positionLabel: string }> {
   try {
     const enc = encodeURIComponent(keyword);
-    const r = await fetch(`https://www.google.com/search?q=${enc}&num=30`, {
+    const loc = countryForDomain(domain);
+    const r = await fetch(`https://${loc.host}/search?q=${enc}&num=30&gl=${loc.gl}&hl=${loc.hl}&pws=0`, {
       headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
       signal: AbortSignal.timeout(10000),
     });
     const html = await r.text();
+    if (looksBlocked(html)) {
+      return { found: false, position: null, page: null, snippet: '', positionLabel: 'Check failed' };
+    }
     const dom = domain.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
 
     const snippetMatches = [...html.matchAll(/class="[^"]*(?:r|LC20lb)[^"]*"[^>]*>(.*?)<\/(?:h3|div)>/g)];
@@ -585,10 +635,11 @@ async function runVisibilityAgent(url: string, brand_name: string, brandMentions
    Each keyword: live Google SERP check
    Confidence per keyword: 80% (SERP varies by location/personalization)
 ══════════════════════════════════════════════════ */
-async function runRankingAgent(url: string, keywords: string[], competitors: string[]) {
+async function runRankingAgent(url: string, keywords: string[], competitors: string[], projectId: string | null = null) {
   const domain = url.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  const loc = countryForDomain(domain);
   const limitations = [
-    'Rankings are location-dependent — results from server location, not client location',
+    `Rankings checked for Google in the site's own country (${loc.gl.toUpperCase()}, from the domain ending)`,
     'Google personalisation affects results — incognito/neutral position shown here',
     'Rankings snapshot only — can change daily',
     'Competitors checked for domain presence only, not specific page rankings',
@@ -598,7 +649,7 @@ async function runRankingAgent(url: string, keywords: string[], competitors: str
      the live Google scrape to capture AI Overview citation domains per
      keyword. Optional path — if no key, this is a silent no-op. */
   const hasSerpApi = !!(process.env.SERPAPI_KEY || '').trim();
-  let fetchSerpFeatures: ((query: string, opts: any) => Promise<any>) | null = null;
+  let fetchSerpFeatures: ((query: string, projectId: string, opts?: any) => Promise<any>) | null = null;
   if (hasSerpApi) {
     try {
       const mod = await import('./lib/serpapi.js');
@@ -612,14 +663,43 @@ async function runRankingAgent(url: string, keywords: string[], competitors: str
   const rankingResults: any[] = [];
   for (let i = 0; i < Math.min(keywords.length, 6); i++) {
     if (i > 0) await new Promise(r => setTimeout(r, 1000));
-    const result = await checkGoogleRank(keywords[i], domain);
+    /* Build 1 Dec 2026 — SerpAPI (right country, top 100) is the source of the
+       position when it is available; the direct Google fetch is the fallback. */
+    let features: any = null;
+    if (fetchSerpFeatures) {
+      try {
+        features = await fetchSerpFeatures(keywords[i], projectId || 'platform', { country: loc.gl });
+      } catch (e) {
+        console.warn(`[run-analysis] SerpAPI fetch failed for "${keywords[i]}": ${(e as any)?.message || e}`);
+      }
+    }
+    let result: { found: boolean; position: number | null; page: number | null; snippet: string; positionLabel: string };
+    const serpUrls: string[] = Array.isArray(features?.top_100_urls) ? features.top_100_urls : [];
+    if (serpUrls.length > 0) {
+      const idx = serpUrls.findIndex((u: string) => {
+        const h = (u || '').replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+        return h === domain || h.endsWith('.' + domain);
+      });
+      if (idx >= 0) {
+        const position = idx + 1;
+        const page = Math.ceil(position / 10);
+        const positionLabel = position <= 3 ? `Page 1 · Top 3 (Position ${position})` :
+                              position <= 10 ? `Page 1 · Position ${position}` :
+                              position <= 20 ? `Page 2 · Position ${position}` :
+                              `Page ${page} · Position ${position}`;
+        result = { found: true, position, page, snippet: '', positionLabel };
+      } else {
+        result = { found: false, position: null, page: null, snippet: '', positionLabel: 'Not in top 100' };
+      }
+    } else {
+      result = await checkGoogleRank(keywords[i], domain);
+    }
 
     /* Build 12.16 — optionally enrich with SerpAPI AI Overview references */
     let aiOverviewCitations: string[] | null = null;
     let aiOverviewSiteCited: boolean | null = null;
-    if (fetchSerpFeatures) {
+    if (features) {
       try {
-        const features = await fetchSerpFeatures(keywords[i], {});
         if (features?.ai_overview && Array.isArray(features.ai_overview_references)) {
           aiOverviewCitations = features.ai_overview_references.map((r: any) => r.domain).slice(0, 10);
           aiOverviewSiteCited = aiOverviewCitations.some((d: string) => d.includes(domain) || domain.includes(d));
@@ -639,8 +719,8 @@ async function runRankingAgent(url: string, keywords: string[], competitors: str
       ai_overview_citations: aiOverviewCitations,
       ai_overview_site_cited: aiOverviewSiteCited,
       confidence: 78,
-      source: aiOverviewCitations !== null ? 'Live Google SERP + SerpAPI AI Overview check' : 'Live Google SERP',
-      limitation: 'Position may vary ±2-3 by location/personalization',
+      source: serpUrls.length > 0 ? `SerpAPI, Google ${loc.gl.toUpperCase()}, top 100` : `Live Google ${loc.gl.toUpperCase()} check`,
+      limitation: result.positionLabel === 'Check failed' ? 'Google did not return readable results for this check; not a ranking verdict' : 'Position may vary ±2-3 by location/personalization',
     });
   }
 
@@ -897,7 +977,7 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
       runTechnicalAgent(normalizedUrl, html, sitemap, indexedCount),
       runContentAgent(normalizedUrl, html, keywords, brand_name),
       runVisibilityAgent(normalizedUrl, brand_name, brandMentions, project_id || null),
-      runRankingAgent(normalizedUrl, keywords, competitors),
+      runRankingAgent(normalizedUrl, keywords, competitors, project_id || null),
     ]);
 
     /* Phase 3: Cross-verify */
