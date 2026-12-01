@@ -2292,3 +2292,90 @@ PLUMB_GUIDES.append({
 _PAI = ("/guides/how-plumbers-get-named-in-chatgpt", "How plumbers get named in ChatGPT and AI search")
 _also23("guides/emergency-plumber-seo", _PAI)
 _more23("seo-for-plumbers", _PAI)
+
+# ---------- Blog (added 1 Dec 2026, Manav's yes): short posts on narrow or timely questions no guide targets. ----------
+# Rule before every post: check the question against the guides; a post that repeats a guide is re-aimed or merged.
+# Each post links to one matching guide ("guide"), and that guide links back (added below).
+BLOG = [
+ {
+  "slug": "blog/how-google-picks-the-maps-top-3", "date": "2026-12-01", "nav": "How Google picks the Maps top 3",
+  "title": "How Google Picks the Maps Top 3: Relevance, Distance and Prominence | Business Santa",
+  "desc": "Google ranks Maps results on relevance, distance and prominence. What each one means for your business, what you can change, and how long rankings take to move.",
+  "h1": "How Google picks the Maps top 3:", "h1ac": "relevance, distance and prominence",
+  "answer": ("Google picks the businesses in the Maps top 3 using three things: relevance, which is how well your Business Profile matches the search; distance, which is how far you are from the person searching; "
+             "and prominence, which is how well known and trusted your business is, including your reviews and the sites that link to you. You cannot move closer to every customer, "
+             "so the work that changes rankings is relevance and prominence. Google says there is no way to request or pay for a better local ranking."),
+  "items": [("Relevance", "How well your profile matches the search"), ("Distance", "How far you are from the person searching"), ("Prominence", "How well known and trusted you are")],
+  "secs": [
+   ("Relevance: <span class=\"ac\">does your profile match the search?</span>",
+    "<p>Google describes relevance as how well a Business Profile matches what someone is searching for. It reads your primary category, the services you list, your description and attributes, and the pages on your website.</p>"
+    "<p>A plumber whose profile says only \"Plumber\", with no water heater service listed and no page about it on the website, gives Google little reason to show that plumber for \"water heater repair\". "
+    "Pick the most specific primary category that fits, list every service in the words customers use, and give each main service its own page that names the town.</p>"),
+   ("Distance: <span class=\"ac\">the one you cannot change</span>",
+    "<p>Distance is how far each business is from the person searching. If the searcher does not share a location, Google uses what it knows about where they are. That is why the map changes from street to street, "
+    "and why checking from your own office makes you look stronger than you are to customers across town.</p>"
+    "<p>Check from where your customers are, or search with the town name included. Never list an address you do not really work from to look closer: it breaks Google's rules and can get the profile suspended.</p>"),
+   ("Prominence: <span class=\"ac\">how well known you are</span>",
+    "<p>Prominence is how well known your business is, online and off. Google says it looks at how many reviews you have and how many sites link to your business, and that positive reviews and helpful replies help you stand out.</p>"
+    "<p>In practice that means a steady flow of recent reviews, a calm reply to every one, the same name, address and phone on every listing, and links from real local sources such as your chamber of commerce, a local news story or a sponsorship page.</p>"),
+   ("What to change first, <span class=\"ac\">in order</span>",
+    "<ol class=\"steps\"><li><b>Primary category</b>Compare yours with the top 3 for your main search and pick the most specific one that is true.</li>"
+    "<li><b>Services and description</b>Every service you sell, named the way customers say it.</li>"
+    "<li><b>Hours and special hours</b>Regular hours current, and special hours set for every holiday.</li>"
+    "<li><b>Photos</b>Real photos of your work, your team and your storefront, added by you, not only by customers.</li>"
+    "<li><b>Reviews</b>Ask every happy customer with a direct link, and reply to every review.</li>"
+    "<li><b>Website pages</b>One clear page per main service and town, with your phone number at the top.</li></ol>"),
+   ("How long to wait, <span class=\"ac\">and how to measure</span>",
+    "<p>Profile and listing fixes can help within a few weeks. Competitive searches usually take three to six months to move. Before you change anything, write down the calls, direction requests and website clicks "
+    "from the Performance screen of your Business Profile, then compare the same numbers every month. That shows what is working without relying on anyone's word, including ours.</p>"),
+  ],
+  "guide": ("/guides/why-my-business-is-not-on-google-maps", "Not showing on Google Maps at all? Read the full guide: 10 causes and fixes"),
+  "src": (),
+  "faq": [
+   ("Can I pay Google to rank higher in Maps?", "No. Google says there is no way to request or pay for a better local ranking. Ads can appear above the map results, but the map ranking itself is not for sale."),
+   ("Why do I rank in the top 3 at my office but not across town?", "Distance. Google favors businesses close to the person searching, so your ranking changes with where the search happens. Check from where your customers are."),
+   ("Does adding keywords to my business name help?", "Do not do it. Google's guidelines say your name on Google should match your real-world name, and adding extra words can get the profile suspended."),
+   ("How many reviews do I need to reach the top 3?", "There is no fixed number. Compare your count, rating and how recent your reviews are with the businesses in the top 3 for your main search, and aim to beat them steadily."),
+  ],
+ },
+ {
+  "slug": "blog/restaurant-menu-on-google", "date": "2026-12-01", "nav": "Restaurant menu on Google",
+  "title": "Restaurant Menu on Google: Why a Photo of Your Menu Loses Tables | Business Santa",
+  "desc": "An old or blurry menu photo on Google sends diners elsewhere. How to add a real menu with Google's menu editor, keep prices current and publish it on your site.",
+  "h1": "Restaurant menu on Google:", "h1ac": "why a photo of your menu loses tables",
+  "answer": ("Many diners check the menu before they choose where to eat. If the only menu on your Google profile is an old or blurry photo, often one a customer took months ago, guests cannot read the prices "
+             "or find the dish they want, and they move on to a place that shows a clear menu. Google's menu editor lets food and drink businesses list sections, dishes, descriptions and prices on the profile, "
+             "and the same menu as text on your website gives guests, Google and AI tools one clear, current version."),
+  "items": [("Use Google's menu editor", "Sections, dishes and prices on your profile"), ("Put the menu on your site as text", "Not only a photo or PDF"), ("Keep it current", "Prices, specials and holiday menus")],
+  "secs": [
+   ("What goes wrong <span class=\"ac\">with a photo menu</span>",
+    "<p>Both owners and customers can add menu photos to a restaurant's profile. That means the first menu a guest sees may be a customer's photo from last spring, with old prices, dishes you no longer serve, glare from the table lamp, and type too small to read on a phone. "
+    "A guest deciding between two places in a parked car will not zoom and squint for long.</p>"),
+   ("Add a real menu <span class=\"ac\">with Google's menu editor</span>",
+    "<ol class=\"steps\"><li><b>Open your Business Profile</b>Search your restaurant's name on Google while signed in and choose Edit menu.</li>"
+    "<li><b>Add sections</b>Starters, mains, desserts, drinks, or however your menu is laid out.</li>"
+    "<li><b>Add each dish</b>Name, short description and price, written the way guests order it.</li>"
+    "<li><b>Or start from a photo</b>Google can turn a clear photo of a one-page menu into menu items for you to check. Google says blurry or low-contrast photos may not work well.</li>"
+    "<li><b>Review and publish</b>Check every price before you publish, then add photos of real dishes.</li></ol>"
+    "<p>The menu editor is for food and drink businesses, such as restaurants, cafes and bars.</p>"),
+   ("Publish the same menu <span class=\"ac\">on your website</span>",
+    "<p>Put the full menu on a page of your website as real text, with sections and prices, rather than only a PDF or a picture of the printed menu. Text is easy to read on any phone, easy to update, and easy for search engines and AI assistants to read and quote when someone asks where to get a dish nearby. "
+    "Add dietary notes such as vegan or gluten free only where they are true, and use that page as the menu link on your Google profile.</p>"),
+   ("Keep it fresh <span class=\"ac\">all year</span>",
+    "<p>Update the menu the day prices change, add holiday and seasonal menus before the season starts, and give catering its own menu page. When you add photos of dishes, name them, so guests looking at the photos know what they are ordering.</p>"),
+   ("Check it <span class=\"ac\">the way a guest does</span>",
+    "<p>On your phone, search your restaurant's name plus \"menu\". Can you read the name and price of your three best sellers within ten seconds? If not, the menu is costing you tables, and it is the cheapest fix on this page.</p>"),
+  ],
+  "guide": ("/guides/google-maps-for-restaurants-and-caterers", "Read the full guide: Google Maps listing tips for restaurants and caterers"),
+  "src": (("https://support.google.com/business/answer/9455840", "Google Business Profile Help: About the menu editor"),
+          ("https://support.google.com/business/answer/9322475", "Google Business Profile Help: Find and edit popular dishes for restaurants")),
+  "faq": [
+   ("Can customers add menu photos to my Google profile?", "Yes. Google says both the business and its customers can add menu photos, which is why an old customer photo can be the first menu guests see. Adding your own clear menu gives them a current one."),
+   ("Can I delete a customer's old menu photo?", "Usually not directly. You can report a photo that breaks Google's rules, and the best fix is to publish your own menu with the menu editor so the current version is easy to find."),
+   ("Is a PDF menu on my website enough?", "It is better than nothing, but a menu page written as text is easier to read on a phone, quicker to update and easier for search engines and AI assistants to read."),
+   ("Does a menu help my ranking on Google Maps?", "Google says complete, accurate information can make your business more likely to show in local results. A clear menu is part of that, and it helps the guests who already found you choose you."),
+  ],
+ },
+]
+for _p in BLOG:
+    _also23(_p["guide"][0].lstrip("/"), ("/" + _p["slug"], "From the blog: " + _p["h1"].rstrip(":") + ", " + _p["h1ac"]))

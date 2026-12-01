@@ -5,6 +5,7 @@ import os, json, html, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guide_img
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from content import BLOG
 from content import SITE, TODAY, INDUSTRIES, HUB, AI_PAGE, ADS_PAGE, GUIDES, GOOGLE_LOCAL, ROOF_EXTRA, ROOF_GUIDES, DENT_EXTRA, DENT_GUIDES, SALON_EXTRA, SALON_GUIDES, PLUMB_EXTRA, PLUMB_GUIDES, HVAC_EXTRA, REST_GUIDES, RETAIL_GUIDES, HOLIDAY_HUB, HOLIDAY_GUIDES, GOOGLE_SPECIAL
 # Topic clusters: an industry page plus its supporting guides. Add a new cluster here.
 CLUSTER_GUIDES = ROOF_GUIDES + DENT_GUIDES + SALON_GUIDES + PLUMB_GUIDES + REST_GUIDES + RETAIL_GUIDES
@@ -159,7 +160,7 @@ IND_LINKS = [("/" + p["slug"], _ilabel(p)) for p in INDUSTRIES]
 GUIDE_LINKS = [("/" + g["slug"], _glabel(g)) for g in ALLG]
 # Footers show a short, curated list plus the guides library, so they stay tidy as guides are added.
 _FG = ["guides/google-business-profile-checklist", "guides/why-my-business-is-not-on-google-maps", "guides/holiday-hours-on-google", "guides/small-business-saturday-checklist", "guides/get-found-on-chatgpt-by-holiday-shoppers"]
-FOOT_GUIDES = [l for l in GUIDE_LINKS if l[0].lstrip("/") in _FG] + [("/guides", f"All {len(ALLG)} guides")]
+FOOT_GUIDES = [l for l in GUIDE_LINKS if l[0].lstrip("/") in _FG] + [("/blog", "Blog"), ("/guides", f"All {len(ALLG)} guides")]
 SVC_LINKS = [(XH, "Christmas plan 2026"), ("/dear-business-santa", "Dear Business Santa"), ("/local-seo", "Local SEO services"), ("/ai-search-optimization", "Get recommended by ChatGPT"), ("/google-and-meta-ads", "Google and Meta ads")]
 def _nav(label, links, cls=""):
     return f'<nav aria-label="{label}"{cls}><b>{label}</b>' + "".join(f'<a href="{u}">{E(t)}</a>' for u, t in links) + "</nav>"
@@ -472,7 +473,7 @@ def build_guides_hub():
         if gs: groups.append((ind["h1"], "/" + ind["slug"], gs))
     secs = "".join(f'<h2>{E(t)}</h2><div class="grid">' + "".join(f'<div class="card"><h3><a href="/{g["slug"]}">{E(g["title"].split(" | ")[0])}</a></h3><p>{E(g["desc"])}</p></div>' for g in gs) + "</div>" for t, u, gs in groups)
     body = f"""{h1("Free guides for", "US small business owners")}
-<p class="ans">Plain-English guides to getting found on Google, Google Maps and ChatGPT, written for owners, not marketers. Pick your topic or your industry below, or <a href="/google-profile-score">score your Google profile in 2 minutes</a>.</p>
+<p class="ans">Plain-English guides to getting found on Google, Google Maps and ChatGPT, written for owners, not marketers. Pick your topic or your industry below, or <a href="/google-profile-score">score your Google profile in 2 minutes</a>. Short answers to single questions live on <a href="/blog">the blog</a>.</p>
 {secs}
 {cta('other', 'business')}"""
     graph = [{"@type": "CollectionPage", "@id": url + "#cp", "name": "Business Santa guides", "url": url, "hasPart": [{"@type": "Article", "headline": g["title"].split(" | ")[0], "url": SITE + "/" + g["slug"]} for g in ALLG]}]
@@ -887,6 +888,39 @@ def build_results():
     graph = [{"@type": "ItemList", "name": "Business Santa client results", "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{SITE}/results/{r['url']}", "name": r["title"].split(" | ")[0]} for i, r in enumerate(STORIES)]}]
     return shell(slug, "Client Results and Case Studies | Business Santa", "Real client results from Business Santa: Google rankings, traffic and leads for US and global businesses, each with dated proof and the client’s own words.", body, graph, "Client results")
 
+# ---------- Blog (1 Dec 2026): short posts on one narrow or timely question each; every post feeds one guide. ----------
+def build_post(p):
+    url = f"{SITE}/{p['slug']}"
+    og_img = guide_img.make(p)
+    secs = "".join(f"<h2>{h}</h2>{b}" for h, b in p["secs"])
+    gu, gt = p["guide"]
+    body = f"""{h1(p['h1'], p['h1ac'])}
+<p class="ans">{E(p['answer'])}</p>
+{secs}
+<div class="mid"><p>{E(gt)}</p><a class="btn" href="{gu}">Read the guide</a></div>
+{google_src(p.get('src', ()))}
+<h2>Common <span class="ac">questions</span></h2>
+{faq_html(p['faq'])}
+{byline(p['date'])}
+{cta('other', 'business')}"""
+    art = {"@type": "BlogPosting", "@id": url + "#article", "headline": p["title"].split(" | ")[0], "description": p["desc"],
+           "author": FOUNDER, "publisher": ORG, "datePublished": p["date"], "dateModified": p.get("updated", p["date"]), "inLanguage": "en-US",
+           "isPartOf": {"@id": f"{SITE}/blog#blog"}, "mainEntityOfPage": {"@id": url + "#page"},
+           "image": {"@type": "ImageObject", "url": SITE + og_img, "width": 1200, "height": 675}}
+    return shell(p["slug"], p["title"], p["desc"], body, [art, faq_ld(url, p["faq"])], p["nav"], og_type="article", og_img=og_img, crumb_mid=("/blog", "Blog"))
+
+def build_blog():
+    url = SITE + "/blog"
+    posts = sorted(BLOG, key=lambda x: x["date"], reverse=True)
+    cards = "".join(f'<div class="card"><h3><a href="/{p["slug"]}">{E(p["title"].split(" | ")[0])}</a></h3><p>{E(p["desc"])}</p><p class="src">{_mdy(p["date"])}</p></div>' for p in posts)
+    body = f"""{h1("The Business Santa", "blog")}
+<p class="ans">Short, practical posts for US small business owners, each answering one question about Google, Google Maps or ChatGPT. Every post links to the full guide on the topic. For the complete library, see <a href="/guides">all {len(ALLG)} guides</a>.</p>
+<div class="grid">{cards}</div>
+{cta('other', 'business')}"""
+    graph = [{"@type": "Blog", "@id": url + "#blog", "name": "Business Santa Blog", "url": url, "publisher": ORG, "inLanguage": "en-US",
+              "blogPost": [{"@type": "BlogPosting", "headline": p["title"].split(" | ")[0], "url": SITE + "/" + p["slug"], "datePublished": p["date"]} for p in posts]}]
+    return shell("blog", "Business Santa Blog: Google, Maps and ChatGPT Tips for Small Businesses", "Short, practical posts for US small business owners on Google, Google Maps and ChatGPT, each linked to a full guide.", body, graph, "Blog")
+
 def write(slug, s):
     assert "—" not in s and "–" not in s, f"dash in {slug}"
     f = os.path.join(OUT, slug + ".html"); os.makedirs(os.path.dirname(f), exist_ok=True)
@@ -905,6 +939,8 @@ write(WISH["slug"], build_wish()); svc.append(WISH["slug"])
 write(NICE["slug"], build_nice()); svc.append(NICE["slug"])
 write(SCORE["slug"], build_score()); svc.append(SCORE["slug"])
 for g in ALLG: write(g["slug"], build_guide(g)); gds.append(g["slug"])
+blg = ["blog"]; write("blog", build_blog())
+for p in BLOG: write(p["slug"], build_post(p)); blg.append(p["slug"])
 res = ["results"]; write("results", build_results())
 for r in STORIES: write("results/" + r["url"], build_story(r)); res.append("results/" + r["url"])
 
@@ -934,14 +970,14 @@ def lastmod(u):
 
 # One flat sitemap: Google reads every URL on the first fetch. (A sitemap index only pays off past thousands of URLs;
 # its child files wait in Search Console as "Couldn't fetch" until Google gets round to them.)
-rows = [(u, lastmod(u)) for u in [""] + svc + res + ind + gds + ["privacy", "terms"]]
+rows = [(u, lastmod(u)) for u in [""] + svc + res + ind + gds + blg + ["privacy", "terms"]]
 open(os.path.join(OUT, "sitemap.xml"), "w").write(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{SITE}/{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in rows) + "</urlset>\n")
 for old in ("sitemap-main.xml", "sitemap-industries.xml", "sitemap-guides.xml"):
     if os.path.exists(os.path.join(OUT, old)): os.remove(os.path.join(OUT, old))
 json.dump(state, open(LM, "w"), indent=1, sort_keys=True)
-print("built", len(ind) + len(svc) + len(gds) + len(res), "pages and sitemap.xml with", len(rows), "URLs")
+print("built", len(ind) + len(svc) + len(gds) + len(res) + len(blg), "pages and sitemap.xml with", len(rows), "URLs")
 
 # Home page footers (desktop home-desktop.html and the mobile template) get the same link lists, between <!--FTNAV--> markers.
 def _patch(path, inner):
