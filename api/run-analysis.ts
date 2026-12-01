@@ -205,27 +205,51 @@ const dp = (value: any, confidence: number, sources: string[], limitations: stri
 
 /* ── Raw data collectors ── */
 
+/* Read the page the way a crawler does. Shop systems (Shopify and others) put
+   hundreds of KB of script and style before the body, so the old "first 80 KB"
+   cut handed the agents nothing but JavaScript and reported real pages as empty.
+   Keep JSON-LD (schema), drop other scripts, styles, SVG and comments, then cut. */
+export function readableHtml(raw: string): string {
+  return raw
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .slice(0, 200000);
+}
+
 async function fetchPage(url: string): Promise<string> {
   try {
     const r = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml,*/*' },
-      signal: AbortSignal.timeout(12000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'en,de;q=0.8' },
+      signal: AbortSignal.timeout(15000),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const html = await r.text();
-    return html.slice(0, 80000);
+    const html = (await r.text()).slice(0, 3_000_000);
+    return readableHtml(html);
   } catch (_e) { return ''; }
 }
 
 async function fetchSitemap(url: string): Promise<{ count: number; urls: string[] }> {
   const base = url.replace(/\/$/, '');
   const tries = [`${base}/sitemap.xml`, `${base}/sitemap_index.xml`, `${base}/sitemap/sitemap.xml`];
+  const locs = (t: string) => [...t.matchAll(/<loc>\s*(.*?)\s*<\/loc>/g)].map(m => m[1].replace(/&amp;/g, '&')).filter(Boolean);
   for (const s of tries) {
     try {
       const r = await fetch(s, { signal: AbortSignal.timeout(10000) });
       if (!r.ok) continue;
       const text = await r.text();
-      const urls = [...text.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]).filter(Boolean);
+      let urls = locs(text);
+      /* A sitemap index lists other sitemaps, not pages: count the pages inside them. */
+      if (/<sitemapindex/i.test(text) && urls.length) {
+        const children = await Promise.all(urls.slice(0, 12).map(async (c) => {
+          try { const cr = await fetch(c, { signal: AbortSignal.timeout(10000) }); return cr.ok ? locs(await cr.text()) : []; } catch { return []; }
+        }));
+        const pages = children.flat();
+        if (pages.length) urls = pages;
+      }
       if (urls.length > 0) return { count: urls.length, urls: urls.slice(0, 50) };
     } catch (_e) { continue; }
   }
@@ -358,10 +382,10 @@ async function runTechnicalAgent(url: string, html: string, sitemap: { count: nu
 
   const hasSchema   = html.includes('"@type"') || html.includes('application/ld+json');
   const hasRobots   = url.includes('robots');
-  const hasCanonical= html.includes('rel="canonical"');
+  const hasCanonical= /rel=["']?canonical/i.test(html);
   const hasSitemap  = sitemap.count > 0;
-  const hasTitle    = (html.match(/<title[^>]*>(.*?)<\/title>/i)?.[1] || '').length > 0;
-  const hasMeta     = html.includes('<meta name="description"');
+  const hasTitle    = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').trim().length > 0;
+  const hasMeta     = /<meta[^>]+name=["']description["'][^>]*content=["'][^"']{10,}/i.test(html) || /<meta[^>]+content=["'][^"']{10,}["'][^>]*name=["']description["']/i.test(html);
   const headingCount= (html.match(/<h[1-6]/gi) || []).length;
   const imgCount    = (html.match(/<img/gi) || []).length;
   const altMissing  = imgCount > 0 ? (html.match(/<img(?![^>]*\balt=)[^>]*>/gi) || []).length : 0;
