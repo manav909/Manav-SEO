@@ -1916,6 +1916,15 @@
      "Press release on Altenberg.de (24.8K German organic traffic).",
      "AI search impressions 2.54K to 7.95K in October 2026. Renewed for Q4."
     ]
+   ],
+   [
+    "Christmas 2026 peak",
+    "Nov to Dec 2026",
+    [
+     "Google Germany store, 28 days to late November 2026 (Search Console): average position 5.3, against 6.1 a year earlier (lower is better), 200,000 impressions (187,000 a year earlier, +7%) and 4,510 clicks.",
+     "Sales from 1 Nov to 1 Dec 2026: about EUR 273,000 (Shopify). The Christmas season multiplies whatever visibility a store already has; the work since March 2025 made sure Google showed this store near the top when demand peaked.",
+     "Authority work continues every week across all three stores."
+    ]
    ]
   ],
   "challenges": [
@@ -1952,6 +1961,14 @@
    [
     "AI search",
     "Impressions 2.54K to 7.95K (October 2026)"
+   ],
+   [
+    "Google.de, Christmas 2026",
+    "Average position 5.3 against 6.1 a year earlier (lower is better); 200,000 impressions in 28 days, +7% (Search Console, late Nov 2026)"
+   ],
+   [
+    "Sales",
+    "About EUR 273,000 from 1 Nov to 1 Dec 2026 (Shopify), in the peak of the season"
    ]
   ],
   "quotes": [
@@ -1977,7 +1994,8 @@
    "Targets per country and keyword, reported monthly.",
    "Links only on sites with real readers.",
    "Seasonal planning months ahead.",
-   "Monthly competitor tracking."
+   "Monthly competitor tracking.",
+   "For a US holiday seller the lesson is the timing: this shop started in March, so it was already near the top of Google when the Christmas rush hit."
   ],
   "images": [
    [
@@ -1985,6 +2003,18 @@
     "The client's own message, 3 July 2026.",
     1200,
     411
+   ],
+   [
+    "/assets/img/results/nativity-gsc-2026.webp",
+    "The client's Google Search Console, Germany store, last 28 days to late November 2026 against the same period a year earlier (cropped to impressions and average position).",
+    768,
+    308
+   ],
+   [
+    "/assets/img/results/nativity-sales-2026.webp",
+    "The client's Shopify sales, 1 Nov to 1 Dec 2026 (solid line) against 1 to 31 Oct 2026 (dotted line). The season drives the rise.",
+    1238,
+    756
    ]
   ],
   "published": "2026-11-18",

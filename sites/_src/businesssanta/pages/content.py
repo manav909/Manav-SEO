@@ -2379,3 +2379,34 @@ BLOG = [
 ]
 for _p in BLOG:
     _also23(_p["guide"][0].lstrip("/"), ("/" + _p["slug"], "From the blog: " + _p["h1"].rstrip(":") + ", " + _p["h1ac"]))
+
+# 2 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 29 Nov 2026.
+# (1) insight-BS-20261202-2: /seo-for-law-firms is on page 1 for "law firm seo services" (6 impressions at 8.3),
+# "lawyer seo service" (2 at 8.0), "seo services for attorneys" (3 at 10.0). Title and H1 stay; only the search
+# snippet changes. The $149 line drops by itself on any build after 10 Dec 2026, when the offer ends.
+import datetime as _dt
+if _dt.date.today() <= _dt.date(2026, 12, 10):
+    _lw["desc"] = "Law firm SEO for US lawyers and attorneys: Google Maps, practice pages, reviews. One-time $149 holiday Google tune-up until Dec 10. See what we check."
+else:
+    _lw["desc"] = "Law firm SEO for US lawyers and attorneys: Google Maps, practice area pages and reviews within bar rules. Free check, $299 a month, no contract."
+# (2) Christmas promotion ideas guide is the holiday page closest to page 1: "christmas offers for business" 15.0,
+# "christmas discount ideas" 16.0, "christmas promotions" 17.5, "december sales promotion ideas" 26.0.
+# A dated December section answers the after-Cyber-Monday question, two FAQs for the discount and December queries,
+# and links in with those words from the last-minute and Google post guides.
+_cp["desc"] = "Christmas promotions and discount ideas for small business 2026: 12 dated December offers for shops, salons, restaurants and home services, posted on Google."
+_cp["pre"] = list(_cp["pre"]) + [
+ ("December sales promotion ideas <span class=\"ac\">after Cyber Monday</span>",
+  "<p>Cyber Monday is over, but most Christmas shopping is still ahead. Three December windows are left, and each suits a different offer:</p>"
+  "<ol class=\"steps\"><li><b>Now to December 13: gift cards and bundles</b>People buy gifts for others. A gift card bonus or a holiday bundle at one price is the easiest offer to post on Google this week.</li>"
+  "<li><b>December 14 to 19: the last order and booking dates</b>Say the date a customer must order or book by to get it before Christmas, and match it to your carrier's real cut-off. December 19 is the last Saturday before Christmas.</li>"
+  "<li><b>December 20 to 24: pickup, local delivery and last-minute gift cards</b>Christmas Eve pickup, same-day local delivery and digital gift cards for shoppers who left it late. Set special hours on Google for December 24.</li></ol>"
+  "<p>Then run one thank you offer from December 26 that brings people back in January. Keep the full list of <a href=\"/guides/last-minute-christmas-marketing\">last-minute Christmas marketing ideas</a> for the final week.</p>"),
+]
+_cp["faq"] = list(_cp["faq"]) + [
+ ["What are good Christmas discount ideas for a small business?",
+  "A bonus instead of a cut works best for most small businesses: a $20 bonus card with every $100 gift card, a free add-on with a holiday bundle, or free gift wrapping. You keep your price, the shopper gets something extra, and a bonus card brings them back in January. If you do discount, use one simple percentage with a clear end date, never a fake \"was\" price."],
+ ["What December sales promotion ideas work after Cyber Monday?",
+  "Gift cards and bundles in the first two weeks of December, a clear last order or booking date from December 14, and pickup, local delivery and digital gift cards from December 20 to Christmas Eve. Post each one on your Google Business Profile with its dates."],
+]
+_also23("guides/last-minute-christmas-marketing", ("/guides/christmas-promotion-ideas-for-small-business", "December sales promotion ideas and Christmas discount ideas"))
+_also23("guides/christmas-google-business-profile-posts", ("/guides/christmas-promotion-ideas-for-small-business", "Christmas promotions and discount ideas to post"))
