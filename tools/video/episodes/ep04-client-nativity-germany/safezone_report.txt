@@ -1,0 +1,1 @@
+scene 11 (cta): 5921 content pixels outside the yt169 safe zone, around (1504, 665, 1848, 1080). Safe zone: [(96, 100, 1824, 930)]
