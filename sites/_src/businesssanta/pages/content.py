@@ -2410,3 +2410,68 @@ _cp["faq"] = list(_cp["faq"]) + [
 ]
 _also23("guides/last-minute-christmas-marketing", ("/guides/christmas-promotion-ideas-for-small-business", "December sales promotion ideas and Christmas discount ideas"))
 _also23("guides/christmas-google-business-profile-posts", ("/guides/christmas-promotion-ideas-for-small-business", "Christmas promotions and discount ideas to post"))
+
+# 3 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 30 Nov 2026.
+# (1) insight-BS-20261203-3: Google's December 2026 core update is announced, not finished. The law firm page keeps its
+# title, H1 and URL; only the "how long" answer grows to cover the longer question people ask
+# ("seo services for attorneys" 5 impressions at 14.2, "law firm seo services" 2 at 6.5, "lawyer seo service" 2 at 8.0).
+_lw["faq"] = [("How long does law firm SEO take to show results?",
+               "It comes in stages. Fixes to your Google Business Profile and legal directory listings are the first to show: Google says edits to a Business Profile can take a few days to appear, and a brand new profile can take up to a month to rank. "
+               "Practice area pages usually take a few months to settle in Google's results. Competitive practice areas in big cities, like personal injury, can take six months or more, while a narrow practice in a smaller town often moves faster. "
+               "Every month you can check calls and searches in your own Google accounts, so you see what is moving before it turns into new clients.")
+              if q.startswith("How long does SEO take for a law firm") else f for f in _lw["faq"] for q in [f[0]]]
+# (2) insight-BS-20261203-3: /ai-search-optimization gets a dated facts box from BrightLocal's Local AI Visibility Study
+# (published 16 Sep 2026, updated 13 Nov 2026, read 3 Dec 2026). Figures exactly as the study states them.
+BRIGHTLOCAL_AI = ("https://www.brightlocal.com/research/local-ai-visibility-study/", "BrightLocal, Local AI Visibility Study")
+AI_PAGE["top"] = (
+ '<section class="facts" aria-label="What AI assistants read about local businesses">'
+ '<h2>What AI assistants <span class="ac">read about local businesses</span></h2>'
+ "<p>BrightLocal reviewed about 200,000 local searches for about 1,300 business locations on ChatGPT, Google AI Overviews and Google AI Mode. Three findings matter for a US owner:</p>"
+ '<ol class="steps"><li><b>AI names fewer businesses than Google Maps</b>Google Maps mentioned a tracked business in 66% of searches. ChatGPT did in 33%, AI Overviews in 38% and AI Mode in 32%.</li>'
+ "<li><b>Your own website is the biggest source</b>Business websites made up 42% of all the citations the three AI tools used.</li>"
+ "<li><b>Your Google profile comes next, then Yelp</b>Google Business Profile made up 28.5% of citations and Yelp about 9.5%.</li></ol>"
+ "<p>The lesson: your own website and your Google Business Profile are most of what AI assistants read about you. Make both complete, clear and matching before you spend on anything else.</p>"
+ f'<p class="src">Source: <a href="{BRIGHTLOCAL_AI[0]}" rel="noopener">{BRIGHTLOCAL_AI[1]}</a>, published September 16, 2026, updated November 13, 2026, read December 3, 2026.</p>'
+ "</section>")
+AI_PAGE["faq"] = list(AI_PAGE["faq"]) + [
+ ("How often does ChatGPT recommend local businesses?",
+  "Less often than Google Maps shows them. In BrightLocal's Local AI Visibility Study (updated November 13, 2026), ChatGPT mentioned a tracked local business in 33% of searches, against 66% for Google Maps. Business websites were the most cited source, at 42% of citations, followed by Google Business Profile at 28.5%."),
+]
+# (3) Striking distance: "google ads for heating and cooling repair companies" 8 impressions at 14.5 on /seo-for-hvac
+# (7 days to 30 Nov). A short answer-first section on Google's Local Services Ads, from Google's own help pages
+# (read 3 Dec 2026), linked to the ads page, plus one FAQ.
+LSA_START = ("https://support.google.com/localservices/answer/6224841?hl=en", "Google Local Services Ads Help: Getting started")
+LSA_LEADS = ("https://support.google.com/localservices/answer/7195435", "Google Local Services Ads Help: How leads work")
+_hv = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-hvac")
+_hv["top"] = _hv.get("top", "") + (
+ '<h2>Google Ads for <span class="ac">heating and cooling repair companies</span></h2>'
+ "<p>For a heating and cooling repair company, the Google ad to look at first is usually a Local Services ad, not a regular search ad. "
+ "HVAC (heating or air conditioning) is on Google's list of eligible US business types, the ads show prominently in Google Search results, and you pay for leads, not clicks. "
+ "Google counts a lead when you answer a call, call back and speak with the customer, miss a call in business hours and the caller stays on the line for more than 20 seconds, or get a message, voicemail or booking request. "
+ 'Regular search ads still help for jobs Local Services ads do not cover. We set up and run both for you, with the budget paid straight to Google from your own account: <a href="/google-and-meta-ads">Google Ads management for small businesses</a>.</p>'
+ f'<p class="src">Sources: <a href="{LSA_START[0]}" rel="noopener">{LSA_START[1]}</a> and <a href="{LSA_LEADS[0]}" rel="noopener">{LSA_LEADS[1]}</a>, read December 3, 2026.</p>')
+_hv["faq"] = list(_hv["faq"]) + [
+ ("Should an HVAC company run Google Ads or Local Services Ads?",
+  "Start with Local Services Ads if you qualify: HVAC is an eligible category in the US and you pay per lead, such as an answered call or a booking request, not per click. Add regular Google search ads for the jobs and towns they miss, and keep working on your Google Business Profile so the free map results bring calls too.",
+  'Start with Local Services Ads if you qualify: HVAC is an eligible category in the US and you pay per lead, such as an answered call or a booking request, not per click. Add regular Google search ads for the jobs and towns they miss, and keep working on your Google Business Profile so the free map results bring calls too. See <a href="/google-and-meta-ads">how we run Google Ads</a>.'),
+]
+# (4) 12 Days, Day 6 (Dec 6): holiday hours on Apple Maps too. Apple Support "Configure location attributes in Apple
+# Business" (read 3 Dec 2026): holiday changes are Temporary hours with a start and end date, they must differ from
+# standard hours, and a part-day closure is entered as the open times only. Apple Newsroom, 11 Jan 2023: Business Connect
+# is free and place cards show across Apple Maps, Messages, Wallet and Siri.
+APPLE_HOURS = ("https://support.apple.com/en-is/guide/business/abcbdc543423/web", "Apple Support: Configure location attributes in Apple Business")
+APPLE_NEWS = ("https://apple.com/newsroom/2023/01/introducing-apple-business-connect", "Apple Newsroom: Introducing Apple Business Connect")
+_hh = _g23("guides/holiday-hours-on-google")
+_hh["pre"] = list(_hh.get("pre", ())) + [
+ ("Set the same holiday hours <span class=\"ac\">on Apple Maps</span>",
+  "<p>iPhone users see your hours on Apple Maps, so set them there too, in Apple's free Business Connect tool. Apple says your place card reaches Apple users across Apple Maps, Messages, Wallet and Siri.</p>"
+  "<ol class=\"steps\"><li><b>Sign in to Apple Business Connect</b>With an account that can manage locations, choose Brands, then Locations, and pick your business.</li>"
+  "<li><b>Add Temporary hours</b>Apple calls holiday changes Temporary hours. Set a start date and an end date, for example December 24 to December 26.</li>"
+  "<li><b>Enter only the hours you are open</b>Temporary hours must differ from your standard hours, and Apple cannot record a closed stretch inside a day, so for Christmas Eve short hours enter only your open times.</li></ol>"
+  f'<p class="src">Sources: <a href="{APPLE_HOURS[0]}" rel="noopener">{APPLE_HOURS[1]}</a>, read December 3, 2026; <a href="{APPLE_NEWS[0]}" rel="noopener">{APPLE_NEWS[1]}</a>, January 11, 2023. '
+  'This is Day 6 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>'),
+]
+_hh["faq"] = list(_hh["faq"]) + [
+ ("How do I set holiday hours on Apple Maps?",
+  "In Apple Business Connect, choose your location and add Temporary hours with a start date and an end date. Apple says they must differ from your standard hours, and for a day you close early you enter only the hours you are open."),
+]
