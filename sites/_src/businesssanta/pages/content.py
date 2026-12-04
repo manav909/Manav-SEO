@@ -2475,3 +2475,85 @@ _hh["faq"] = list(_hh["faq"]) + [
  ("How do I set holiday hours on Apple Maps?",
   "In Apple Business Connect, choose your location and add Temporary hours with a start date and an end date. Apple says they must differ from your standard hours, and for a day you close early you enter only the hours you are open."),
 ]
+
+# 4 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 1 Dec 2026.
+# (1) insight-BS-20261204-1, experiment BS-E20: the Christmas promotions guide is the only seasonal money page near
+# page 1 ("christmas promotions" 12 to 17.5, "christmas offers for business" 15, "christmas discount ideas" 16,
+# "december sales promotion ideas" 26). A 56 word direct answer, a dated December box, the FAQ in the searchers' own
+# words and four in-body links. Title kept: it already carries "Christmas Promotions" and "Ideas", the words of the
+# queries it ranks for, and a title change at position 12 to 17 in the core update week is the bigger risk.
+# Dates read 4 Dec 2026: nationaltoday.com (Free Shipping Day, Monday, December 14, 2026); Wikipedia "Green Monday"
+# (comScore: the last Monday at least 10 days before Christmas, which in 2026 is December 14).
+FREE_SHIP_DAY = ("https://nationaltoday.com/free-shipping-day/", "National Today: Free Shipping Day, December 14, 2026")
+GREEN_MONDAY = ("https://en.wikipedia.org/wiki/Green_Monday", "Wikipedia: Green Monday (comScore definition)")
+_cp["date"] = "2026-12-04"
+_cp["answer"] = ("Good Christmas promotions for a small business are simple and dated: a gift card bonus, a holiday bundle, a last order or booking date, and Christmas Eve pickup or local delivery. "
+                 "Pick two or three, give each a clear end date, and post them on your Google Business Profile and at the top of your website.")
+_TUNE_DATE = ('<li><b>Thursday, December 10</b>Last day to book our one-time <a href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a>.</li>'
+              if _dt.date.today() <= _dt.date(2026, 12, 10) else "")
+_cp["top"] = _cp.get("top", "") + (
+ '<section class="facts" id="december-dates" aria-label="Dates that matter in December 2026">'
+ '<h2>Dates that matter <span class="ac">in December 2026</span></h2>'
+ '<ol class="steps">' + _TUNE_DATE +
+ '<li><b>Monday, December 14: Free Shipping Day and Green Monday</b>Both fall on the same Monday this year. Shoppers look for free shipping that still arrives by Christmas, so a free shipping or free local delivery offer with a clear order by date fits this day.</li>'
+ '<li><b>Thursday, December 17 to Saturday, December 19: USPS ship by dates</b>The last USPS dates for Christmas delivery, by service. See our <a href="/guides/christmas-shipping-deadlines-2026">last day to ship for Christmas 2026</a> guide and set your own last order date a day earlier.</li>'
+ '<li><b>Saturday, December 19</b>The last Saturday before Christmas, often the busiest day in a shop. Post your pickup and last-minute gift card offer before it.</li>'
+ '<li><b>Thursday, December 24</b>Christmas Eve. Short hours go in Special hours on your Google profile, not Temporarily closed.</li></ol>'
+ f'<p class="src">Sources: <a href="{FREE_SHIP_DAY[0]}" rel="noopener">{FREE_SHIP_DAY[1]}</a>; <a href="{GREEN_MONDAY[0]}" rel="noopener">{GREEN_MONDAY[1]}</a>; '
+ f'<a href="{USPS_2026[0]}" rel="noopener">{USPS_2026[1]}</a>. Read December 4, 2026.</p></section>')
+_cp["src"] = tuple(tuple(x) for x in _cp.get("src", ())) + (FREE_SHIP_DAY, GREEN_MONDAY, USPS_2026)
+_cp["faq"] = [
+ ["What are good December sales promotion ideas?",
+  "Gift cards and holiday bundles in the first two weeks of December, a free shipping or local delivery offer on Monday, December 14 (Free Shipping Day and Green Monday), a clear last order or booking date from December 14, and Christmas Eve pickup and digital gift cards from December 20. Post each one on your Google Business Profile with its dates."]
+ if f[0].startswith("What December sales promotion ideas") else
+ ["What Christmas discount ideas work for a small shop?", f[1]]
+ if f[0].startswith("What are good Christmas discount ideas") else f
+ for f in _cp["faq"]]
+_cp["faq"].insert(1, ("How do I put a Christmas offer on Google?",
+ "Add an Offer post on your Google Business Profile: open the profile, choose Posts, then Add post, then Offer, and give it a title, a start date and an end date. Google adds a View offer button, and offer posts show on Search and Maps. Use the same words and dates at the top of your website.",
+ 'Add an Offer post on your Google Business Profile: open the profile, choose Posts, then Add post, then Offer, and give it a title, a start date and an end date. Google adds a View offer button, and offer posts show on Search and Maps. '
+ 'Our <a href="/guides/christmas-google-business-profile-posts#offer-post">step by step Offer post guide</a> is Day 2 of the 12 Days of Business Santa. Use the same words and dates at the top of your website.'))
+_CP_LINK = ('<p class="src"><b>Planning your December offers?</b> Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for small businesses</a>, '
+            'with December sales and discount ideas dated to each week.</p>')
+_sd["date"] = "2026-12-04"
+_sd["top"] = _sd.get("top", "") + ('<p class="src"><b>Pair your last order date with an offer.</b> Our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas and December discount ideas</a> '
+                                   'show which offer fits each week, including Free Shipping Day on December 14.</p>')
+_hh["top"] = _hh.get("top", "") + ('<p class="src"><b>Hours set? Add a reason to visit.</b> See our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for small businesses</a>, '
+                                   'from gift card bonuses to Christmas Eve pickup, each posted on Google with its dates.</p>')
+HOLIDAY_HUB["top"] = _CP_LINK
+_hd = list(HOLIDAY_HUB["dates"]); _i24 = next(i for i, d in enumerate(_hd) if d[0].startswith("Thursday, December 24"))
+_hd[_i24:_i24] = [("Monday, December 14", "Free Shipping Day and Green Monday", "Free shipping or local delivery offer with an order by date"),
+                  ("Thursday, December 17 to Saturday, December 19", "USPS last ship dates", "Your last order date shown on Google, your website and order emails")]
+HOLIDAY_HUB["dates"] = _hd
+
+# (2) insight-BS-20261204-2, BS-E16: the fake review guide shows at 2 to 11 for long owner questions. Search Engine
+# Roundtable (Barry Schwartz, November 26, 2026, read 4 Dec 2026): some local pack listings show "No reviews" with no
+# stars while the full profile shows the reviews; Google has not commented. Labelled as a report, not a Google statement.
+SER_NO_REVIEWS = ("https://seroundtable.com/google-local-pack-no-reviews-bug-42624.html", "Search Engine Roundtable: Google Local Pack No Reviews Bug (November 26, 2026)")
+_fr["date"] = "2026-12-04"
+_fr["faq"] = [("Why does my business show No reviews in the Google local pack?",
+  "It has been reported as a display bug. Search Engine Roundtable reported on November 26, 2026 that some businesses show \"No reviews\", with no stars, in Google's local pack, while the reviews still show when you open the full Business Profile. Google has not commented. Open your profile itself to check your reviews are there, do not delete reviews or ask customers to post them again, and if it lasts, contact Google Business Profile support from your profile.",
+  'It has been reported as a display bug. <a href="' + SER_NO_REVIEWS[0] + '" rel="noopener">Search Engine Roundtable reported on November 26, 2026</a> that some businesses show &quot;No reviews&quot;, with no stars, in Google\'s local pack, while the reviews still show when you open the full Business Profile. '
+  "Google has not commented, so treat it as a report, not a Google statement. Open your profile itself to check your reviews are there, do not delete reviews or ask customers to post them again, and if it lasts, contact Google Business Profile support from your profile.")] + list(_fr["faq"])
+_fr["src"] = tuple(_fr.get("src", ())) + (SER_NO_REVIEWS,)
+
+# (3) 12 Days, Day 7 (Dec 7) and insight-BS-20261204-3: the Glendale roofers one-fix Reel teaches the service area.
+# Google Business Profile Help "Manage your service areas for service-area & hybrid businesses" (answer 9157481, read
+# 4 Dec 2026): up to 20 service areas by city, postal code or other area; the overall area should stay within about
+# 2 hours of driving time from where the business is based; Edit profile, Location, Service area, Edit, Save.
+GOOGLE_SAB = ("https://support.google.com/business/answer/9157481?hl=en", "Google Business Profile Help: Manage your service areas for service-area and hybrid businesses")
+_rf = _g23("guides/google-business-profile-for-roofers")
+_rf["date"] = "2026-12-04"
+_rf["top"] = _rf.get("top", "") + (
+ '<h2 id="service-area">Set your service area <span class="ac">the way Google allows</span></h2>'
+ "<p>Most roofers drive to the customer, so Google Maps decides where to show you partly from the service area on your Business Profile. Google's rules are short:</p>"
+ '<ol class="steps"><li><b>Up to 20 service areas</b>Add the cities, ZIP codes or areas you really work in, up to 20.</li>'
+ "<li><b>About 2 hours of driving, at most</b>Google says the whole area should stay within about 2 hours of driving time from where your business is based.</li>"
+ "<li><b>Where to change it</b>Open your Business Profile, choose Edit profile, then Location, then Edit next to Service area, add the areas and save. If customers do not come to your address, remove the address from the profile.</li></ol>"
+ f'<p class="src">Source: <a href="{GOOGLE_SAB[0]}" rel="noopener">{GOOGLE_SAB[1]}</a>, read December 4, 2026. '
+ 'This is Day 7 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>')
+_rf["src"] = tuple(tuple(x) for x in _rf.get("src", ())) + (GOOGLE_SAB,)
+_rf["faq"] = list(_rf["faq"]) + [
+ ("How many service areas can a roofer add on Google?",
+  "Up to 20, by city, ZIP code or other area. Google says the overall area should stay within about 2 hours of driving time from where the business is based, so list the towns you really serve rather than a whole state."),
+]

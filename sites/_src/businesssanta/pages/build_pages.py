@@ -554,7 +554,9 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <li><b>Dec 3: make sure shoppers can find you on Maps.</b>Search your business name and city on Google Maps. Not there? Google says only verified businesses show, new ones can take up to a month and edits up to 3 days. <a href="/guides/why-my-business-is-not-on-google-maps">Business not showing on Google Maps: 10 fixes</a>.</li>
 <li><b>Dec 4: get ready for Google Maps to call you.</b>Since November 16, 2026, Ask Maps can look for open slots and call US beauty, pet care, auto and home repair businesses. Answer in business hours and keep your hours and booking link right. <a href="/guides/google-ask-maps-calling-your-business">Is Google Maps calling your business? 5 checks</a>.</li>
 <li><b>Dec 5: a fake 1-star review before Christmas?</b>Report it in Google's Reviews Management Tool under the policy it breaks, appeal once if Google says no, and reply calmly while you wait. <a href="/guides/remove-fake-google-reviews">How to remove a fake Google review</a>.</li>
-<li><b>Dec 6: set your Christmas hours on Apple Maps too.</b>iPhone users see Apple Maps. In Apple Business Connect, add Temporary hours with a start and end date, and enter only the hours you are open. <a href="/guides/holiday-hours-on-google">Holiday hours on Google and Apple Maps</a>.</li></ol>
+<li><b>Dec 6: set your Christmas hours on Apple Maps too.</b>iPhone users see Apple Maps. In Apple Business Connect, add Temporary hours with a start and end date, and enter only the hours you are open. <a href="/guides/holiday-hours-on-google">Holiday hours on Google and Apple Maps</a>.</li>
+<li><b>Dec 7: show Google the towns you really serve.</b>Roofers, plumbers and other trades that drive to the customer can set up to 20 service areas, within about 2 hours of driving. <a href="/guides/google-business-profile-for-roofers#service-area">How to set your service area on Google</a>.</li></ol>
+<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for small businesses</a>, dated to each week up to Christmas Eve.</p>
 {form}
 <div class="mid"><p>Own a small business? Write to Santa yourself and get a free check.</p><a class="btn" href="/dear-business-santa">Send my wish</a></div>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
@@ -779,6 +781,7 @@ def build_holiday_hub(p):
 <div class="tbl"><table><thead><tr><th>Date</th><th>Day</th><th>Have this ready</th></tr></thead><tbody>{rows}</tbody></table></div>
 <h2>Week by week, <span class="ac">from now to New Year</span></h2>
 <div class="grid">{weeks}</div>
+{p.get('top', '')}
 <div class="mid"><p>Not sure what Google and ChatGPT show about you right now?</p><a class="btn" href="#check">Get my free check</a></div>
 <h2>Holiday guides <span class="ac">by task</span></h2>
 <div class="grid">{gl}</div>
