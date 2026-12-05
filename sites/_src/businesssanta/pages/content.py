@@ -2557,3 +2557,70 @@ _rf["faq"] = list(_rf["faq"]) + [
  ("How many service areas can a roofer add on Google?",
   "Up to 20, by city, ZIP code or other area. Google says the overall area should stay within about 2 hours of driving time from where the business is based, so list the towns you really serve rather than a whole state."),
 ]
+
+# 5 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 2 Dec 2026.
+# (1) insight-BS-20261205-1, BS-E16: the fake review guide ranks 2 to 11 for owner questions ("report fake reviews on
+# google" 2, "false review on google" 6, "how to ask google to remove a review" 7, "how do you dispute a google review" 11).
+# Checked first, as the note asked: Search Engine Roundtable (November 24, 2026, read 5 Dec 2026) reports the new single
+# appeal form for SUSPENDED profiles (Ben Fisher: "appeal for suspended profiles", "one form now", case ID "in less than
+# 30 seconds"); it does not cover reviews. Google Business Profile Help answer 4596773 (read 5 Dec 2026) keeps reviews on
+# the one-time appeal inside the Reviews Management Tool, up to 10 reviews. So the review guide gets a searcher FAQ and
+# a short line that the new form is not the review route; the single form goes on the suspended profile guide instead.
+GOOGLE_REVIEW_APPEAL = ("https://support.google.com/business/answer/4596773#appeal", "Google Business Profile Help: Report inappropriate reviews (appeal a review decision)")
+SER_ONE_FORM = ("https://www.seroundtable.com/google-business-profiles-appeals-form-simplified-42593.html", "Search Engine Roundtable: Google Business Profiles Appeals Simplified Into A Single Form (November 24, 2026)")
+GOOGLE_APPEALS_HELP = ("https://support.google.com/business/answer/13597551", "Google Business Profile Help: Appeal Business Profile content and profile restrictions")
+_fr["date"] = "2026-12-05"
+_fr["top"] = _fr.get("top", "") + (
+ '<p class="src"><b>Heard Google made appeals one form?</b> That change is for suspended profiles, not reviews. '
+ f'<a href="{SER_ONE_FORM[0]}" rel="noopener">Search Engine Roundtable reported on November 24, 2026</a> that the appeal for a suspended Business Profile is now a single form. '
+ 'A review Google kept is still appealed once inside the Reviews Management Tool, as in step 7 below '
+ f'(<a href="{GOOGLE_REVIEW_APPEAL[0]}" rel="noopener">Google Business Profile Help</a>, read December 5, 2026). '
+ 'Profile suspended instead? See <a href="/guides/google-business-profile-suspended#one-form-appeal">how the new single appeal form works</a>.</p>')
+_fr["faq"] = list(_fr["faq"])
+_fr["faq"].insert(1, ("How do I appeal a Google review that was not removed?",
+ "Open Google's Reviews Management Tool, pick your business, choose to check the status of a review you reported, then select Appeal eligible reviews, pick the review and submit the form. You can appeal each review once and select up to 10 at a time, so name the exact policy it breaks and keep your evidence.",
+ "Open Google's Reviews Management Tool, pick your business, choose to check the status of a review you reported, then select Appeal eligible reviews, pick the review and submit the form. "
+ f'You can appeal each review once and select up to 10 at a time (<a href="{GOOGLE_REVIEW_APPEAL[0]}" rel="noopener">Google Business Profile Help</a>, read December 5, 2026), so name the exact policy it breaks and keep your evidence.'))
+_fr["src"] = tuple(_fr.get("src", ())) + (SER_ONE_FORM,)
+
+_su = _g23("guides/google-business-profile-suspended")
+_su["date"] = "2026-12-05"
+_su["top"] = _su.get("top", "") + (
+ '<h2 id="one-form-appeal">The appeal is <span class="ac">one form now</span></h2>'
+ f'<p><a href="{SER_ONE_FORM[0]}" rel="noopener">Search Engine Roundtable reported on November 24, 2026</a> that Google replaced the multi-step appeal for suspended Business Profiles with a single form, '
+ 'reached from Google Business Profile Help. Ben Fisher of Steady Demand, quoted in that report, said the case ID came back in less than 30 seconds; that is one expert\'s report, not a promise from Google.</p>'
+ '<ol class="steps"><li><b>Fix the cause before you send it</b>Appeals can only be submitted once, Google says, so correct the name, address or manager problem first.</li>'
+ '<li><b>Have your proof ready</b>A business license or registration, a utility bill, and photos of your sign or branded vehicle, with the name and address exactly as on the profile.</li>'
+ '<li><b>Keep the case ID</b>Save the case ID from the confirmation, and do not send a second appeal or make a new profile while you wait.</li></ol>'
+ f'<p class="src">Sources: <a href="{SER_ONE_FORM[0]}" rel="noopener">{SER_ONE_FORM[1]}</a>; <a href="{GOOGLE_APPEALS_HELP[0]}" rel="noopener">{GOOGLE_APPEALS_HELP[1]}</a>. Read December 5, 2026. '
+ 'A fake review instead of a suspension? Reviews use a different route: <a href="/guides/remove-fake-google-reviews">how to remove a fake Google review</a>.</p>')
+_su["src"] = tuple(tuple(x) for x in _su.get("src", ())) + (SER_ONE_FORM, GOOGLE_APPEALS_HELP)
+_su["faq"] = list(_su["faq"]) + [
+ ("Is the Google Business Profile appeal one form now?",
+  "Search Engine Roundtable reported on November 24, 2026 that Google replaced the multi-step appeal for suspended profiles with a single form. Fix the cause and gather proof first, because Google says an appeal can only be submitted once."),
+]
+
+# (2) 12 Days, Day 8 (Dec 8) and insight-BS-20261205-2: salons and spas choose which booking buttons show.
+# Search Engine Roundtable (November 23, 2026, read 5 Dec 2026): Google added self-serve controls so owners choose which
+# third-party appointment and reservation links appear; Lisa Landsman: "You now choose which booking links appear on
+# Google." Google Business Profile Help answer 7475773 (read 5 Dec 2026): Bookings, Get started, pick the provider; to
+# hide one, turn off the switch next to it under Bookings and Confirm; existing bookings stay active.
+SER_BOOKING = ("https://seroundtable.com/google-business-profiles-appt-book-dinner-reserve-42605.html", "Search Engine Roundtable: New Google Business Profiles Controls For Appointments and Dinner Reservations (November 23, 2026)")
+GOOGLE_BOOKINGS = ("https://support.google.com/business/answer/7475773", "Google Business Profile Help: Set up bookings through a provider")
+_sl = _g23("guides/google-business-profile-for-salons")
+_sl["date"] = "2026-12-05"
+_sl["top"] = _sl.get("top", "") + (
+ '<h2 id="booking-buttons">Choose which booking buttons <span class="ac">Google shows</span></h2>'
+ f'<p>Since late November 2026 you decide which booking partners appear on your profile. <a href="{SER_BOOKING[0]}" rel="noopener">Search Engine Roundtable reported on November 23, 2026</a> '
+ 'that Google added self-serve controls for appointment and reservation links, quoting Google\'s Lisa Landsman: &quot;You now choose which booking links appear on Google.&quot; '
+ 'Before the holiday rush, check that a client who taps Book lands on the calendar you really use.</p>'
+ '<ol class="steps"><li><b>Open Bookings</b>Go to your Business Profile and select Bookings.</li>'
+ '<li><b>Hide the partners you do not use</b>Turn off the switch next to any provider that does not hold your real availability, then select Confirm. Google says existing bookings and reminders stay active.</li>'
+ '<li><b>Add the one you use</b>Select Get started, pick your booking provider and select Done. Google says it can take up to a week to show.</li></ol>'
+ f'<p class="src">Sources: <a href="{GOOGLE_BOOKINGS[0]}" rel="noopener">{GOOGLE_BOOKINGS[1]}</a>; <a href="{SER_BOOKING[0]}" rel="noopener">{SER_BOOKING[1]}</a>. Read December 5, 2026. '
+ 'This is Day 8 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>')
+_sl["src"] = tuple(tuple(x) for x in _sl.get("src", ())) + (GOOGLE_BOOKINGS, SER_BOOKING)
+_sl["faq"] = list(_sl["faq"]) + [
+ ("How do I remove a booking link from my Google Business Profile?",
+  "Open your Business Profile, select Bookings, turn off the switch next to the provider you do not use and select Confirm. Google says existing bookings and reminders stay active, and new bookings through that provider stop."),
+]
