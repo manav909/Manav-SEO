@@ -2624,3 +2624,50 @@ _sl["faq"] = list(_sl["faq"]) + [
  ("How do I remove a booking link from my Google Business Profile?",
   "Open your Business Profile, select Bookings, turn off the switch next to the provider you do not use and select Confirm. Google says existing bookings and reminders stay active, and new bookings through that provider stop."),
 ]
+
+# 6 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 28 days and 7 days to 4 Dec 2026.
+# (1) insight-BS-20261206-2, BS-E25: the Christmas promotions guide is our best timely page (12 impressions at 17.7,
+# 28 Nov to 4 Dec) and its searches end on Dec 24. The seasonal pages with the most impressions now feed it with one
+# contextual link each, in the first half of the page (right under the answer). Cyber Monday (Nov 30) and Black Friday
+# (Nov 27) get a dated line that the day has passed, with the Christmas promotions guide as the next step.
+# Shipping deadlines guide and the Christmas plan already carry the link in "top" (4 Dec); the 12 Days page link moves
+# up to the top half in build_pages.py; the home page gets it in m.tpl.html and home-desktop.html.
+_CP_URL = "/guides/christmas-promotion-ideas-for-small-business"
+_cmg["date"] = "2026-12-06"
+_cmg["top"] = ('<p class="src"><b>Cyber Monday 2026 has passed.</b> It was Monday, November 30, 2026. Next for your shop: '
+               f'<a href="{_CP_URL}">Christmas promotion ideas for December</a>, from gift card bonuses to Free Shipping Day on December 14, each dated to its week. '
+               'Updated December 6, 2026.</p>') + _cmg.get("top", "")
+_bf["date"] = "2026-12-06"
+_bf["top"] = ('<p class="src"><b>Black Friday 2026 has passed.</b> It was Friday, November 27, 2026. Next step: pick two or three '
+              f'<a href="{_CP_URL}">December sales promotion ideas</a> and post them on your Google profile with their dates. Updated December 6, 2026.</p>') + _bf.get("top", "")
+_sbs = _g23("guides/small-business-saturday-checklist")
+_sbs["date"] = "2026-12-06"
+_sbs["top"] = ('<p class="src"><b>Small Business Saturday was November 28, 2026.</b> Keep the shoppers it brought: our '
+               f'<a href="{_CP_URL}">Christmas promotion ideas for December</a> show which offer fits each week up to Christmas Eve. Updated December 6, 2026.</p>') + _sbs.get("top", "")
+
+# (2) 12 Days, Day 9 (Dec 9) and insight-BS-20261206-1: Google wrongly showing an open business as closed.
+# The Search Engine Roundtable recap of December 2, 2026 (read 6 Dec 2026) links an Inc article titled "Google
+# Incorrectly Said Their Restaurant Was Shutting Down. Here's How the Owners Fought Back." (the Inc page itself could not
+# be read from this session, so no detail from it is used). Google Maps Help answer 10552932 (read 6 Dec 2026): anyone
+# familiar with a place can suggest "Place closed or not here" or "Operating status changed", and that feedback "helps
+# Google Maps decide whether to change a place's operating status"; edits are reviewed. Owner steps stay as already
+# sourced on this guide (Google Business Profile Help 15300571 and 3480441).
+SER_RECAP_1202 = ("https://www.seroundtable.com/recap-12-02-2026-42659.html", "Search Engine Roundtable: Daily Search Forum Recap, December 2, 2026")
+GOOGLE_MAPS_CLOSED = ("https://support.google.com/maps/answer/10552932", "Google Maps Help: Mark a place reopened or closed on Google Maps")
+_mc["date"] = "2026-12-06"
+_mc["top"] = _mc.get("top", "") + (
+ '<h2 id="wrongly-closed">Open, but Google says <span class="ac">closed?</span></h2>'
+ '<p>It happens to real businesses in the busiest weeks of the year. The <a href="' + SER_RECAP_1202[0] + '" rel="noopener">Search Engine Roundtable recap of December 2, 2026</a> '
+ 'links an Inc story titled &quot;Google Incorrectly Said Their Restaurant Was Shutting Down.&quot; One reason it can happen: '
+ f'<a href="{GOOGLE_MAPS_CLOSED[0]}" rel="noopener">Google Maps Help</a> says anyone familiar with a place can suggest it is closed, and that feedback helps Google Maps decide whether to change its status. Fix it in this order:</p>'
+ '<ol class="steps"><li><b>Search yourself from a phone today</b>Look up your business name on Google and Google Maps. Note the exact words: Temporarily closed, Permanently closed or Closing soon.</li>'
+ '<li><b>Reopen it in your own profile</b>Open your Business Profile, choose Edit profile, then Hours, then Open with main hours, set your days and times and save. The list below has every step, including many locations at once.</li>'
+ '<li><b>Check the blue text and the inbox</b>Blue text in the profile editor shows what Google changed from other sources. Accept or reject suggested edits in the Google account that manages the profile.</li>'
+ '<li><b>Give Google matching proof elsewhere</b>Post an Update on your profile with a fresh photo, and show the same hours on your website, Apple Maps, Yelp and Facebook.</li></ol>'
+ f'<p class="src">Sources: <a href="{GOOGLE_MAPS_CLOSED[0]}" rel="noopener">{GOOGLE_MAPS_CLOSED[1]}</a>; <a href="{SER_RECAP_1202[0]}" rel="noopener">{SER_RECAP_1202[1]}</a>. Read December 6, 2026. '
+ 'This is Day 9 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>')
+_mc["src"] = tuple(tuple(x) for x in _mc.get("src", ())) + (GOOGLE_MAPS_CLOSED,)
+_mc["faq"] = list(_mc["faq"]) + [
+ ("Why does Google say my business is closed when it is open?",
+  "Google can change a profile from other sources. Google Maps Help says anyone familiar with a place can suggest it is closed, and that feedback helps Google Maps decide whether to change its status. Reopen it in your Business Profile under Edit profile, then Hours, and check the profile editor for blue text showing what changed."),
+]

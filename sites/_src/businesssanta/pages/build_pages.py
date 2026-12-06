@@ -542,6 +542,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <p class="ans">From December 1 to 12, Business Santa gives one US small business a day a free Holiday Google tune-up, so holiday shoppers find them on Google Maps and ChatGPT. Nominate a local business you love, or your own.</p>
 <section class="offer" data-track="12days-gift"><p class="ok">The gift, for 12 small businesses</p><h2>A free Holiday Google <span>tune-up</span></h2><ul>{li}</ul>
 <div class="row"><a class="btn" href="#nominate">Nominate a business</a></div></section>
+<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for December</a>, dated to each week up to Christmas Eve.</p>
 <h2>How it <span class="ac">works</span></h2>
 <div class="grid">{hc}</div>
 <h2>The <span class="ac">12 days</span></h2>
@@ -556,8 +557,8 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <li><b>Dec 5: a fake 1-star review before Christmas?</b>Report it in Google's Reviews Management Tool under the policy it breaks, appeal once if Google says no, and reply calmly while you wait. <a href="/guides/remove-fake-google-reviews">How to remove a fake Google review</a>.</li>
 <li><b>Dec 6: set your Christmas hours on Apple Maps too.</b>iPhone users see Apple Maps. In Apple Business Connect, add Temporary hours with a start and end date, and enter only the hours you are open. <a href="/guides/holiday-hours-on-google">Holiday hours on Google and Apple Maps</a>.</li>
 <li><b>Dec 7: show Google the towns you really serve.</b>Roofers, plumbers and other trades that drive to the customer can set up to 20 service areas, within about 2 hours of driving. <a href="/guides/google-business-profile-for-roofers#service-area">How to set your service area on Google</a>.</li>
-<li><b>Dec 8: make the Book button land on your real calendar.</b>Salons, spas and other appointment businesses now choose which booking partners show on Google. Turn off the ones you do not use. <a href="/guides/google-business-profile-for-salons#booking-buttons">How to choose your booking buttons on Google</a>.</li></ol>
-<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for small businesses</a>, dated to each week up to Christmas Eve.</p>
+<li><b>Dec 8: make the Book button land on your real calendar.</b>Salons, spas and other appointment businesses now choose which booking partners show on Google. Turn off the ones you do not use. <a href="/guides/google-business-profile-for-salons#booking-buttons">How to choose your booking buttons on Google</a>.</li>
+<li><b>Dec 9: open, but Google says closed?</b>Search your business on Google Maps from a phone. If it says closed, reopen it in your profile under Edit profile, then Hours, and post a fresh Update. <a href="/guides/google-business-profile-marked-closed#wrongly-closed">What to do when Google shows you closed</a>.</li></ol>
 {form}
 <div class="mid"><p>Own a small business? Write to Santa yourself and get a free check.</p><a class="btn" href="/dear-business-santa">Send my wish</a></div>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
