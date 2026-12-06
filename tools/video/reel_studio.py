@@ -129,10 +129,22 @@ class Frame:
         if 0 < self.x0 - box[0] <= 16:   # a matra or a slanted glyph overhangs the pen position: nudge it in
             xy = (xy[0] + self.x0 - box[0], xy[1]); box = self.d.textbbox(xy, txt, font=f, anchor=anchor)
         self._ok(box, what or txt)
+        if self._skip():
+            return box
         self.d.text(xy, txt, font=f, fill=fill, anchor=anchor); return box
+
+    def _skip(self):
+        """Word-by-word reveal: while _limit is set, only the first _limit text and box items are drawn."""
+        lim = getattr(self, '_limit', None)
+        if lim is None:
+            return False
+        self._count = getattr(self, '_count', 0) + 1
+        return self._count > lim
 
     def box(self, rect, r, fill, what='box', outline=None, width=0):
         self._ok(rect, what)  # rect is exclusive at the right and bottom, like text boxes
+        if self._skip():
+            return
         self.d.rounded_rectangle((rect[0], rect[1], rect[2] - 1, rect[3] - 1), r, fill=fill, outline=outline, width=width)
 
     def paste(self, img, xy, what='image'):
@@ -358,8 +370,11 @@ def _fill(build, lo=0.6, hi=1.6, target=None, name='scene'):
 
 # ---------------- formats ----------------
 
-def poster(brand, lines, kicker=None, pal='primary', fmt='vertical', ghost=None, name='poster'):
-    """Hook scene. lines: 2 to 4 short lines; *word* prints in the accent colour. kicker: one line under them."""
+def poster(brand, lines, kicker=None, pal='primary', fmt='vertical', ghost=None, name='poster', reveal=False):
+    """Hook scene. lines: 2 to 4 short lines; *word* prints in the accent colour. kicker: one line under them.
+    reveal=True (insight BS-E24, 6 Dec 2026): in the video the headline builds word by word from frame 0 with a
+    stronger push, so the first second moves; each stage is a full redraw with fewer words, so no glyph is ever cut.
+    The still frame, the sheet and the cover stay the full poster."""
     def frame():
         fr = Frame(brand, pal, fmt); p = fr.pal
         fr.deco_gradient(); fr.deco_dots(alpha=14)
@@ -404,6 +419,12 @@ def poster(brand, lines, kicker=None, pal='primary', fmt='vertical', ghost=None,
 
     s = _fill(lambda sc, m: lay(frame(), sc, False), lo=0.5, hi=1.5, name=name)   # full trial draw on a probe
     fr = frame(); fr.chip(); lay(fr, s, False)
+    if reveal:
+        nw = len(' '.join(lines).split())   # each headline word, then the rule and the kicker together
+        fr.stages = []
+        for k in list(range(1, nw + 1)) + ([10 ** 6] if kicker else []):
+            st = frame(); st.chip(); st._limit = k; st._count = 0; lay(st, s, False); st._limit = None
+            fr.stages.append(st.fg)
     return fr.finish(name)
 
 
@@ -925,16 +946,21 @@ def render(frames, durs, out='video_only.mp4', fps=30, crf=26, dissolve=0.18):
         n = max(1, round(dur * fps)); zin = (i % 2 == 0)
         bg = fr.bg.convert('RGBA'); fg = fr.fg
         nd = int(dissolve * fps)
+        stages = getattr(fr, 'stages', None)   # word-by-word build: first word on frame 0, the rest within about 1 s
+        if stages:
+            step = min(0.25, 1.0 / max(1, len(stages) - 1))
         for k in range(n):
             t = k / max(1, n - 1)
-            z = 1.0 + 0.045 * (t if zin else 1 - t)
+            z = 1.0 + (0.08 if stages else 0.045) * (t if (zin or stages) else 1 - t)
             if abs(z - 1) > 1e-3:
                 bw, bh = int(W * z), int(H * z)
                 b = bg.resize((bw, bh), Image.BILINEAR).crop(((bw - W) // 2, (bh - H) // 2, (bw - W) // 2 + W, (bh - H) // 2 + H))
             else:
                 b = bg.copy()
             te = k / fps
-            if te < 0.4:
+            if stages:
+                b.alpha_composite(stages[min(len(stages) - 1, int(te / step))])
+            elif te < 0.4:
                 e = _ease(te / 0.4); dy = int(36 * (1 - e))
                 layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); layer.alpha_composite(fg, (0, 0))
                 layer = layer.crop((0, 0, W, H - dy)); a = layer.getchannel('A').point(lambda v, e=e: int(v * e)); layer.putalpha(a)
