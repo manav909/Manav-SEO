@@ -2671,3 +2671,64 @@ _mc["faq"] = list(_mc["faq"]) + [
  ("Why does Google say my business is closed when it is open?",
   "Google can change a profile from other sources. Google Maps Help says anyone familiar with a place can suggest it is closed, and that feedback helps Google Maps decide whether to change its status. Reopen it in your Business Profile under Edit profile, then Hours, and check the profile editor for blue text showing what changed."),
 ]
+
+# 7 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days to 5 Dec 2026.
+# (1) insight-BS-20261207-1, BS-E27: /seo-for-salons-and-spas is the fastest climbing money page (44.9 on 36 impressions
+# in 7 days against 73.4 over 28 days; "hair salon seo" at 21.4). Four salon guides link to it with the anchor
+# "hair salon SEO" right under their answer (first third of the page); the salon page's first 2 sentences answer
+# "hair salon SEO" in plain words and it gets one dated FAQ on Ask Maps calls (PPC Land, November 16, 2026, already
+# cited on the Ask Maps guide). Titles and URLs unchanged.
+def _find_any(slug):
+    return next(_g for _l in (GUIDES, ROOF_GUIDES, DENT_GUIDES, SALON_GUIDES, PLUMB_GUIDES, REST_GUIDES, RETAIL_GUIDES, HOLIDAY_GUIDES) for _g in _l if _g["slug"] == slug)
+_HSS = '<a href="/seo-for-salons-and-spas">hair salon SEO</a>'
+for _s, _p in (
+    ("guides/salon-seo-keywords", f'<p>Keywords are one part of {_HSS}. Your Google profile, booking link, photos of your work and reviews do the rest, and the table below shows where each search belongs.</p>'),
+    ("guides/google-business-profile-for-salons", f'<p>Most salon bookings start on Google Maps, so this profile is the heart of {_HSS}. The steps below cover the profile; your website and reviews carry the rest.</p>'),
+    ("guides/how-salons-get-found-on-ai-search", f'<p>AI answers lean on the same signals Google uses for salons: listings, reviews and clear service pages. Get the basics of {_HSS} right first, then add the AI steps below.</p>'),
+    ("guides/google-ask-maps-calling-your-business", f'<p>Run a hair salon, nail salon or spa? Beauty businesses are among the first that Ask Maps looks for. The same work as {_HSS} (right hours, services in plain words, a working booking link) is what keeps you in its answers.</p>'),
+):
+    _g = _find_any(_s)
+    _g["date"] = "2026-12-07"
+    _g["top"] = _p + _g.get("top", "")
+
+_sln = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-salons-and-spas")
+_sln["answer"] = ("Hair salon SEO means getting your salon, nail salon, spa or barbershop into the top results on Google, Google Maps and ChatGPT when people nearby search \"hair salon near me\", \"haircut open now\" or \"nail salon walk in\". "
+                  "Most bookings start on Google Maps, so the work centers on your Google Business Profile, your booking link, photos of your work and reviews.")
+_sln["faq"] = [
+ ("How do salons show up when Google Maps calls for appointments?",
+  "Since November 16, 2026, Google's Ask Maps in the US can look for open slots at nearby beauty businesses and call them for the person asking (PPC Land, November 16, 2026). Google has not said which profile details it uses, so keep your hours, holiday hours, services with prices and booking link right on your Business Profile, and answer the phone in business hours. Updated December 7, 2026.",
+  "Since November 16, 2026, Google's Ask Maps in the US can look for open slots at nearby beauty businesses and call them for the person asking "
+  f'(<a href="{ASK_MAPS[0]}" rel="noopener">PPC Land, November 16, 2026</a>). Google has not said which profile details it uses, so keep your hours, holiday hours, services with prices and booking link right on your Business Profile, and answer the phone in business hours. '
+  'See the <a href="/guides/google-ask-maps-calling-your-business">5 Ask Maps checks</a>. Updated December 7, 2026.'),
+] + list(_sln["faq"])
+
+# (2) insight-BS-20261207-3, BS-E28: owners searching "address right but the map pin is wrong" find the wrong location
+# guide at 6.3. Google Business Profile Help answer 2853879 (read 7 Dec 2026): Edit profile, Location, Edit next to
+# Business location, Adjust, move the map so the pin is on your location, Done, Save; "Changes to your profile usually
+# take about 10 minutes to show up" and "In some cases, it can take up to 30 days." (The page does not say 3 days, so
+# the guide uses Google's own words.) Day 10 of the 12 Days (Dec 10). Title and URL unchanged.
+GOOGLE_ADDRESS = ("https://support.google.com/business/answer/2853879", "Google Business Profile Help: Manage your business address")
+_wl["date"] = "2026-12-07"
+_wl["answer"] = ("Address right but the pin is in the wrong place? Keep the address and move only the pin: open your Business Profile, choose Edit profile, then Location, select Edit next to Business location, then Adjust, drag the map until the pin sits on your door, and select Done, then Save. "
+                 "Google says profile changes usually show in about 10 minutes, but in some cases can take up to 30 days. "
+                 "If the address itself is wrong, fix it first in the same Location screen, with the full official street address and any suite or unit. "
+                 "If customers do not come to you, hide the address and set a service area instead.")
+_wl["top"] = (
+ '<h2 id="wrong-pin">Address is right but <span class="ac">the pin is wrong</span></h2>'
+ '<p>Patients, diners and shoppers follow the pin, not the address line. If the pin sits on the wrong block, they get directions to the wrong door. Move it in your own profile:</p>'
+ '<ol class="steps"><li><b>Open your profile</b>Go to your Business Profile while signed in to the Google account that manages it.</li>'
+ '<li><b>Edit profile, then Location</b>Select Edit profile, then Location. Next to Business location, select Edit.</li>'
+ '<li><b>Adjust the pin</b>Select Adjust, then move the map so the pin sits on your front door or entrance.</li>'
+ '<li><b>Done, then Save</b>Select Done, then Save. Google says changes usually show in about 10 minutes, and in some cases can take up to 30 days.</li>'
+ '<li><b>Check from a phone</b>Search your business on Google Maps from a phone and tap Directions to confirm the route ends at your door.</li></ol>'
+ f'<p class="src">Source: <a href="{GOOGLE_ADDRESS[0]}" rel="noopener">{GOOGLE_ADDRESS[1]}</a>, read December 7, 2026. '
+ 'This is Day 10 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>') + _wl.get("top", "")
+_wl["faq"] = list(_wl["faq"])
+if _wl["faq"] and _wl["faq"][0][0].startswith("My address is right but the map pin is wrong"):
+    _wl["faq"][0] = ("My address is right but the map pin is wrong. What do I do?",
+                     "Keep the address and move only the pin: in your Business Profile choose Edit profile, then Location, select Edit next to Business location, then Adjust, move the map until the pin sits on your door, and select Done, then Save. Google says changes usually show in about 10 minutes, but can take up to 30 days.")
+
+_WPIN = '<a href="/guides/wrong-location-on-google-maps#wrong-pin">address right but the pin in the wrong place</a>'
+_mc["top"] = _mc.get("top", "") + f'<p class="src">Open, but customers still end up at the wrong door? If your {_WPIN}, here is how to move it in 4 steps.</p>'
+_wm["date"] = "2026-12-07"
+_wm["top"] = f'<p class="src">Your business shows on Maps, but with the {_WPIN}? That is a different fix: move the pin in 4 steps.</p>' + _wm.get("top", "")
