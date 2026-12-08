@@ -2781,3 +2781,35 @@ _cp["pre"] = [
   'Every carrier date is in our <a href="/guides/christmas-shipping-deadlines-2026">Christmas shipping deadlines 2026</a> guide. '
   'This is Day 11 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>'),
 ] + list(_cp["pre"])
+
+# 8 Dec 2026 catch-up run (Business Santa daily, cloud).
+# (3) insight-BS-20261208-1: the marked closed guide had 1 to 5 impressions a day at positions 3 to 49 (20 to 25 Nov)
+# and 0 from 26 Nov to 6 Dec after the answer-first title pass (commit 422fb53f, 28 Nov). Title and meta description
+# go back exactly to the version before that pass (422fb53f^); body, FAQ and links stay. Standing to 31 Dec: no title
+# or description rewrite on pages that averaged 20 or better on 3 or more days in the last 28.
+_mc["title"] = "Temporarily Closed Business on Google? How to Fix It | Business Santa"
+_mc["desc"] = "Temporarily closed business on Google, or marked permanently closed by mistake? How to reopen it, when not to, and why holiday closures need special hours."
+
+# (4) insight-BS-20261208-2: /guides/local-store-pages is the page closest to page 1 with real volume (91 impressions at
+# 14.9, 30 Nov to 6 Dec). Body only, title and URL unchanged: first two sentences answer "What is a local store page?",
+# one H2 with 5 items checked against Google Business Profile Help 3038177 (read 7 Dec 2026, stored copy) and Google
+# Search Central LocalBusiness structured data (read 8 Dec 2026), and a link from /seo-for-retail-stores.
+GBP_GUIDELINES = ("https://support.google.com/business/answer/3038177?hl=en", "Google Business Profile Help: Guidelines for representing your business on Google")
+GSC_LOCALBIZ = ("https://developers.google.com/search/docs/appearance/structured-data/local-business", "Google Search Central: Local Business (LocalBusiness) structured data")
+_lsp = _find_any("guides/local-store-pages")
+_lsp["date"] = "2026-12-08"
+_lsp["answer"] = ("A local store page is the page on your website for one physical store: its street address, hours, phone, a map and what that store sells. "
+                  "If you run more than one location, each store needs its own local store page, linked from that store's Google Business Profile, with details that match the profile exactly. "
+                  "It gives Google and shoppers one clear place to confirm the store is real, open and nearby.")
+_lsp["top"] = (
+ '<h2 id="what-to-show">What should a local store page <span class="ac">show?</span></h2>'
+ '<ol class="steps"><li><b>The full street address</b>Exactly as it appears on that store\'s Google profile. Google asks for a precise, accurate address for your real location.</li>'
+ '<li><b>Hours, with holiday hours</b>Regular hours plus the special hours for holidays. Google lets you set special hours for particular days on the profile, and LocalBusiness markup can carry seasonal hours with start and end dates.</li>'
+ '<li><b>A map to this store</b>An embedded map or a directions button that lands on this store. LocalBusiness markup recommends the store\'s map coordinates, to at least 5 decimal places.</li>'
+ '<li><b>Photos of this store</b>The storefront so people recognize it, the inside and your team. Google\'s own LocalBusiness examples include photos of the location.</li>'
+ '<li><b>A link to this store\'s Google profile</b>And the profile links back here. Google asks for a website that represents your individual business location, and LocalBusiness markup wants the URL of that specific location.</li></ol>'
+ f'<p class="src">Sources: <a href="{GBP_GUIDELINES[0]}" rel="noopener">{GBP_GUIDELINES[1]}</a>, read December 7, 2026; <a href="{GSC_LOCALBIZ[0]}" rel="noopener">{GSC_LOCALBIZ[1]}</a>, read December 8, 2026.</p>') + _lsp.get("top", "")
+_lsp["src"] = tuple(tuple(x) for x in _lsp.get("src", ())) + (GBP_GUIDELINES, GSC_LOCALBIZ)
+_rt = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-retail-stores")
+_rt["top"] = ('<p>More than one shop? Each location needs its own page on your website. See what goes on <a href="/guides/local-store-pages">local store pages</a>: '
+              'address, hours with holiday hours, a map, photos and a link to that store\'s Google profile.</p>') + _rt.get("top", "")
