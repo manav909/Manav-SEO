@@ -2732,3 +2732,52 @@ _WPIN = '<a href="/guides/wrong-location-on-google-maps#wrong-pin">address right
 _mc["top"] = _mc.get("top", "") + f'<p class="src">Open, but customers still end up at the wrong door? If your {_WPIN}, here is how to move it in 4 steps.</p>'
 _wm["date"] = "2026-12-07"
 _wm["top"] = f'<p class="src">Your business shows on Maps, but with the {_WPIN}? That is a different fix: move the pin in 4 steps.</p>' + _wm.get("top", "")
+
+# 8 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 28 days 9 Nov to 6 Dec 2026, query rows.
+# (1) Weekly council experiment C2 (notes/council-202650): before Google's December 2026 core update (preannounced
+# 24 Nov, focused on longer and more complex questions), the law firm page and the closed profile guide answer real
+# long questions from our own query rows first, dated. Titles, H1s and URLs unchanged (law page frozen to 16 Dec).
+# Law rows: "hire a local seo company for my estate planning practice" (35), "where can i find seo services for
+# lawyers" (60), "search engine optimization for civil litigation law firms" (96) with "civil litigation seo" and
+# "business litigation attorney seo". Closed rows: "operational status of google business profile" (54),
+# "google my business permanently closed" (2), "google my business temporarily closed" (9).
+_lw["top"] = (
+ '<h2 id="long-questions">Questions lawyers ask us, <span class="ac">answered first</span></h2>'
+ '<h3>Where can I find SEO services for lawyers?</h3>'
+ '<p>From a team that works with law firms and shows its prices and its monthly report before you sign. Business Santa works with small US firms and solo attorneys remotely: '
+ 'a free check first, one-time fixes from $120, and monthly local SEO at $299 a month for one office, with no contract. Your firm approves every page before it goes live.</p>'
+ '<h3>Should I hire a local SEO company for my estate planning practice?</h3>'
+ '<p>Yes, if people in your area search for an estate planning attorney and your firm is not in the Google Maps top 3 for that search. Estate planning is a narrower practice area than personal injury, '
+ 'so a complete Google Business Profile, one clear estate planning page and steady client reviews often move faster, above all in smaller towns. Before you hire, ask which searches they will track in your city.</p>'
+ '<h3>How does search engine optimization work for civil litigation law firms?</h3>'
+ '<p>A business owner with a dispute searches the problem and the city, such as "business litigation attorney near me". That calls for a page for each kind of case you take (contract disputes, partnership disputes, business torts), '
+ 'the right primary category on your Google Business Profile, reviews replied to without any case details, and the same firm name, address and phone on Avvo, Justia and FindLaw. No outcome promises, within your state bar\'s advertising rules.</p>'
+ '<p class="src">Updated December 8, 2026. These are questions people typed into Google before reaching this page.</p>') + _lw.get("top", "")
+
+_mc["date"] = "2026-12-08"
+_mc["top"] = (
+ '<h2 id="long-questions">Long questions owners ask <span class="ac">about a closed listing</span></h2>'
+ '<h3>How do I check the operational status of my Google Business Profile?</h3>'
+ '<p>Search your business name on Google Maps from a phone and read the line under the name: open hours, Temporarily closed or Permanently closed. Then open your Business Profile, choose Edit profile, then Hours, and see which status is selected there.</p>'
+ '<h3>How do I fix Google My Business saying permanently closed?</h3>'
+ '<p>In your Business Profile choose Edit profile, then Hours, then Open with main hours, set your days and times and save. Check the profile editor for blue text, which shows what Google changed from other sources, and post a fresh Update with a photo.</p>'
+ '<h3>When should I mark my business temporarily closed on Google?</h3>'
+ '<p>Only for a real closure, such as a renovation. Google Business Profile Help says holidays and closures of 7 days or less belong in Special hours instead, so Christmas Day and New Year\'s Day go in Special hours, not Temporarily closed.</p>'
+ '<p class="src">Updated December 8, 2026. These are questions people typed into Google before reaching this page.</p>') + _mc.get("top", "")
+
+# (2) Day 11 of the 12 Days (Dec 11): post your last order date as a Google Update. Google Business Profile Help
+# "Create and manage posts" (answer 7342169, read 8 Dec 2026): Posts, then Add post, choose Update, add the post info,
+# optional Schedule this post, then Post. USPS dates from its 22 Sep 2026 release (already on the shipping guide).
+# Placed on the Christmas promotions guide (council: page work only on climbing pages; its searches end 24 Dec).
+_cp["date"] = "2026-12-08"
+_cp["pre"] = [
+ ("Last day to order for Christmas? <span class=\"ac\">Post it on Google</span>",
+  '<p id="last-order-date">Shoppers who find you on Google Maps in mid December ask one thing first: will it arrive by Christmas? Put your last order date where they look. USPS recommends shipping by Thursday, December 17 for Ground Advantage, Friday, December 18 for Priority Mail and Saturday, December 19 for Priority Mail Express, within the lower 48 states. If you need a day to pack, your last order date for Ground Advantage is Wednesday, December 16.</p>'
+  '<ol class="steps"><li><b>Open Posts</b>Go to your Business Profile and select Posts, then Add post.</li>'
+  '<li><b>Choose Update</b>Pick the Update post type and add a photo of a gift or your shop.</li>'
+  '<li><b>Write one date</b>For example: "Order by Wednesday, December 16 for Christmas delivery. Local pickup in store until Christmas Eve." Use your own dates and hours.</li>'
+  '<li><b>Post it, then repeat it</b>Select Post. You can turn on Schedule this post to publish a reminder a few days before the date.</li></ol>'
+  f'<p class="src">Sources: <a href="{GOOGLE_POSTS[0]}" rel="noopener">{GOOGLE_POSTS[1]}</a>, read December 8, 2026; <a href="{USPS_2026[0]}" rel="noopener">{USPS_2026[1]}</a>. '
+  'Every carrier date is in our <a href="/guides/christmas-shipping-deadlines-2026">Christmas shipping deadlines 2026</a> guide. '
+  'This is Day 11 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>'),
+] + list(_cp["pre"])
