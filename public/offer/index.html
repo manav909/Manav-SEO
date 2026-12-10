@@ -481,7 +481,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <div class="track"><i id="loadBar"></i></div>
         <div class="scan-foot" id="loadHint">Your first results show in about a minute. The deep audit keeps running and fills in below.</div>
       </div>
-      <div class="ticker" aria-hidden="true"><div class="tkrow"><span class="tk tks">Every finding fact-checked against your live HTML</span><i>&#9672;</i><span class="tk tkh">SEO is not gaming algorithms · it is being the best answer</span><i>&#9672;</i><span class="tk tks">4 AI agents · Technical · Content and E-E-A-T · AI Visibility · Rankings</span><i>&#9672;</i><span class="tk tkh">Rated 4.9 by 2,085 clients</span><i>&#9672;</i><span class="tk tks">Measured scores and AI estimates · always labelled</span><i>&#9672;</i><span class="tk tkh">3,000+ SEO projects delivered</span><i>&#9672;</i><span class="tk tks">A lookup that cannot run says “Could not check” · never zero</span><i>&#9672;</i><span class="tk tkh">Plain-English fixes your developer can follow</span><i>&#9672;</i><span class="tk tks">Google and AI answers · how both see your site</span><i>&#9672;</i><span class="tk tkh">No copied strategies · every brand gets its own plan</span><i>&#9672;</i><span class="tk tks">Every finding fact-checked against your live HTML</span><i>&#9672;</i><span class="tk tkh">SEO is not gaming algorithms · it is being the best answer</span><i>&#9672;</i><span class="tk tks">4 AI agents · Technical · Content and E-E-A-T · AI Visibility · Rankings</span><i>&#9672;</i><span class="tk tkh">Rated 4.9 by 2,085 clients</span><i>&#9672;</i><span class="tk tks">Measured scores and AI estimates · always labelled</span><i>&#9672;</i><span class="tk tkh">3,000+ SEO projects delivered</span><i>&#9672;</i><span class="tk tks">A lookup that cannot run says “Could not check” · never zero</span><i>&#9672;</i><span class="tk tkh">Plain-English fixes your developer can follow</span><i>&#9672;</i><span class="tk tks">Google and AI answers · how both see your site</span><i>&#9672;</i><span class="tk tkh">No copied strategies · every brand gets its own plan</span><i>&#9672;</i></div></div>
+      <div class="ticker" aria-hidden="true"><div class="tkrow"><span class="tk tks">Every finding fact-checked against your live HTML</span><i>&#9672;</i><span class="tk tkh">SEO is not gaming algorithms · it is being the best answer</span><i>&#9672;</i><span class="tk tks">4 AI agents · Technical · Content and E-E-A-T · AI Visibility · Rankings</span><i>&#9672;</i><span class="tk tkh">Rated 4.9 by 2,085 clients</span><i>&#9672;</i><span class="tk tks">Measured and AI-scored results · always labelled</span><i>&#9672;</i><span class="tk tkh">3,000+ SEO projects delivered</span><i>&#9672;</i><span class="tk tks">A lookup that cannot run says “Could not check” · never zero</span><i>&#9672;</i><span class="tk tkh">Plain-English fixes your developer can follow</span><i>&#9672;</i><span class="tk tks">Google and AI answers · how both see your site</span><i>&#9672;</i><span class="tk tkh">No copied strategies · every brand gets its own plan</span><i>&#9672;</i><span class="tk tks">Every finding fact-checked against your live HTML</span><i>&#9672;</i><span class="tk tkh">SEO is not gaming algorithms · it is being the best answer</span><i>&#9672;</i><span class="tk tks">4 AI agents · Technical · Content and E-E-A-T · AI Visibility · Rankings</span><i>&#9672;</i><span class="tk tkh">Rated 4.9 by 2,085 clients</span><i>&#9672;</i><span class="tk tks">Measured scores and AI estimates · always labelled</span><i>&#9672;</i><span class="tk tkh">3,000+ SEO projects delivered</span><i>&#9672;</i><span class="tk tks">A lookup that cannot run says “Could not check” · never zero</span><i>&#9672;</i><span class="tk tkh">Plain-English fixes your developer can follow</span><i>&#9672;</i><span class="tk tks">Google and AI answers · how both see your site</span><i>&#9672;</i><span class="tk tkh">No copied strategies · every brand gets its own plan</span><i>&#9672;</i></div></div>
     </div>
     <div class="err" id="err" role="alert"></div>
 
@@ -535,7 +535,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       </div>
     </div>
     <div id="report"></div>
-    <div class="center" style="margin-top:34px"><a class="btn ghost" href="#full">Want us to fix it? Get the full audit and fix plan</a></div>
+    <div class="center" style="margin-top:34px" id="fixLinkWrap" hidden><a class="btn" href="#full" id="fixLink">Get these fixed by SEO Season <span class="arr" aria-hidden="true">&#8594;</span></a></div>
   </div>
 </section>
 <div class="ubar" id="ubar" aria-hidden="true"><span id="ubarText">Your full report is ready</span><a class="btn" href="#unlock">Unlock</a></div>
@@ -645,9 +645,9 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 
 <section class="center" id="full" style="background:radial-gradient(60% 70% at 50% 0%,rgba(0,104,255,.3),transparent 70%),var(--night)">
   <div class="wrap">
-    <span class="eyebrow">Full audit and fix plan</span>
-    <h2 style="margin-top:10px">Want us to go <span class="hl">deeper?</span></h2>
-    <p style="color:#C9D3DE;max-width:640px;margin:16px auto 0">Tell us where to send it. A person on our team reviews your site by hand and replies within 2 working days. Still free.</p>
+    <span class="eyebrow" id="fullEyebrow">Full audit and fix plan</span>
+    <h2 style="margin-top:10px" id="fullTitle">Want us to go <span class="hl">deeper?</span></h2>
+    <p style="color:#C9D3DE;max-width:640px;margin:16px auto 0" id="fullSub">Tell us where to send it. A person on our team reviews your site by hand and replies within 2 working days. Still free.</p>
     <div class="formcard">
       <form id="leadForm" novalidate>
         <div class="fgrid">
@@ -1079,8 +1079,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     /* summary + scorecard */
     h+='<div class="sec"><h2>Executive summary</h2>'+(i?'<p>'+esc(i.executiveSummary)+'</p>':'')+(d&&d.verdict?'<p><b>AI agents verdict:</b> '+esc(d.verdict)+'</p>':'')+'<div class="kpis">';
     (i&&i.categories||[]).forEach(function(c){var v=Math.round(c.score||0);h+='<div class="kpi"><div class="k">'+esc(c.name)+' <span class="tg m">Measured</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
-    if(d)DT.forEach(function(t){if(d[t[0]]==null)return;var v=Math.round(d[t[0]]);h+='<div class="kpi"><div class="k">'+t[1]+' <span class="tg e">AI estimate</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
-    h+='</div><p class="meth" style="margin-top:8px"><b>Measured</b> scores come from checks we ran on your live pages. <b>AI estimate</b> scores are our agents\' reading of your content. Every finding reflects '+esc(hs)+' as we crawled it on '+esc(date)+'; if the site changes, results change too.</p></div>';
+    if(d)DT.forEach(function(t){if(d[t[0]]==null)return;var v=Math.round(d[t[0]]);h+='<div class="kpi"><div class="k">'+t[1]+' <span class="tg e">AI-scored</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
+    h+='</div><p class="meth" style="margin-top:8px"><b>Measured:</b> read directly from your pages. <b>AI-scored:</b> rated by our agents from your content. Everything reflects '+esc(hs)+' as it was on '+esc(date)+'.</p></div>';
     if(d&&(d.win||d.gap))h+='<div class="two">'+(d.win?'<div class="box"><h4 class="g">Biggest strength</h4>'+esc(d.win)+'</div>':'')+(d.gap?'<div class="box"><h4 class="r">Most urgent gap</h4>'+esc(d.gap)+'</div>':'')+'</div>';
     /* categories */
     if(i){
@@ -1116,13 +1116,29 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     if(i&&(i.strengths||[]).length)h+='<div class="box"><h4 class="g">Strengths we verified on your site</h4><ul>'+i.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
     var pl=plan(i);
     if(pl.length)h+='<div class="sec pb"><h2>Your 30-day action plan</h2><p style="color:#3E4D63;margin:0 0 6px">The order we suggest, taken from the findings above.</p>'+pl.map(function(w){return '<div class="wk"><div class="w">'+w[0]+'<small>'+w[1]+'</small></div><ul>'+w[2].map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'}).join('')+'</div>';
-    h+='<div class="cta"><h3>Want SEO Season to do this for '+esc(b)+'?</h3><p>Ask for the full audit and fix plan at <a href="https://seoseason.com/offer">seoseason.com/offer</a> and a person on our team will review your site by hand. Rated 4.9 by 2,085 clients across 3,000+ SEO projects.</p>'+(link?'<p>Reopen or share this report: <a href="'+esc(link)+'">'+esc(link)+'</a></p>':'')+'</div>';
-    h+='<p class="meth"><b>How this audit was made.</b> On '+esc(date)+' we crawled '+esc(hs)+(i?' ('+((i.pages||[]).length||1)+' pages)':'')+', read the live HTML, and ran four AI agents for content, trust, AI visibility and rankings. Every AI-written statement was compared with what the page really contains, and statements the page contradicted were removed. Scores are estimates. Content behind logins, or built only by JavaScript, may not be fully read. Lookups that could not run are shown as "Could not check", never as zero.</p>';
+    var nIss=0,nTop=0;(i&&i.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(x){nIss++;if(x.severity==='critical'||x.severity==='high')nTop++})});
+    var fixUrl=link?(link+'#full'):'https://seoseason.com/offer#full';
+    h+='<div class="cta"><h3>Ready to get '+esc(b)+' fixed?</h3><p>'+(nIss?'This report found <b>'+nIss+' issue'+(nIss===1?'':'s')+'</b>'+(nTop?', '+nTop+' of them high impact':'')+'. ':'')+'SEO Season can fix them for you, starting with the ones that hold you back most, so you do not have to work through the list yourself.</p>'+
+      '<p>Tell us what matters most and a person on our team replies within 2 working days with what we would fix first, how long it takes and what it costs. No obligation.</p>'+
+      '<p style="margin-top:14px"><a href="'+esc(fixUrl)+'" style="display:inline-block;padding:11px 20px;border-radius:12px;background:#0068FF;color:#fff;text-decoration:none;font-weight:800;letter-spacing:.02em">Get my fix plan and quote &#8594;</a></p>'+(link?'<p style="color:#A9B4C2">Your report stays here: <a href="'+esc(link)+'">'+esc(link)+'</a></p>':'')+'</div>';
+    h+='<p class="meth"><b>How we built your report.</b> On '+esc(date)+' we crawled '+esc(hs)+(i?' ('+((i.pages||[]).length||1)+' pages)':'')+' and read the live HTML of every page. Four AI agents then reviewed content, trust, AI visibility and rankings, and every finding was checked against your live pages before it went into this report.</p>';
     h+='</div></div>';
     return h;
   }
+  function fixMode(){
+    if(!full)return;var b=(full.preparedFor&&full.preparedFor.business)||host(full.url),pf=full.preparedFor||{};
+    $('fullEyebrow').textContent='Get it fixed';
+    $('fullTitle').innerHTML='Want SEO Season to fix this for <span class="hl">'+esc(b)+'</span>?';
+    $('fullSub').textContent='A person on our team reads your report and replies within 2 working days with what we would fix first, how long it takes and what it costs. No obligation.';
+    $('leadBtn').innerHTML='Send me my fix plan and quote <span class="arr" aria-hidden="true">&#8594;</span>';
+    $('fGoal').placeholder='Which fixes matter most to you? More calls, more sales, showing up in ChatGPT...';
+    var gl=document.querySelector('label[for="fGoal"]');if(gl)gl.textContent='What do you want fixed first? (optional)';
+    if(!$('fName').value&&pf.name)$('fName').value=pf.name;if(!$('fBiz').value&&b)$('fBiz').value=b;$('fUrl').value=full.url||$('fUrl').value;
+    $('fixLinkWrap').hidden=false;
+    var ok=$('leadOk');if(ok)ok.innerHTML='<h3 class="bebas" style="font-size:44px;color:var(--deep)">Thank you. <span class="hl">We are on it.</span></h3><p style="color:#4B5A70">We have your report and your request. Expect your fix plan and quote within 2 working days.</p>';
+  }
   function renderReport(){
-    if(!full)return;
+    if(!full)return;fixMode();
     $('report').innerHTML='<div class="rep-tools"><b>Your full report</b><button class="btn" id="pdfBtn" type="button">Download PDF <span class="arr" aria-hidden="true">&#8595;</span></button></div><div class="paper">'+reportHtml(full,lastLink||(savedId?location.origin+'/offer?r='+savedId:''),false)+'</div>';
     $('pdfBtn').addEventListener('click',function(){makePdf()});
   }
@@ -1162,7 +1178,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     e.preventDefault();$('leadErr').classList.remove('on');
     var d={action:'offer_request',name:$('fName').value.trim(),email:$('fEmail').value.trim(),url:$('fUrl').value.trim(),business:$('fBiz').value.trim(),goal:$('fGoal').value.trim()};
     if(!d.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)||d.url.indexOf('.')<0){showErr($('leadErr'),'Please add your name, a valid email and your website.');return}
-    if(run.prev){d.score=run.prev.score;d.topIssues=[].concat(run.prev.shown||[],run.prev.locked||[]).slice(0,5).map(function(i){return i.issue})}
+    if(full){var rl=lastLink||(savedId?location.origin+'/offer?r='+savedId:'');d.goal=(d.goal?d.goal+' | ':'')+'FIX REQUEST'+(rl?' for report '+rl:'');if(TESTER)d.goal='[TEST] '+d.goal}
+    if(full&&full.instant){d.score=full.instant.score;d.topIssues=[];(full.instant.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(x){if(d.topIssues.length<5)d.topIssues.push(x.issue)})})}else if(run.prev){d.score=run.prev.score;d.topIssues=[].concat(run.prev.shown||[],run.prev.locked||[]).slice(0,5).map(function(i){return i.issue})}
     $('leadBtn').disabled=true;
     api(d).then(function(r){$('leadBtn').disabled=false;if(r&&r.success){$('leadForm').style.display='none';$('leadOk').classList.add('on')}else{showErr($('leadErr'),(r&&r.error)||'Something went wrong. Please try again.')}}).catch(function(){$('leadBtn').disabled=false;showErr($('leadErr'),'Connection problem. Please try again.')});
   });

@@ -30,6 +30,7 @@ async function sendLeadEmail(opts: {
   auditIssues?: string[];
   reportLink?: string;
   whatsapp?: string;
+  fix?: boolean;
 }): Promise<void> {
   const RESEND_KEY = process.env.RESEND_API_KEY;
   const MANAV_EMAIL = process.env.MANAV_EMAIL || "manav@seoseason.com";
@@ -49,7 +50,7 @@ async function sendLeadEmail(opts: {
         body: JSON.stringify({
           from: "SEO Season <noreply@seoseason.com>",
           to: [MANAV_EMAIL],
-          subject: `🎯 New Lead: ${opts.leadUrl || "Unknown"}`,
+          subject: `${opts.fix ? "Fix request" : "New lead"}: ${opts.leadUrl || "Unknown"}`,
           text: `New lead captured on SEO Season\n\nURL: ${opts.leadUrl}\nName: ${opts.leadName || "Not provided"}\n${opts.whatsapp ? `WhatsApp: ${opts.whatsapp} (chat: https://wa.me/${opts.whatsapp.replace(/\D/g, "")})\n` : ""}${opts.reportLink ? `Report: ${opts.reportLink}\n` : ""}${scoreText}\n\nIssues Found:\n${issuesList}\n\nCheck your prospects dashboard: https://seoseason.com/staff-command`,
         }),
       });
@@ -62,8 +63,8 @@ async function sendLeadEmail(opts: {
         body: JSON.stringify({
           from: "Manav | SEO Season <manav@seoseason.com>",
           to: [opts.toLead],
-          subject: `Your free SEO audit: ${opts.leadUrl || ""}`,
-          text: opts.reportLink ? `Hi ${opts.leadName || "there"},\n\nHere is your free SEO audit report. You can open it again any time, and download the PDF, from this link:\n${opts.reportLink}\n\n${scoreText}\n\nTop issues found:\n${issuesList || "No major issues detected."}\n\nReply to this email if you want us to fix any of these for you.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com` : `Hi ${opts.leadName || "there"},\n\nThank you for requesting your free SEO audit.\n\n${scoreText}\n\nKey Issues Found:\n${issuesList || "No major issues detected."}\n\nI\'ll be in touch shortly with your full report and personalised recommendations.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com`,
+          subject: opts.fix ? `We have your fix request: ${opts.leadUrl || ""}` : `Your free SEO audit: ${opts.leadUrl || ""}`,
+          text: opts.fix ? `Hi ${opts.leadName || "there"},\n\nThank you for asking SEO Season to fix your site. We have your report and your request. A person on our team will reply within 2 working days with what we would fix first, how long it takes and what it costs. There is no obligation.\n\n${opts.reportLink ? "Your report: " + opts.reportLink + "\n\n" : ""}Best,\nManav\nSEO Season\nhttps://seoseason.com` : opts.reportLink ? `Hi ${opts.leadName || "there"},\n\nHere is your free SEO audit report. You can open it again any time, and download the PDF, from this link:\n${opts.reportLink}\n\n${scoreText}\n\nTop issues found:\n${issuesList || "No major issues detected."}\n\nReply to this email if you want us to fix any of these for you.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com` : `Hi ${opts.leadName || "there"},\n\nThank you for requesting your free SEO audit.\n\n${scoreText}\n\nKey Issues Found:\n${issuesList || "No major issues detected."}\n\nI\'ll be in touch shortly with your full report and personalised recommendations.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com`,
         }),
       });
     }
@@ -1375,7 +1376,9 @@ Return ONLY raw JSON:
     const recent = Array.isArray(leads) ? leads : [];
     if (recent.filter((l: any) => l?.ipDay === today && l?.email === email).length >= 3) return ok(res, { success: true, duplicate: true });
     await writeKey("offer_leads", [lead, ...recent].slice(0, 500));
-    await sendLeadEmail({ toManav: true, toLead: email, leadName: name, leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues });
+    const fixReq = /FIX REQUEST/.test(lead.goal);
+    const rlm = lead.goal.match(/report (https:\/\/seoseason\.com\/offer\?r=[a-z0-9]+)/i);
+    await sendLeadEmail({ toManav: true, toLead: email, leadName: name + (lead.business ? " (" + lead.business + ")" : "") + (lead.goal ? " | " + lead.goal.slice(0, 200) : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, fix: fixReq, reportLink: rlm ? rlm[1] : undefined });
     return ok(res, { success: true });
   }
 
