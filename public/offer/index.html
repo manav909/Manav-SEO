@@ -390,6 +390,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .ul-r input{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:400 16px "DM Sans",sans-serif;outline:none}
 .ul-r input:focus{border-color:#5CCBFF;box-shadow:0 0 0 3px rgba(92,203,255,.2)}
 .ul-r .btn{width:100%;margin-top:18px}
+.wahint{min-height:18px;margin-top:6px;font-size:12.5px}.wahint.ok{color:#2BD48F}.wahint.bad{color:#FF8DA2}
 .ul-r .privacy{font-size:12.5px;color:var(--mute);margin-top:12px;text-align:left}
 .ul-r h3{font-size:40px;margin:8px 0}.ul-r p{color:#C9D3DE;font-size:15px}
 @media(max-width:900px){.unlock{grid-template-columns:1fr;padding:24px 18px}}
@@ -518,7 +519,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <form id="pdfForm" novalidate>
           <label for="pmName">Your name</label><input id="pmName" autocomplete="name" required>
           <label for="pmBiz">Business name</label><input id="pmBiz" autocomplete="organization" required>
-          <label for="pmWa">WhatsApp number, with country code</label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 555 123 4567" required>
+          <label for="pmWa">WhatsApp number, with country code</label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 212 555 0100" required aria-describedby="pmWaHint"><div class="wahint" id="pmWaHint" aria-live="polite"></div>
           <label for="pmEmail">Email (optional)</label><input id="pmEmail" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
           <button class="btn" id="pmBtn" type="submit" disabled>Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span></button>
           <div class="err" id="pmErr" role="alert"></div>
@@ -1022,15 +1023,32 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('ubar').classList.add('on');
   }
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){$('ubar').style.visibility=e.isIntersecting?'hidden':'visible'})}).observe($('unlock'))}
-  try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98765 43210';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7700 900123';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
+  try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98123 45678';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7400 123456';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
+
+  /* ---------- WhatsApp number check (library loads only when the field is used) ---------- */
+  var LPN=null,lpnP=null;
+  function loadLpn(){if(LPN||lpnP)return lpnP;lpnP=new Promise(function(ok){var s=document.createElement('script');s.src='/offer/vendor/libphonenumber-mobile.js';s.onload=function(){LPN=window.libphonenumber||null;ok()};s.onerror=function(){ok()};document.head.appendChild(s)});return lpnP}
+  function phoneCheck(v){
+    if(!LPN)return null;var p=LPN.parsePhoneNumberFromString(String(v).replace(/^\s*00/,'+'));
+    if(!p||!p.isValid())return{ok:false,msg:'That WhatsApp number does not look right. Please check the country code and the number.'};
+    var nat=String(p.nationalNumber);if(/^(\d)\1+$/.test(nat)||'01234567890123'.indexOf(nat)>=0||'98765432109876'.indexOf(nat)>=0)return{ok:false,msg:'That WhatsApp number does not look real. Please enter the number you use on WhatsApp.'};
+    var t=p.getType();if(t==='FIXED_LINE'||t==='PREMIUM_RATE'||t==='TOLL_FREE'||t==='SHARED_COST')return{ok:false,msg:'That looks like a landline or service number. Please use the mobile number you have WhatsApp on.'};
+    var names={};try{names=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+    return{ok:true,label:(p.country&&names.of?names.of(p.country)+' ':'')+(t==='MOBILE'?'mobile':'number')+', '+p.formatInternational()};
+  }
+  ['focus','input'].forEach(function(ev){$('pmWa').addEventListener(ev,function(){loadLpn()},{once:ev==='focus'})});
+  $('pmWa').addEventListener('blur',function(){loadLpn().then(function(){var v=$('pmWa').value.trim(),h=$('pmWaHint');if(!v){h.textContent='';return}var c=phoneCheck(v);if(!c)return;h.textContent=c.ok?'\u2713 '+c.label:c.msg;h.className='wahint '+(c.ok?'ok':'bad')})});
 
   /* ---------- unlock ---------- */
   $('pdfForm').addEventListener('submit',function(e){
     e.preventDefault();$('pmErr').classList.remove('on');
+    if(!LPN&&!this._waited){var f=this;f._waited=true;loadLpn().then(function(){f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
+    this._waited=false;
     var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg=wa.replace(/\D/g,'');
     if(!name){showErr($('pmErr'),'Please add your name.');return}
     if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');return}
-    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +1 555 123 4567.');return}
+    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like '+$('pmWa').placeholder+'.');return}
+    var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
     if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
     $('pmBtn').disabled=true;$('pmBtn').innerHTML='Preparing your report...';
     api({action:'offer_lead',tester:TESTER,name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){

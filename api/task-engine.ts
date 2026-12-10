@@ -1329,8 +1329,21 @@ Return ONLY raw JSON:
       const wa = String(body.whatsapp || "").replace(/[^\d+]/g, "").slice(0, 18);
       const email = String(body.email || "").trim().slice(0, 160);
       const url = cleanUrl(body.url);
-      const digits = wa.replace(/\D/g, "");
-      if (!name || digits.length < 8 || digits.length > 15 || !url) return ok(res, { success: false, error: "Please add your name and your WhatsApp number with country code." });
+      let digits = wa.replace(/\D/g, "");
+      if (!name || !url) return ok(res, { success: false, error: "Please add your name and your WhatsApp number with country code." });
+      /* real number check: valid for its country, a mobile-capable line, and not an obvious fake (same digit repeated, 1234567890) */
+      try {
+        const { parsePhoneNumberFromString } = await import("libphonenumber-js/mobile");
+        const pn = parsePhoneNumberFromString(wa.startsWith("+") ? wa : "+" + digits);
+        const nat = pn ? String(pn.nationalNumber) : "";
+        const fake = /^(\d)\1+$/.test(nat) || "01234567890123".includes(nat) || "98765432109876".includes(nat);
+        const type = pn ? pn.getType() : undefined;
+        if (!pn || !pn.isValid() || fake) return ok(res, { success: false, error: "That WhatsApp number does not look right. Please check the country code and the number." });
+        if (type === "FIXED_LINE" || type === "PREMIUM_RATE" || type === "TOLL_FREE" || type === "SHARED_COST") return ok(res, { success: false, error: "That looks like a landline or service number. Please use the mobile number you have WhatsApp on." });
+        digits = String(pn.number).replace(/\D/g, "");
+      } catch {
+        if (digits.length < 8 || digits.length > 15) return ok(res, { success: false, error: "Please add your WhatsApp number with country code." });
+      }
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "That email does not look right. You can also leave it empty." });
       const business = String(body.business || "").trim().slice(0, 120);
       const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
