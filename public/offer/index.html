@@ -775,7 +775,7 @@ section{padding:96px 0}
   /* owner test mode: open seoseason.com/offer?tester=KEY once; the key is kept in this browser */
   var TESTER='';
   try{var tq=new URLSearchParams(location.search).get('tester');if(tq){localStorage.setItem('ss_tester',tq);var u=new URL(location.href);u.searchParams.delete('tester');history.replaceState(null,'',u.pathname+u.search+u.hash)}TESTER=localStorage.getItem('ss_tester')||''}catch(e){}
-  if(TESTER){var tb=document.createElement('div');tb.textContent='Test mode';tb.style.cssText='position:fixed;left:12px;top:84px;z-index:90;padding:5px 10px;border-radius:8px;background:#FFB800;color:#020515;font:700 12px DM Sans,sans-serif';document.body.appendChild(tb)}
+  if(TESTER){var tb=document.createElement('span');tb.textContent='Test';tb.title='Test mode: daily limits off, leads marked as tests';tb.style.cssText='flex:none;padding:3px 8px;border-radius:6px;background:#FFB800;color:#020515;font:700 11px DM Sans,sans-serif';var lg=document.querySelector('.nav .logo');lg.parentNode.insertBefore(tb,lg.nextSibling)}
   var full=null,savedId=null,lastLink='';
 
   /* ---------- SEO Season logo animation ---------- */
