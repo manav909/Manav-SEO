@@ -398,17 +398,6 @@ section{padding:96px 0}
 .rep-tools b{font-size:18px}
 .paper{background:#fff;color:#0B1530;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
 .paper .rpt{max-width:100%}
-.meet{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:8px 12px 8px 8px;border-radius:14px;border:1px solid rgba(255,184,0,.35);background:rgba(255,184,0,.06);color:#fff;text-align:left;cursor:pointer;font:inherit;transition:background .2s,transform .2s}
-.meet:hover{background:rgba(255,184,0,.12);transform:translateY(-1px)}
-.meet img{flex:none;width:104px;height:58px;object-fit:cover;border-radius:9px}
-.meet span{flex:1;min-width:0}.meet b{display:block;font-size:14.5px}.meet small{display:block;font-size:12.5px;color:var(--mute)}
-.meet i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#FFB800;color:#020515;font-style:normal;font-size:13px}
-.mplayer{position:fixed;right:18px;bottom:18px;z-index:80;width:min(360px,calc(100vw - 24px));border-radius:16px;overflow:hidden;background:#070B26;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 70px rgba(0,0,0,.6);animation:scanIn .35s cubic-bezier(.2,.8,.2,1)}
-.mplayer[hidden]{display:none}
-.mpv video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-.mpc{padding:10px 14px;font-size:13px;color:#C9D3DE}.mpc b{color:#fff}
-.mpx{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:0;background:rgba(2,5,21,.75);color:#fff;font-size:18px;cursor:pointer}
-@media(max-width:760px){.mplayer{right:12px;left:12px;width:auto;bottom:72px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -478,7 +467,6 @@ section{padding:96px 0}
           <li data-ag="verdict"><span class="st"></span><div><b>Verdict and fix plan</b><small>Agents cross-checked, ranked by impact</small></div><em>Waiting</em></li>
         </ol>
         <div class="track"><i id="loadBar"></i></div>
-        <button class="meet" id="meetBtn" type="button"><img src="/businesssanta/assets/img/video-poster-640.webp" alt="" width="104" height="58" loading="lazy" decoding="async"><span><b>While you wait: meet Manav</b><small>The person behind SEO Season, 45 seconds</small></span><i aria-hidden="true">&#9654;</i></button>
         <div class="scan-foot" id="loadHint">Your first results show in about a minute. The deep audit keeps running and fills in below.</div>
       </div>
     </div>
@@ -537,7 +525,6 @@ section{padding:96px 0}
     <div class="center" style="margin-top:34px"><a class="btn ghost" href="#full">Want us to fix it? Get the full audit and fix plan</a></div>
   </div>
 </section>
-<div class="mplayer" id="mplayer" hidden><button class="mpx" id="mpClose" type="button" aria-label="Close video">&#215;</button><div class="mpv" id="mpv"></div><div class="mpc"><b>Manav S</b>, founder of SEO Season, on how real SEO works.</div></div>
 <div class="ubar" id="ubar" aria-hidden="true"><span id="ubarText">Your full report is ready</span><a class="btn" href="#unlock">Unlock</a></div>
 
 <div class="light">
@@ -922,15 +909,6 @@ section{padding:96px 0}
   }
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){$('ubar').style.visibility=e.isIntersecting?'hidden':'visible'})}).observe($('unlock'))}
   try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98765 43210';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7700 900123';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
-
-  /* ---------- meet Manav video (loads only when tapped) ---------- */
-  function openVideo(){
-    var box=$('mpv');
-    if(!box.firstChild){var v=document.createElement('video');v.src='/businesssanta/assets/video/manav-seo-intro-720p.mp4';v.poster='/businesssanta/assets/img/video-poster-960.webp';v.controls=true;v.playsInline=true;v.preload='auto';box.appendChild(v)}
-    $('mplayer').hidden=false;var vv=box.querySelector('video');try{vv.play()}catch(e){}
-  }
-  $('meetBtn').addEventListener('click',openVideo);
-  $('mpClose').addEventListener('click',function(){var vv=$('mpv').querySelector('video');if(vv)vv.pause();$('mplayer').hidden=true});
 
   /* ---------- unlock ---------- */
   $('pdfForm').addEventListener('submit',function(e){
