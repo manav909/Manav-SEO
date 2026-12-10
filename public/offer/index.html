@@ -242,7 +242,7 @@ section{padding:96px 0}
 .scan:after{content:"";position:absolute;inset:-1px;border-radius:24px;padding:1px;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,#5CCBFF 80%,#5B3DF5 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinb 4s linear infinite;pointer-events:none}
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes spinb{to{--ang:360deg}}
-.scan-l{position:relative;display:grid;place-items:center;min-height:250px}
+.scan-l{position:relative;min-height:300px;border-radius:18px;overflow:hidden;border:1px solid rgba(0,255,209,.10)}.scan-l canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .radar{position:absolute;width:300px;height:300px;border-radius:50%;background:conic-gradient(from 0deg,rgba(92,203,255,.28),transparent 22%);animation:rot 3.2s linear infinite;filter:blur(2px);opacity:.7}
 .radar:before,.radar:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(92,203,255,.16)}
 .radar:before{inset:40px}.radar:after{inset:90px}
@@ -285,8 +285,8 @@ section{padding:96px 0}
 .scan .track{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:16px 0 10px}
 .scan .track i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#5CCBFF,#1F7BFF,#5B3DF5);background-size:200% 100%;animation:shim 2s linear infinite;transition:width .8s ease}
 .scan-foot{font-size:13px;color:var(--mute)}
-@media(max-width:820px){.scan{grid-template-columns:1fr;padding:18px}.scan-l{min-height:170px}.pg{height:160px}.radar{width:220px;height:220px}}
-@media(max-width:520px){.agents li small{display:none}.scan-l{display:none}}
+@media(max-width:820px){.scan{grid-template-columns:1fr;padding:18px}.scan-l{min-height:240px}}
+@media(max-width:520px){.agents li small{display:none}.scan-l{min-height:210px}}
 @media(prefers-reduced-motion:reduce){.radar,.beam,.pin,.pg .ln,.scan:after,.run .st,.pulse{animation:none!important}.pin{opacity:1;transform:none}}
 
 /* ===== deep audit results ===== */
@@ -334,16 +334,16 @@ section{padding:96px 0}
 
 /* ===== SEO Season logo animation (from the seoseason.com intro) ===== */
 .ssanim{grid-column:1/-1;text-align:center;padding:4px 0 6px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
-.ss-k{display:block;font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;color:rgba(0,255,209,.55)}
-.ss-t{position:relative;display:inline-block;margin:8px 0 6px;font:200 clamp(28px,5vw,50px)/1 "DM Sans",sans-serif;letter-spacing:.24em;white-space:nowrap;color:#EEF4FF}
+.ss-k,.ss-by{display:block;font:400 10.5px/1.4 "Courier New",Courier,monospace;letter-spacing:.42em;text-transform:uppercase;color:rgba(0,255,209,.5)}.ss-by{color:rgba(255,255,255,.38);margin-top:14px;letter-spacing:.3em}.ss-m{color:rgba(255,255,255,.2)}
+.ss-t{position:relative;display:inline-block;margin:12px 0 6px;font:400 clamp(26px,5vw,52px)/1 "Courier New",Courier,monospace;letter-spacing:.24em;white-space:nowrap;color:#EEF4FF}
 .ss-t .acro{display:inline-block;color:#00FFD1;text-shadow:0 0 20px rgba(0,255,209,.45);animation:acroFlash .14s ease}
 .ss-t.settled .acro{color:#EEF4FF;text-shadow:0 0 50px rgba(0,255,209,.12);transition:color .4s,text-shadow .4s}
 .ss-t .season{display:inline-block;margin-left:.2em;opacity:0;filter:blur(6px);transform:translateX(-6px);transition:opacity .7s cubic-bezier(.22,1,.36,1),filter .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
 .ss-t.settled .season{opacity:1;filter:blur(0);transform:none}
-.ss-t .uline{position:absolute;left:3%;right:3%;bottom:-6px;height:1px;background:linear-gradient(90deg,transparent,#00FFD1,transparent);transform:scaleX(0);opacity:0;transition:transform .5s .35s,opacity .5s .35s}
+.ss-t .uline{position:absolute;left:-6%;right:-6%;bottom:-8px;height:1px;background:linear-gradient(90deg,transparent,#00FFD1,transparent);transform:scaleX(0);opacity:0;transition:transform .5s .35s,opacity .5s .35s}
 .ss-t.settled .uline{transform:scaleX(1);opacity:1}
 @keyframes acroFlash{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
-.ss-live{display:block;margin-top:8px;font-size:12px;color:rgba(255,255,255,.55)}.ss-live b{color:#fff;font-variant-numeric:tabular-nums;font-weight:700}.ss-live em{font-style:normal;color:rgba(255,255,255,.4)}
+.ss-live{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.55)}.ss-live b{color:#fff;font-variant-numeric:tabular-nums;font-weight:700}.ss-live em{font-style:normal;color:rgba(255,255,255,.4)}
 @media(max-width:520px){.ss-live em{display:none}.ss-k{letter-spacing:.25em;font-size:9.5px}}
 
 /* ===== preview ===== */
@@ -441,20 +441,10 @@ section{padding:96px 0}
       <div class="ssanim" aria-hidden="true">
         <small class="ss-k">The intelligence platform for search dominance</small>
         <div class="ss-t"><span class="acro" id="acro">PPC</span><span class="season">SEASON</span><i class="uline"></i></div>
+        <small class="ss-by">Where intelligence becomes dominance <span class="ss-m">&middot; by Manav</span></small>
         <small class="ss-live"><b id="liveCount">0</b> Google searches since midnight UTC <em>(modeled from Google's 5 trillion a year)</em></small>
       </div>
-      <div class="scan-l" aria-hidden="true">
-        <div class="radar"></div>
-        <div class="pg">
-          <div class="bar"><i></i><i></i><i></i><span id="scanUrl">yourbusiness.com</span></div>
-          <div class="bd"><div class="ln h"></div><div class="ln"></div><div class="ln" style="width:85%"></div><div class="row2"><div class="blk"></div><div class="blk"></div><div class="blk"></div></div><div class="ln" style="width:60%"></div><div class="ln" style="width:75%"></div></div>
-          <div class="beam"></div>
-          <span class="pin" style="left:14px;top:46px;animation-delay:.4s">Page title</span>
-          <span class="pin" style="right:12px;top:86px;--pc:#FF5C7A;animation-delay:1.9s">Alt text</span>
-          <span class="pin" style="left:30px;top:140px;--pc:#2BD48F;animation-delay:3.3s">Schema</span>
-          <span class="pin" style="right:24px;top:176px;--pc:#7FD6FF;animation-delay:4.7s">AI answers</span>
-        </div>
-      </div>
+      <div class="scan-l" aria-hidden="true"><canvas id="net"></canvas></div>
       <div class="scan-r">
         <div class="scan-top"><b id="scanHead">Auditing your site</b><span class="clock" id="loadSec">00:00</span></div>
         <div class="scan-now"><i class="pulse"></i><span id="loadText">Opening your page</span></div>
@@ -772,6 +762,57 @@ section{padding:96px 0}
   function liveStart(){var el=$('liveCount');var base=function(){var n=new Date();return(n.getUTCHours()*3600+n.getUTCMinutes()*60+n.getUTCSeconds())*158565};var v=base();clearInterval(liveT);el.textContent=v.toLocaleString('en-US');liveT=setInterval(function(){v+=39641;el.textContent=v.toLocaleString('en-US')},250)}
   function animStop(){clearTimeout(animT);clearInterval(liveT)}
 
+  /* ---------- signal network (from the seoseason.com intro) ----------
+     The audited site sits in the centre. Each node is a real check, and it
+     lights up when the agent that runs that check is done. */
+  var NET=null;
+  var NODES=[['TITLE & META','page','#00FFD1',5.5],['SCHEMA','tech','#EEF4FF',4.5],['SITEMAP','tech','#00FFD1',4.5],['CANONICAL','tech','#EEF4FF',4],['E-E-A-T','content','#FFB800',6],['CONTENT DEPTH','content','#EEF4FF',4.5],['AI READINESS','content','#FFB800',5.5],['LLM VISIBILITY','vis','#FFB800',6.5],['PERPLEXITY','vis','#00FFD1',4.5],['RANKINGS','rank','#FF4477',5],['ALT TEXT','page','#EEF4FF',4],['MOBILE','page','#00FFD1',4.5]];
+  var LINKS=[[0,2],[0,4],[1,4],[1,6],[2,8],[3,4],[3,5],[4,7],[4,11],[5,8],[6,9],[7,10],[8,11],[9,10],[10,11],[0,1],[2,3],[6,7]];
+  function hx(c){c=c.replace('#','');return[parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)]}
+  function netStart(domain){
+    var cv=$('net');if(!cv||!cv.getContext)return;netStop();
+    var g=cv.getContext('2d'),W=0,H=0,dpr=Math.min(window.devicePixelRatio||1,2),nodes=[],parts=[],t0=performance.now(),raf=0;
+    function size(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+      var cx=W/2,cy=H/2,rm=Math.min(W*.42,H*.40);nodes=NODES.map(function(n,i){var a=i/NODES.length*Math.PI*2-Math.PI/2,r=rm*(.68+.32*((i%3)/2));return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),lb:n[0],ag:n[1],c:n[2],r:n[3],ph:i*1.7}})}
+    size();var ro=window.ResizeObserver?new ResizeObserver(size):null;ro&&ro.observe(cv);
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function draw(now){
+      var el=now-t0,cx=W/2,cy=H/2;
+      g.fillStyle='rgba(6,10,34,0.32)';g.fillRect(0,0,W,H);
+      /* links */
+      LINKS.forEach(function(l,k){var a=nodes[l[0]],b=nodes[l[1]];if(!a||!b)return;var on=(st[a.ag]==='done'&&st[b.ag]==='done');
+        g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.strokeStyle='rgba(0,255,209,'+(on?.22:.07)+')';g.lineWidth=on?.8:.5;g.stroke()});
+      /* particles along links, more while agents work */
+      var busy=Object.keys(st).filter(function(k){return st[k]==='run'}).length;
+      if(!reduce&&Math.random()<.05+busy*.04){var l=LINKS[Math.floor(Math.random()*LINKS.length)];var a=nodes[l[0]],b=nodes[l[1]];if(a&&b)parts.push({a:Math.random()<.5?a:b,b:null,p:0,s:.008+Math.random()*.01,c:a.c})}
+      parts.forEach(function(q){if(!q.b)q.b=(q.a===nodes[0]?nodes[2]:null)});
+      parts=parts.filter(function(q){
+        var tgt=q.b||{x:cx,y:cy};q.p+=q.s;var x=q.a.x+(tgt.x-q.a.x)*q.p,y=q.a.y+(tgt.y-q.a.y)*q.p,al=Math.sin(q.p*Math.PI)*.8,c=hx(q.c);
+        g.beginPath();g.arc(x,y,1.4,0,Math.PI*2);g.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al+')';g.fill();return q.p<1});
+      /* orbits */
+      [Math.min(W,H)*.13,Math.min(W,H)*.2].forEach(function(or,i){var a=el*.001*[1.1,.7][i]+i*2.1;
+        g.beginPath();g.arc(cx,cy,or,0,Math.PI*2);g.strokeStyle='rgba(0,255,209,'+(.10+i*.03)+')';g.lineWidth=.5;g.stroke();
+        g.beginPath();g.arc(cx+or*Math.cos(a),cy+or*Math.sin(a),2.2,0,Math.PI*2);g.fillStyle='rgba(255,184,0,.75)';g.shadowBlur=6;g.shadowColor='#FFB800';g.fill();g.shadowBlur=0});
+      /* nodes */
+      nodes.forEach(function(n){var s=st[n.ag]||'wait',c=hx(n.c),pulse=.6+.4*Math.sin(el*.003+n.ph);
+        var base=s==='done'?1:s==='run'?.55+.35*pulse:.25;
+        var au=g.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*5);au.addColorStop(0,'rgba('+c[0]+','+c[1]+','+c[2]+','+(.10*base)+')');au.addColorStop(1,'rgba(0,0,0,0)');g.beginPath();g.arc(n.x,n.y,n.r*5,0,Math.PI*2);g.fillStyle=au;g.fill();
+        g.beginPath();g.arc(n.x,n.y,n.r+(s==='run'?2.5*pulse:1.5),0,Math.PI*2);g.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(.3*base)+')';g.lineWidth=.7;g.stroke();
+        g.beginPath();g.arc(n.x,n.y,n.r,0,Math.PI*2);g.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(.95*base)+')';g.fill();
+        if(W>420||(W>260&&s==='done'&&n.r>=5.5)){g.font='500 9px "Courier New",monospace';g.textAlign='center';g.textBaseline='bottom';g.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(s==='done'?.85:.45)+')';g.fillText(n.lb,n.x,n.y-n.r-6)}});
+      /* centre: the audited site */
+      var pm=.86+.14*Math.sin(el*.003),cr=11*pm,mg=g.createRadialGradient(cx,cy,0,cx,cy,cr*4);
+      mg.addColorStop(0,'rgba(255,184,0,.22)');mg.addColorStop(.5,'rgba(0,255,209,.06)');mg.addColorStop(1,'rgba(0,0,0,0)');g.beginPath();g.arc(cx,cy,cr*4,0,Math.PI*2);g.fillStyle=mg;g.fill();
+      g.beginPath();g.arc(cx,cy,cr,0,Math.PI*2);g.fillStyle='#FFB800';g.shadowBlur=14*pm;g.shadowColor='#FFB800';g.fill();g.shadowBlur=0;
+      g.textAlign='center';g.textBaseline='top';g.font='700 11px "Courier New",monospace';g.fillStyle='rgba(255,184,0,.9)';g.fillText(String(domain||'').toUpperCase().slice(0,28),cx,cy+cr+9);
+      g.font='400 8.5px "Courier New",monospace';g.fillStyle='rgba(0,255,209,.55)';g.fillText(Object.keys(st).every(function(k){return st[k]==='done'||st[k]==='skip'})?'AUDIT COMPLETE':'UNDER AUDIT',cx,cy+cr+23);
+      raf=requestAnimationFrame(draw);
+    }
+    g.fillStyle='#060A22';g.fillRect(0,0,W,H);raf=requestAnimationFrame(draw);
+    NET={stop:function(){cancelAnimationFrame(raf);ro&&ro.disconnect()}};
+  }
+  function netStop(){if(NET){NET.stop();NET=null}}
+
   /* ---------- smart status ---------- */
   var MSG={
     page:['Checking your page title and meta description','Crawling your money pages one by one','Checking headings, images and alt text','Checking mobile layout and page weight'],
@@ -788,13 +829,13 @@ section{padding:96px 0}
   function startLoader(url,kw){
     t0=Date.now();instantDone=false;deepDone=false;msgI=0;
     ['page','tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'wait')});
-    $('scanUrl').textContent=host(url);$('scanHead').textContent='Auditing '+host(url);
+    $('scanHead').textContent='Auditing '+host(url);
     $('rankSmall').textContent=kw?'Where you show for "'+kw+'"':'Your brand on Google';
     MSG.rank=kw?['Searching Google for "'+kw+'"','Checking which page of yours shows up']:['Checking how Google shows your brand'];
     $('loadHint').textContent='Your preview shows in about a minute. The deep audit keeps running and fills in below.';
     var ld=$('loader');$('audit').querySelector('.wrap').insertBefore(ld,$('err'));ld.classList.add('on');
     setAg('page','run');setAg('tech','run');
-    clearInterval(tick);tick=setInterval(step,1000);step();logoLoop();liveStart();
+    clearInterval(tick);tick=setInterval(step,1000);step();logoLoop();liveStart();requestAnimationFrame(function(){netStart(host(url))});
   }
   function step(){
     var s=Math.floor((Date.now()-t0)/1000);$('loadSec').textContent=fmt(s);
@@ -811,7 +852,7 @@ section{padding:96px 0}
     }
     if(s===100&&!deepDone)$('loadHint').textContent='Big sites take longer. The agents are still reading, please keep this page open.';
   }
-  function stopLoader(){clearInterval(tick);animStop();$('loadBar').style.width='100%';setTimeout(function(){$('loader').classList.remove('on')},700)}
+  function stopLoader(){clearInterval(tick);animStop();setTimeout(netStop,900);$('loadBar').style.width='100%';setTimeout(function(){$('loader').classList.remove('on')},700)}
 
   /* ---------- run ---------- */
   $('auditForm').addEventListener('submit',function(e){
