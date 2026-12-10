@@ -891,7 +891,9 @@ function calculateOverallConfidence(technical: any, content: any, visibility: an
 ══════════════════════════════════════════════════ */
 async function synthesize(url: string, brand: string, technical: any, content: any, visibility: any, ranking: any, crossVerifications: any, maxTok = 6000) {
   const dataStr = JSON.stringify({
-    pages_indexed:    technical.pages_indexed.value,
+    /* A lookup that failed (confidence 0) is sent as "not_checked", so the
+       verdict never reads a blocked Google lookup as a real zero. */
+    pages_indexed:    technical.pages_indexed.confidence > 0 ? technical.pages_indexed.value : "not_checked",
     pages_submitted:  technical.pages_submitted.value,
     technical_score:  technical.technical_score.value,
     technical_issues: technical.issues,
@@ -902,8 +904,8 @@ async function synthesize(url: string, brand: string, technical: any, content: a
     story:            content.story,
     strengths:        content.strengths,
     gaps:             content.gaps,
-    perplexity:       visibility.perplexity_citations.value,
-    brand_mentions:   visibility.brand_mentions.value,
+    perplexity:       visibility.perplexity_citations.confidence > 0 ? visibility.perplexity_citations.value : "not_checked",
+    brand_mentions:   visibility.brand_mentions.confidence > 0 ? visibility.brand_mentions.value : "not_checked",
     keywords:         ranking.keyword_rankings.map((k: any) => ({
       keyword: k.keyword, found: k.found, page: k.page, position: k.position,
     })),
@@ -911,7 +913,7 @@ async function synthesize(url: string, brand: string, technical: any, content: a
   });
 
   const prompt = `You are an expert SEO analyst. Based ONLY on this verified data, generate analysis insights.
-Do not invent numbers. Do not add data not present. Flag uncertainties.
+Do not invent numbers. Do not add data not present. Flag uncertainties. A value of "not_checked" means the lookup could not run: never describe it as zero, absent or low, and do not draw conclusions from it.
 
 DATA: ${dataStr}
 
