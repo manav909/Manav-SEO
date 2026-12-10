@@ -1252,7 +1252,7 @@ Return ONLY raw JSON:
         const { runInstantAudit } = await import("./lib/instant-audit-engine.js");
         const V = await import("./lib/audit-verifier.js");
         const lessonStore = await readKey("audit_prompt_lessons");
-        const r: any = await runInstantAudit({ url, maxTokens: 2400, lessons: V.lessonsText(lessonStore) });
+        const r: any = await runInstantAudit({ url, maxTokens: 2600, lessons: V.lessonsText(lessonStore) });
         if (!r?.success) return ok(res, { success: false, error: r?.error || "The audit could not finish just now. Please try again in a minute.", blocked: r?.blocked });
         const corr = r.verification?.corrections || [];
         if (corr.length) await writeKey("audit_prompt_lessons", V.addLessons(lessonStore, corr));

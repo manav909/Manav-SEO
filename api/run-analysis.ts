@@ -971,10 +971,10 @@ Return ONLY valid JSON:
 /* Public free audit (seoseason.com/offer): a visitor may run this 4-agent
    audit without signing in when the body says offer: true. It runs with no
    project, at most 2 keywords and no competitors, the model output capped at
-   8,000 tokens in total for the whole offer run (content 2,800 + synthesis
-   2,800 here, plus 2,400 in the instant audit), and 3 runs per IP and 40 per
+   8,000 tokens in total for the whole offer run (content 2,700 + synthesis
+   2,700 here, plus 2,600 in the instant audit), and 3 runs per IP and 40 per
    day (UTC), counted in bd_settings "offer_full_audit_log". */
-const OFFER_TOKENS = { content: 2800, synthesis: 2800 };
+const OFFER_TOKENS = { content: 2700, synthesis: 2700 };
 /* rules learned from past fact-check corrections; set per offer run, read by both prompts */
 let LESSONS = "";
 async function offerGate(req: VercelRequest, res: VercelResponse) {

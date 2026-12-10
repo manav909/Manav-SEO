@@ -876,7 +876,7 @@ async function narrate(
         system: "Return ONLY valid JSON. No markdown. No code fences. No line breaks inside string values.",
         messages: [{ role: "user", content: prompt }],
       }),
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(50000),
     });
     if (!r.ok) return null;
     const data: any = await r.json();
@@ -1561,7 +1561,7 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     score: overall,
     executiveSummary:
       narrated?.executiveSummary ||
-      `${host} is a ${s.platform || "live"} site audited across ${pages.length} ${pages.length === 1 ? "page" : "pages"}, with ${detIssues.length} identified SEO ${detIssues.length === 1 ? "gap" : "gaps"}${strengths.length ? " alongside genuine strengths (" + strengths.length + " noted)" : ""}. ${s.indexable ? "It is indexable" : "It is currently set to noindex"} and ${s.verificationTags.length ? "already known to search engines" : "should be connected to Search Console"}.`,
+      `${host} is a ${s.platform || "live"} site audited across ${pages.length} ${pages.length === 1 ? "page" : "pages"}, with ${detIssues.length} identified SEO ${detIssues.length === 1 ? "gap" : "gaps"}${strengths.length ? " alongside genuine strengths (" + strengths.length + " noted)" : ""}. ${s.indexable ? "Google is allowed to index it." : "It is currently set to noindex, so Google will not show it."}`,
     categories,
     issues: flat,
     quickWins: narrated?.quickWins?.length

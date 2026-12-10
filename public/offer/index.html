@@ -821,6 +821,7 @@ section{padding:96px 0}
     run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString()};
     $('results').classList.remove('on');$('preview').innerHTML='';$('report').innerHTML='';$('unlock').classList.remove('on');$('ubar').classList.remove('on');
     $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmBtn').disabled=true;
+    var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
     startLoader(url,kw);
     var pi=api({action:'offer_audit',url:url,auditId:run.id}).then(function(r){
       instantDone=true;
@@ -980,7 +981,7 @@ section{padding:96px 0}
         i.pages.map(function(p){var path=p.url.replace(/^https?:\/\/[^/]+/,'')||'/';return '<tr><td><b>'+esc(p.type)+'</b><br><span style="color:#5A6880">'+esc(path.slice(0,40))+'</span></td><td>'+esc((p.title||'').slice(0,60))+'<br><span style="color:#5A6880">'+(p.titleLen||0)+' chars</span></td><td>'+(p.words||0)+'</td><td>'+(p.h1||0)+'</td><td>'+V(p.meta)+'</td><td>'+((p.schema||[]).length?esc(p.schema.slice(0,3).join(', ')):'<b class="r">None</b>')+'</td><td>'+(p.imgs?p.alt+'%':'n/a')+'</td><td>'+V(p.indexable)+'</td></tr>'}).join('')+'</table></div></div>'}
       var f=i.facts||{};
       h+='<div class="sec"><h2>Technical checklist</h2><div class="tw"><table>'+
-        [['Platform',esc(f.platform||'Not identified')],['HTTPS',V(f.https)],['Indexable by Google',V(f.indexable)],['Title tag',f.title?esc(f.title.slice(0,70))+' ('+f.titleLen+' chars)':'<b class="r">Missing</b>'],['Meta description',f.meta?esc(f.meta.slice(0,90))+' ('+f.metaLen+' chars)':'<b class="r">Missing</b>'],['Canonical tag',f.canonical?'<b class="g">Set</b>':'<b class="r">Missing</b>'],['H1 headings',esc(f.h1)+(f.h1Text?' ("'+esc(f.h1Text.slice(0,60))+'")':'')],['Structured data',(f.schema||[]).length?esc(f.schema.join(', ')):'<b class="r">None</b>'],['Open Graph and Twitter cards',V(f.og)+' / '+V(f.twitter)],['Mobile viewport',V(f.viewport)],['Language',f.lang?esc(f.lang):'<b class="r">Not set</b>'],['Images with alt text',f.imgs?f.alt+'% of '+f.imgs:'No images'],['Internal links',esc(f.links)],['Words on the page',esc(f.words)],['robots.txt and sitemap',V(f.robots)+' / '+V(f.sitemap)],['Search Console verification',(f.verified||[]).length?'<b class="g">'+esc(f.verified.join(', '))+'</b>':'<b class="r">Not found</b>']]
+        [['Platform',esc(f.platform||'Not identified')],['HTTPS',V(f.https)],['Indexable by Google',V(f.indexable)],['Title tag',f.title?esc(f.title.slice(0,70))+' ('+f.titleLen+' chars)':'<b class="r">Missing</b>'],['Meta description',f.meta?esc(f.meta.slice(0,90))+' ('+f.metaLen+' chars)':'<b class="r">Missing</b>'],['Canonical tag',f.canonical?'<b class="g">Set</b>':'<b class="r">Missing</b>'],['H1 headings',esc(f.h1)+(f.h1Text?' ("'+esc(f.h1Text.slice(0,60))+'")':'')],['Structured data',(f.schema||[]).length?esc(f.schema.join(', ')):'<b class="r">None</b>'],['Open Graph and Twitter cards',V(f.og)+' / '+V(f.twitter)],['Mobile viewport',V(f.viewport)],['Language',f.lang?esc(f.lang):'<b class="r">Not set</b>'],['Images with alt text',f.imgs?f.alt+'% of '+f.imgs:'No images'],['Internal links',esc(f.links)],['Words on the page',esc(f.words)],['robots.txt and sitemap',V(f.robots)+' / '+V(f.sitemap)],['Search engine verification tag in the page',(f.verified||[]).length?'<b class="g">'+esc(f.verified.join(', '))+'</b>':'Not in the page (the site may be verified another way, such as DNS)']]
         .map(function(r){return '<tr><td style="width:42%">'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div></div>';
     }
     /* content + AI */
@@ -1029,6 +1030,7 @@ section{padding:96px 0}
   var rid=(new URLSearchParams(location.search).get('r')||'').replace(/[^a-z0-9]/gi,'').slice(0,24);
   if(rid){
     var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);
+    var sr0=document.querySelector('.hero .report');if(sr0)sr0.style.display='none';
     $('savedBar').textContent='Opening your saved report...';$('savedBar').classList.add('on');$('results').classList.add('on');
     api({action:'offer_report_get',id:rid}).then(function(r){
       if(!r||!r.success||!r.report||!(r.report.instant||r.report.deep)){$('savedBar').textContent=(r&&r.error)||'This report link could not be opened.';return}
