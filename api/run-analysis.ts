@@ -423,7 +423,7 @@ async function runTechnicalAgent(url: string, html: string, sitemap: { count: nu
    AI analyses fetched HTML for content quality signals
    Confidence ceiling: 78% (AI interpretation is subjective)
 ══════════════════════════════════════════════════ */
-async function runContentAgent(url: string, html: string, keywords: string[], brand_name: string) {
+async function runContentAgent(url: string, html: string, keywords: string[], brand_name: string, maxTok = 4000) {
   const limitations = [
     'Scores are AI interpretations of visible HTML content — margin of error ±8 points',
     'Paywall or login-required content is not analysed',
@@ -477,7 +477,7 @@ Return ONLY the JSON. No other text.`;
   try {
     const response = await getAI().messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 4000,
+      max_tokens: maxTok,
       messages: [{ role: 'user', content: prompt }],
     });
     const raw = response.content[0].type === 'text' ? response.content[0].text : '{}';
@@ -889,7 +889,7 @@ function calculateOverallConfidence(technical: any, content: any, visibility: an
    AI SYNTHESIS
    Generates analysis narrative from all verified data
 ══════════════════════════════════════════════════ */
-async function synthesize(url: string, brand: string, technical: any, content: any, visibility: any, ranking: any, crossVerifications: any) {
+async function synthesize(url: string, brand: string, technical: any, content: any, visibility: any, ranking: any, crossVerifications: any, maxTok = 6000) {
   const dataStr = JSON.stringify({
     pages_indexed:    technical.pages_indexed.value,
     pages_submitted:  technical.pages_submitted.value,
@@ -938,7 +938,7 @@ Return ONLY valid JSON:
   try {
     const response = await getAI().messages.create({
       model: 'claude-sonnet-4-6',
-      max_tokens: 6000,
+      max_tokens: maxTok,
       messages: [{ role: 'user', content: prompt }],
     });
     const raw     = response.content[0].type === 'text' ? response.content[0].text : '{}';
@@ -963,7 +963,42 @@ Return ONLY valid JSON:
    MAIN HANDLER
 ══════════════════════════════════════════════════ */
 /* ── Safe export ── */
+/* Public free audit (seoseason.com/offer): a visitor may run this 4-agent
+   audit without signing in when the body says offer: true. It runs with no
+   project, at most 2 keywords and no competitors, the model output capped at
+   8,000 tokens in total for the whole offer run (content 3,000 + synthesis
+   3,000 here, plus 2,000 in the instant audit), and 3 runs per IP and 40 per
+   day (UTC), counted in bd_settings "offer_full_audit_log". */
+const OFFER_TOKENS = { content: 3000, synthesis: 3000 };
+async function offerGate(req: VercelRequest, res: VercelResponse) {
+  const ip = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
+  const today = new Date().toISOString().slice(0, 10);
+  let raw = String(req.body?.url || "").trim();
+  if (raw && !/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+  let host = "";
+  try { const u = new URL(raw); host = u.hostname; if (!/\./.test(host) || /^(localhost|127\.|10\.|192\.168\.)/.test(host)) host = ""; } catch { host = ""; }
+  if (!host) return res.status(200).json({ success: false, error: "Please enter a valid website address, like yourbusiness.com" });
+  let day: any = { date: today, total: 0, ips: {} };
+  try {
+    const { data } = await db().from("bd_settings").select("value").eq("key", "offer_full_audit_log").maybeSingle();
+    const v = (data as any)?.value; if (v && v.date === today) day = v;
+  } catch { /* count from zero */ }
+  if ((day.ips?.[ip] || 0) >= 3) return res.status(200).json({ success: false, limited: true, error: "You have used today's 3 free deep audits. Leave your details below and we will send yours." });
+  if ((day.total || 0) >= 40) return res.status(200).json({ success: false, limited: true, error: "Today's free deep audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
+  day.total = (day.total || 0) + 1; day.ips = { ...(day.ips || {}), [ip]: (day.ips?.[ip] || 0) + 1 };
+  try { await db().from("bd_settings").upsert({ key: "offer_full_audit_log", value: day, updated_at: new Date().toISOString() }, { onConflict: "key" }); } catch { /* best effort */ }
+  const kws = (Array.isArray(req.body?.keywords) ? req.body.keywords : String(req.body?.keywords || "").split(","))
+    .map((k: any) => String(k).trim()).filter(Boolean).slice(0, 2);
+  const brand = host.replace(/^www\./, "").split(".")[0].replace(/[-_]+/g, " ");
+  req.body = { url: raw, keywords: kws, competitors: [], brand_name: brand, project_id: null, __offer: true };
+  return _run_analysis_h(req, res);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === "POST" && req.body?.offer === true && !Array.isArray(req.body?.urls)) {
+    try { return await offerGate(req, res); }
+    catch (e: any) { try { res.status(200).json({ success: false, error: "The deep audit could not finish just now. Please try again in a minute." }); } catch (_) {} return; }
+  }
   if (!(await requireAuth(req, res))) return;
   try { return await _run_analysis_h(req, res); }
   catch (e: any) { try { res.status(200).json({error: e?.message||"unknown"}); } catch (_) {} }
@@ -999,7 +1034,7 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
     /* Phase 2: Run 4 agents */
     const [technical, content, visibility, ranking] = await Promise.all([
       runTechnicalAgent(normalizedUrl, html, sitemap, indexedCount),
-      runContentAgent(normalizedUrl, html, keywords, brand_name),
+      runContentAgent(normalizedUrl, html, keywords, brand_name, req.body?.__offer ? OFFER_TOKENS.content : 4000),
       runVisibilityAgent(normalizedUrl, brand_name, brandMentions, project_id || null),
       runRankingAgent(normalizedUrl, keywords, competitors, project_id || null),
     ]);
@@ -1008,7 +1043,7 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
     const crossVerifications = crossVerify(technical, content, visibility, ranking);
 
     /* Phase 4: Synthesize */
-    const synthesis = await synthesize(normalizedUrl, brand_name, technical, content, visibility, ranking, crossVerifications);
+    const synthesis = await synthesize(normalizedUrl, brand_name, technical, content, visibility, ranking, crossVerifications, req.body?.__offer ? OFFER_TOKENS.synthesis : 6000);
 
     /* Phase 5: Calculate overall confidence */
     const overallConfidence = calculateOverallConfidence(technical, content, visibility, ranking);

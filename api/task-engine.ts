@@ -28,6 +28,8 @@ async function sendLeadEmail(opts: {
   leadUrl?: string;
   auditScore?: number;
   auditIssues?: string[];
+  reportLink?: string;
+  whatsapp?: string;
 }): Promise<void> {
   const RESEND_KEY = process.env.RESEND_API_KEY;
   const MANAV_EMAIL = process.env.MANAV_EMAIL || "manav@seoseason.com";
@@ -48,7 +50,7 @@ async function sendLeadEmail(opts: {
           from: "SEO Season <noreply@seoseason.com>",
           to: [MANAV_EMAIL],
           subject: `🎯 New Lead: ${opts.leadUrl || "Unknown"}`,
-          text: `New lead captured on SEO Season\n\nURL: ${opts.leadUrl}\nName: ${opts.leadName || "Not provided"}\n${scoreText}\n\nIssues Found:\n${issuesList}\n\nCheck your prospects dashboard: https://seoseason.com/staff-command`,
+          text: `New lead captured on SEO Season\n\nURL: ${opts.leadUrl}\nName: ${opts.leadName || "Not provided"}\n${opts.whatsapp ? `WhatsApp: ${opts.whatsapp} (chat: https://wa.me/${opts.whatsapp.replace(/\D/g, "")})\n` : ""}${opts.reportLink ? `Report: ${opts.reportLink}\n` : ""}${scoreText}\n\nIssues Found:\n${issuesList}\n\nCheck your prospects dashboard: https://seoseason.com/staff-command`,
         }),
       });
     }
@@ -60,8 +62,8 @@ async function sendLeadEmail(opts: {
         body: JSON.stringify({
           from: "Manav | SEO Season <manav@seoseason.com>",
           to: [opts.toLead],
-          subject: `Your Free SEO Audit — ${opts.leadUrl || ""}`,
-          text: `Hi ${opts.leadName || "there"},\n\nThank you for requesting your free SEO audit.\n\n${scoreText}\n\nKey Issues Found:\n${issuesList || "No major issues detected."}\n\nI\'ll be in touch shortly with your full report and personalised recommendations.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com`,
+          subject: `Your free SEO audit: ${opts.leadUrl || ""}`,
+          text: opts.reportLink ? `Hi ${opts.leadName || "there"},\n\nHere is your free SEO audit report. You can open it again any time, and download the PDF, from this link:\n${opts.reportLink}\n\n${scoreText}\n\nTop issues found:\n${issuesList || "No major issues detected."}\n\nReply to this email if you want us to fix any of these for you.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com` : `Hi ${opts.leadName || "there"},\n\nThank you for requesting your free SEO audit.\n\n${scoreText}\n\nKey Issues Found:\n${issuesList || "No major issues detected."}\n\nI\'ll be in touch shortly with your full report and personalised recommendations.\n\nBest,\nManav\nSEO Season\nhttps://seoseason.com`,
         }),
       });
     }
@@ -386,6 +388,8 @@ const PUBLIC_ACTIONS: ReadonlySet<string> = new Set([
   "__bridge",
   /* Public free audit offer page (seoseason.com/offer): rate limited inside the handler */
   "offer_audit",
+  "offer_lead",
+  "offer_report_get",
   "offer_request",
 ]);
 
@@ -1219,7 +1223,7 @@ Return ONLY raw JSON:
      bd_settings "offer_audit_log". offer_request: the visitor asks for the full
      audit and fix plan; the lead is stored in bd_settings "offer_leads" (last 500)
      and emailed to Manav with a copy to the visitor. */
-  if (action === "offer_audit" || action === "offer_request") {
+  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get") {
     const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
     const today = new Date().toISOString().slice(0, 10);
     const cleanUrl = (u: string): string => {
@@ -1245,13 +1249,56 @@ Return ONLY raw JSON:
       await writeKey("offer_audit_log", day);
       try {
         const { runInstantAudit } = await import("./lib/instant-audit-engine.js");
-        const r: any = await runInstantAudit({ url });
+        const r: any = await runInstantAudit({ url, maxTokens: 2000 });
         return ok(res, {
           success: !!r?.success, url: r?.url || url, reachable: r?.reachable, blocked: r?.blocked, score: r?.score,
           executiveSummary: r?.executiveSummary, categories: r?.categories || [], issues: (r?.issues || []).slice(0, 12),
           quickWins: (r?.quickWins || []).slice(0, 6), strengths: (r?.strengths || []).slice(0, 5), platform: r?.platform, error: r?.error,
         });
       } catch (e: any) { return ok(res, { success: false, error: "The audit could not finish just now. Please try again in a minute." }); }
+    }
+    /* offer_report_get: a saved free report, opened from its link (seoseason.com/offer?r=ID). */
+    if (action === "offer_report_get") {
+      const id = String(body.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+      if (!id) return ok(res, { success: false, error: "Report link is not valid." });
+      const rep = await readKey("offer_report_" + id);
+      if (!rep) return ok(res, { success: false, error: "This report link has expired or does not exist." });
+      return ok(res, { success: true, report: rep.report, url: rep.url, at: rep.at, name: rep.name ? String(rep.name).split(" ")[0] : "" });
+    }
+    /* offer_lead: before the PDF download the visitor gives a name and a WhatsApp
+       number; we keep the lead and the report, email Manav, and hand back the
+       report's own link on seoseason.com. */
+    if (action === "offer_lead") {
+      const name = String(body.name || "").trim().slice(0, 120);
+      const wa = String(body.whatsapp || "").replace(/[^\d+]/g, "").slice(0, 18);
+      const email = String(body.email || "").trim().slice(0, 160);
+      const url = cleanUrl(body.url);
+      const digits = wa.replace(/\D/g, "");
+      if (!name || digits.length < 8 || digits.length > 15 || !url) return ok(res, { success: false, error: "Please add your name and your WhatsApp number with country code." });
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "That email does not look right. You can also leave it empty." });
+      const raw = JSON.stringify(body.report || {});
+      if (raw.length > 120000) return ok(res, { success: false, error: "The report is too large to save. Please try again." });
+      const log = (await readKey("offer_lead_log")) || {};
+      const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
+      if ((day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
+      day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
+      await writeKey("offer_lead_log", day);
+      const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
+      const rep = body.report || {};
+      await writeKey("offer_report_" + id, { at: new Date().toISOString(), name, url, report: rep });
+      const link = "https://seoseason.com/offer?r=" + id;
+      const lead = {
+        at: new Date().toISOString(), name, whatsapp: (wa.startsWith("+") ? "" : "+") + digits, email, url, reportId: id, link,
+        score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
+        topIssues: Array.isArray(rep?.instant?.issues) ? rep.instant.issues.slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)) : [],
+        source: "seoseason.com/offer pdf", ipDay: today,
+      };
+      const leads = (await readKey("offer_leads")) || [];
+      await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
+      try {
+        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: name, leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
+      } catch { /* the lead is saved either way */ }
+      return ok(res, { success: true, id, link });
     }
     /* offer_request */
     const name = String(body.name || "").trim().slice(0, 120);

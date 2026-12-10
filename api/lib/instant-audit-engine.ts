@@ -45,6 +45,7 @@ export interface InstantAuditOpts {
   keyword?: string; /* target keyword for the competitive read; if absent it is derived */
   projectId?: string; /* required for the SERP competitive read */
   enableCompetitive?: boolean; /* OFF by default — SERP calls cost money; flip on when a project + budget exist */
+  maxTokens?: number; /* model output cap for the narrative (default 2600; the public offer page uses 2000) */
 }
 
 /* Severity is deliberately the SAME four values the previous engine emitted.
@@ -762,7 +763,8 @@ async function narrate(
     profile: BusinessProfile;
     competitive: CompetitiveRead;
     opportunities: Opportunity[];
-  }
+  },
+  maxTok = 2600
 ): Promise<{
   executiveSummary: string;
   narratives: Record<string, string>;
@@ -861,7 +863,7 @@ async function narrate(
       },
       body: JSON.stringify({
         model: "claude-sonnet-4-6",
-        max_tokens: 2600,
+        max_tokens: maxTok,
         system: "Return ONLY valid JSON. No markdown. No code fences. No line breaks inside string values.",
         messages: [{ role: "user", content: prompt }],
       }),
@@ -1492,7 +1494,7 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     profile,
     competitive,
     opportunities,
-  });
+  }, opts.maxTokens || 2600);
 
   /* assemble categories: deterministic facts are authoritative; LLM adds prose + strategy.
      STRENGTHS are NOT placed in any issues array — every consumer treats issues as
