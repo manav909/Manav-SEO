@@ -427,7 +427,8 @@ footer a{color:#DDE6F0;text-decoration:none}footer a:hover{text-decoration:under
     timer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);$('loadSec').textContent=s;$('loadBar').style.width=Math.min(95,s*1.6)+'%';$('loadText').textContent=steps[Math.min(steps.length-1,Math.floor(s/9))];},500);
   }
   function stopLoader(){clearInterval(timer);$('loadBar').style.width='100%';setTimeout(function(){$('loader').classList.remove('on')},400);}
-  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function tidy(s){return String(s==null?'':s).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s*[\u2014\u2013]\s*/g,', ')}
+  function esc(s){return tidy(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function color(v){return v>=80?'#2BD48F':v>=55?'#FFB547':'#FF5C7A'}
   function api(body){return fetch('/api/task-engine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
   function showErr(el,msg){el.textContent=msg;el.classList.add('on')}
@@ -445,7 +446,7 @@ footer a{color:#DDE6F0;text-decoration:none}footer a:hover{text-decoration:under
     var v=Math.max(0,Math.min(100,Math.round(r.score||0)));
     var ring=$('resRing');ring.style.setProperty('--v',v);ring.style.setProperty('--c',color(v));$('resScore').textContent=v;
     $('resTitle').textContent='Your score: '+v+' out of 100';
-    $('resSum').textContent=r.executiveSummary||'';
+    $('resSum').textContent=tidy(r.executiveSummary||'');
     $('resCats').innerHTML=(r.categories||[]).map(function(c){var s=Math.round(c.score||0);return '<div class="cat"><span>'+esc(c.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('');
     var order={critical:0,high:1,medium:2,low:3};
     var rk=function(x){return Object.prototype.hasOwnProperty.call(order,x)?order[x]:9};var iss=(r.issues||[]).slice().sort(function(a,b){return rk(a.severity)-rk(b.severity)});
