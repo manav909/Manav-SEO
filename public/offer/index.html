@@ -775,14 +775,14 @@ section{padding:96px 0}
     issues:(r.issues||[]).slice(0,12).map(function(i){return{issue:i.issue,severity:i.severity,explanation:i.explanation,fix:i.fix}}),quickWins:(r.quickWins||[]).slice(0,6)}}
   function val(x){return x&&typeof x==='object'&&'value' in x?x.value:x}
   function trimDeep(r){
-    var a=r.analysis||{},t=(r.sections&&r.sections.technical&&r.sections.technical.data)||{},y=r.synthesis||{};
+    var a=r.analysis||{},ds=a.data_sources||{},t=(r.sections&&r.sections.technical&&r.sections.technical.data)||{},y=r.synthesis||{};
     var kr=a.keyword_rankings,kws=[];
     if(Array.isArray(kr))kws=kr;else if(kr&&typeof kr==='object')kws=Object.keys(kr).map(function(k){var o=kr[k]||{};o.keyword=o.keyword||k;return o});
     kws=kws.slice(0,4).map(function(k){var v=val(k.position!==undefined?k.position:k);var lab=k.positionLabel||(k.position&&k.position.positionLabel)||(num(v)?'Position '+v:'Not in top 30');return{keyword:k.keyword||k.term||'',label:lab}}).filter(function(k){return k.keyword});
     return{conf:num(r.overall_confidence&&r.overall_confidence.value!==undefined?r.overall_confidence.value:r.overall_confidence),
-      tech:num(val(t.technical_score)),indexed:num(a.pages_indexed),submitted:num(a.pages_submitted),schema:val(t.has_schema),canonical:val(t.has_canonical),
+      tech:num(val(t.technical_score)),indexed:(ds.pages_indexed&&ds.pages_indexed.confidence>0)?num(a.pages_indexed):null,submitted:num(a.pages_submitted),schema:val(t.has_schema),canonical:val(t.has_canonical),
       eeat:num(a.eeat_score),authority:num(a.content_authority_score),ai:num(a.overall_growth_score),algo:num(a.algorithm_health_score),vis:num(a.llm_visibility_score),
-      mentions:num(a.brand_mentions),perplexity:num(a.perplexity_citations),
+      mentions:(ds.brand_mentions&&ds.brand_mentions.confidence>0)?num(a.brand_mentions):null,perplexity:(ds.perplexity_citations&&ds.perplexity_citations.confidence===0)?null:num(a.perplexity_citations),
       verdict:y.overall_verdict||'',win:y.biggest_verified_win||'',gap:y.most_urgent_gap||'',
       strengths:(y.verified_strengths||[]).slice(0,5),opps:(y.growth_opportunities||[]).slice(0,5),story:String(a.story||'').slice(0,1200),kws:kws,limits:String(y.data_limitations_summary||'').slice(0,500)}
   }
@@ -808,12 +808,12 @@ section{padding:96px 0}
     var h='<div class="dgrid">'+TILES.filter(function(t){return d[t[0]]!==null&&d[t[0]]!==undefined}).map(function(t){var v=Math.round(d[t[0]]);return '<div class="dtile"><div class="k">'+t[1]+'</div><div class="v">'+v+'<small> / 100</small></div><div class="bar"><i style="width:'+v+'%;background:'+color(v)+'"></i></div><p>'+t[2]+'</p></div>'}).join('')+'</div>';
     var yn=function(x){return x===true?'<b class="good">Found</b>':x===false?'<b class="bad">Missing</b>':'<b>Not checked</b>'};
     h+='<div class="facts">'+
-      '<div class="fact"><span>Pages in Google</span><b>'+(d.indexed?d.indexed.toLocaleString():'Not found')+'</b></div>'+
+      '<div class="fact"><span>Pages in Google</span><b>'+(d.indexed?d.indexed.toLocaleString():'Could not check')+'</b></div>'+
       '<div class="fact"><span>Pages in your sitemap</span><b'+(d.submitted?'':' class="bad"')+'>'+(d.submitted?d.submitted.toLocaleString():'No sitemap found')+'</b></div>'+
       '<div class="fact"><span>Structured data</span>'+yn(d.schema)+'</div>'+
       '<div class="fact"><span>Canonical tag</span>'+yn(d.canonical)+'</div>'+
-      '<div class="fact"><span>Brand mentions on the web</span><b>'+(d.mentions!==null?d.mentions.toLocaleString():'Not measured')+'</b></div>'+
-      '<div class="fact"><span>Mentions in Perplexity answers</span><b>'+(d.perplexity!==null?d.perplexity:'Not measured')+'</b></div></div>';
+      '<div class="fact"><span>Brand mentions on the web</span><b>'+(d.mentions!==null?d.mentions.toLocaleString():'Could not check')+'</b></div>'+
+      '<div class="fact"><span>Mentions in Perplexity answers</span><b>'+(d.perplexity!==null?d.perplexity:'Could not check')+'</b></div></div>';
     if(d.verdict)h+='<div class="verdict">'+esc(d.verdict)+'</div>';
     if(d.win||d.gap)h+='<div class="two">'+(d.win?'<div class="card2"><h4 class="g">Biggest strength</h4><p>'+esc(d.win)+'</p></div>':'')+(d.gap?'<div class="card2"><h4 class="r">Most urgent gap</h4><p>'+esc(d.gap)+'</p></div>':'')+'</div>';
     if(d.strengths.length||d.opps.length)h+='<div class="two">'+(d.strengths.length?'<div class="card2"><h4 class="g">What is working</h4><ul>'+d.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+(d.opps.length?'<div class="card2"><h4 class="b">Growth opportunities</h4><ul>'+d.opps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'</div>';
@@ -849,7 +849,7 @@ section{padding:96px 0}
     if(d){
       h+='<div class="sec"><div class="tiles"><h2 style="width:100%;margin:0">Deep audit by 4 AI agents</h2>'+TILES.filter(function(t){return d[t[0]]!==null&&d[t[0]]!==undefined}).map(function(t){var v=Math.round(d[t[0]]);return '<div class="tile"><div class="k">'+t[1]+'</div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+color(v)+'"></i></div></div>'}).join('')+'</div>';
       var yn=function(x){return x===true?'Found':x===false?'Missing':'Not checked'};
-      h+='<div class="box"><table><tr><td>Pages in Google</td><td>'+(d.indexed?d.indexed.toLocaleString():'Not found')+'</td></tr><tr><td>Pages in your sitemap</td><td>'+(d.submitted?d.submitted.toLocaleString():'No sitemap found')+'</td></tr><tr><td>Structured data</td><td>'+yn(d.schema)+'</td></tr><tr><td>Canonical tag</td><td>'+yn(d.canonical)+'</td></tr><tr><td>Brand mentions on the web</td><td>'+(d.mentions!==null?d.mentions.toLocaleString():'Not measured')+'</td></tr><tr><td>Mentions in Perplexity answers</td><td>'+(d.perplexity!==null?d.perplexity:'Not measured')+'</td></tr>'+d.kws.map(function(k){return '<tr><td>Google: '+esc(k.keyword)+'</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div>';
+      h+='<div class="box"><table><tr><td>Pages in Google</td><td>'+(d.indexed?d.indexed.toLocaleString():'Could not check')+'</td></tr><tr><td>Pages in your sitemap</td><td>'+(d.submitted?d.submitted.toLocaleString():'No sitemap found')+'</td></tr><tr><td>Structured data</td><td>'+yn(d.schema)+'</td></tr><tr><td>Canonical tag</td><td>'+yn(d.canonical)+'</td></tr><tr><td>Brand mentions on the web</td><td>'+(d.mentions!==null?d.mentions.toLocaleString():'Could not check')+'</td></tr><tr><td>Mentions in Perplexity answers</td><td>'+(d.perplexity!==null?d.perplexity:'Could not check')+'</td></tr>'+d.kws.map(function(k){return '<tr><td>Google: '+esc(k.keyword)+'</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div>';
       if(d.verdict)h+='<div class="box"><h4 style="color:#0056D7">Verdict</h4><p style="margin:0">'+esc(d.verdict)+'</p></div>';
       if(d.win)h+='<div class="box"><h4 style="color:#16925F">Biggest strength</h4><p style="margin:0">'+esc(d.win)+'</p></div>';
       if(d.gap)h+='<div class="box"><h4 style="color:#D92D50">Most urgent gap</h4><p style="margin:0">'+esc(d.gap)+'</p></div>';
