@@ -99,6 +99,10 @@
       "destination": "/businesssanta/terms.html"
     },
     {
+      "source": "/offer",
+      "destination": "/offer/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app.html"
     }

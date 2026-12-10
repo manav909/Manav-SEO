@@ -384,6 +384,9 @@ const PUBLIC_ACTIONS: ReadonlySet<string> = new Set([
   "bs_client_session_submit_intake",
   "bs_client_session_upload_file",
   "__bridge",
+  /* Public free audit offer page (seoseason.com/offer): rate limited inside the handler */
+  "offer_audit",
+  "offer_request",
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -1208,6 +1211,66 @@ Return ONLY raw JSON:
       }
       return ok(res, { success: true, pack });
     } catch(e:any){ return ok(res,{success:false,error:e.message}); }
+  }
+
+  /* ── PUBLIC FREE AUDIT OFFER (seoseason.com/offer) ──
+     offer_audit: anyone may run the instant audit on one URL. Limits keep the
+     cost bounded: 3 audits per IP per day and 60 in total per day (UTC), kept in
+     bd_settings "offer_audit_log". offer_request: the visitor asks for the full
+     audit and fix plan; the lead is stored in bd_settings "offer_leads" (last 500)
+     and emailed to Manav with a copy to the visitor. */
+  if (action === "offer_audit" || action === "offer_request") {
+    const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
+    const today = new Date().toISOString().slice(0, 10);
+    const cleanUrl = (u: string): string => {
+      let v = String(u || "").trim();
+      if (!v) return "";
+      if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+      try { const x = new URL(v); if (!/\./.test(x.hostname) || /^(localhost|127\.|10\.|192\.168\.)/.test(x.hostname)) return ""; return x.origin + (x.pathname === "/" ? "" : x.pathname); } catch { return ""; }
+    };
+    const readKey = async (key: string): Promise<any> => {
+      try { const { data } = await db().from("bd_settings").select("value").eq("key", key).maybeSingle(); return (data as any)?.value ?? null; } catch { return null; }
+    };
+    const writeKey = async (key: string, value: any) => {
+      try { await db().from("bd_settings").upsert({ key, value }, { onConflict: "key" }); } catch { /* best effort */ }
+    };
+    if (action === "offer_audit") {
+      const url = cleanUrl(body.url);
+      if (!url) return ok(res, { success: false, error: "Please enter a valid website address, like yourbusiness.com" });
+      const log = (await readKey("offer_audit_log")) || {};
+      const day = log.date === today ? log : { date: today, total: 0, ips: {} as Record<string, number> };
+      if ((day.ips?.[fwd] || 0) >= 3) return ok(res, { success: false, limited: true, error: "You have used today's 3 free audits. Ask for the full audit below and we will send it to you." });
+      if ((day.total || 0) >= 60) return ok(res, { success: false, limited: true, error: "Today's free audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
+      day.total = (day.total || 0) + 1; day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
+      await writeKey("offer_audit_log", day);
+      try {
+        const { runInstantAudit } = await import("./lib/instant-audit-engine.js");
+        const r: any = await runInstantAudit({ url });
+        return ok(res, {
+          success: !!r?.success, url: r?.url || url, reachable: r?.reachable, blocked: r?.blocked, score: r?.score,
+          executiveSummary: r?.executiveSummary, categories: r?.categories || [], issues: (r?.issues || []).slice(0, 12),
+          quickWins: (r?.quickWins || []).slice(0, 6), strengths: (r?.strengths || []).slice(0, 5), platform: r?.platform, error: r?.error,
+        });
+      } catch (e: any) { return ok(res, { success: false, error: "The audit could not finish just now. Please try again in a minute." }); }
+    }
+    /* offer_request */
+    const name = String(body.name || "").trim().slice(0, 120);
+    const email = String(body.email || "").trim().slice(0, 160);
+    const url = cleanUrl(body.url);
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !url) return ok(res, { success: false, error: "Please add your name, a valid email and your website." });
+    const lead = {
+      at: new Date().toISOString(), name, email, url,
+      business: String(body.business || "").slice(0, 160), phone: String(body.phone || "").slice(0, 40),
+      goal: String(body.goal || "").slice(0, 400), score: typeof body.score === "number" ? body.score : null,
+      topIssues: Array.isArray(body.topIssues) ? body.topIssues.slice(0, 5).map((x: any) => String(x).slice(0, 200)) : [],
+      source: "seoseason.com/offer", ipDay: today,
+    };
+    const leads = (await readKey("offer_leads")) || [];
+    const recent = Array.isArray(leads) ? leads : [];
+    if (recent.filter((l: any) => l?.ipDay === today && l?.email === email).length >= 3) return ok(res, { success: true, duplicate: true });
+    await writeKey("offer_leads", [lead, ...recent].slice(0, 500));
+    await sendLeadEmail({ toManav: true, toLead: email, leadName: name, leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues });
+    return ok(res, { success: true });
   }
 
   if (action === "instant_audit_showcase") {
