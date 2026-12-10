@@ -837,7 +837,8 @@ DENT_GUIDES = [
   "title": "Dental SEO Keywords: 50+ Searches Patients Use | Business Santa",
   "desc": "The dental SEO keywords patients actually type, grouped by need: booking, emergencies, cosmetic, implants, insurance and kids, and how to turn them into pages.",
   "h1": "Dental SEO keywords:", "h1ac": "what patients really search",
-  "answer": "The best dental SEO keywords are the ones patients type when they are ready to book: \"dentist near me\", \"emergency dentist open now\", \"dentist that takes [insurance]\", \"teeth cleaning near me\" and \"dental implants cost\", plus the same searches with your city's name. Group them by the need they describe, give each group its own page, and use the patient's words in your titles, headings and Google Business Profile services.",
+  "answer": "What keywords should a dental practice target? Five groups: service plus city (\"dental implants [city]\"), emergency, insurance and cost, cosmetic, and near me. Give each group its own page in the patient's words; \"dentist near me\" depends mostly on your Google Business Profile.",
+  "also": (("/guides/dental-seo-cost", "Dental SEO cost"), ("/guides/google-business-profile-for-dentists", "Google Business Profile for dentists"), ("/seo-for-dentists", "Dental SEO services")),
   "groups": [
    ("Ready to book", ["dentist near me", "dentist taking new patients", "best dentist in [city]", "family dentist near me", "dentist open Saturday", "dentist open late", "dental office near me", "general dentist [city]"]),
    ("Emergencies", ["emergency dentist near me", "emergency dentist open now", "same day dentist", "tooth pain dentist", "broken tooth repair", "dentist for swollen face", "lost filling", "walk in dentist"]),
@@ -859,10 +860,15 @@ DENT_GUIDES = [
    ("What is the most important dental keyword?", "Usually \"dentist near me\" and \"emergency dentist near me\". They show up on Google Maps, so they depend mostly on your Google Business Profile, reviews and how close you are."),
    ("Should we target insurance plan names?", "Yes, if you really accept them. \"Dentist that takes Delta Dental\" is a ready-to-book search. List each plan by name on your insurance page."),
    ("Do we need a page for every keyword?", "No. One page per treatment group is enough. Similar searches like \"Invisalign near me\" and \"clear aligners\" belong on the same page."),
+   ("What are the most searched dental keywords?", "Search counts change by city and by month, so we do not quote one national number here. To see real figures for your area, open Keyword Planner in a free Google Ads account (it shows monthly search ranges), and open Search Console, Performance, then Queries, to see the searches your own website already shows up for. Whatever the counts, the searches closest to a booking are the near me, emergency and insurance searches in the groups above."),
+   ("What are the best keywords for dentist Google Ads (AdWords)?", "Google Ads is the new name for AdWords. Bid first on the searches closest to a booking: emergency searches (\"emergency dentist open now\"), high-value treatments with your city (\"dental implants [city]\", \"Invisalign [city]\") and the insurance plans you really accept. Add negative keywords such as \"jobs\", \"school\" and \"DIY\" so your ads skip people who are not looking for a dentist, and send each ad group to the matching treatment page, not your home page."),
+   ("Which keywords should go on a dental website, and where?", "Put each group's main search in that page's title, its main heading and the first lines of the page, in the patient's own words (\"Emergency dentist in [city], same-day visits\"). List the insurance plans you accept by name on one page, and give each office its own location page. Use the same treatment words in your Google Business Profile services."),
+   ("Where do keywords go in a Google Business Profile for dentists?", "In your categories (Dentist, or your specialty), your services list and your description, written the way patients search. Never add keywords to the business name: Google's guidelines do not allow it and it can get the profile suspended."),
   ],
  },
  {
   "slug": "guides/google-business-profile-for-dentists", "parent": "seo-for-dentists", "nav": "Google profile for dentists",
+  "also": (("/guides/dental-seo-keywords", "Dental SEO keywords"), ("/guides/dental-seo-cost", "Dental SEO cost")),
   "title": "Google Business Profile for Dentists: Rank in the Map Pack | Business Santa",
   "desc": "How dental practices set up a Google Business Profile that ranks on Google Maps: categories, treatments, booking link, photos, HIPAA-safe reviews and hours.",
   "h1": "Google Business Profile for dentists:", "h1ac": "get into the map pack",
@@ -909,7 +915,7 @@ DENT_GUIDES = [
   ],
  },
  {
-  "slug": "guides/dental-seo-cost", "also": (("/guides/local-seo-cost", "How much local SEO costs per month for any small business (2026 benchmarks)"),), "parent": "seo-for-dentists", "nav": "Dental SEO cost",
+  "slug": "guides/dental-seo-cost", "also": (("/guides/dental-seo-keywords", "Dental SEO keywords"), ("/guides/google-business-profile-for-dentists", "Google Business Profile for dentists"), ("/guides/local-seo-cost", "How much local SEO costs per month for any small business (2026 benchmarks)")), "parent": "seo-for-dentists", "nav": "Dental SEO cost",
   "title": "How Much Does Dental SEO Cost? Honest Pricing Guide | Business Santa",
   "desc": "What dental SEO costs, what drives the price, what a fair package includes, and red flags. With Business Santa's own prices: free check, fixes from $120.",
   "h1": "How much does dental SEO cost?", "h1ac": "An honest answer",
@@ -2437,6 +2443,15 @@ AI_PAGE["faq"] = list(AI_PAGE["faq"]) + [
  ("How often does ChatGPT recommend local businesses?",
   "Less often than Google Maps shows them. In BrightLocal's Local AI Visibility Study (updated November 13, 2026), ChatGPT mentioned a tracked local business in 33% of searches, against 66% for Google Maps. Business websites were the most cited source, at 42% of citations, followed by Google Business Profile at 28.5%."),
 ]
+# insight-BS-20261210-2 (BS-E33): one dated line under the BrightLocal box on a newer, smaller test. Read in the Semrush
+# article itself on 10 Dec 2026 (published 17 Nov 2026), with its caveats; no price.
+SEMRUSH_MAP = ("https://www.semrush.com/blog/ai-overviews-are-taking-over-the-map-pack/", "Semrush, AI Overviews are taking over the map pack")
+AI_PAGE["top"] = AI_PAGE["top"] + (
+ '<p id="ai-answer-vs-map"><b>A newer test, November 2026.</b> In one Semrush test, a local SEO agency owner ran 480 manual Google searches in 12 US markets for 10 services, including roofing contractor, dentist, emergency plumber, HVAC repair and personal injury lawyer. '
+ "In the final round, Google's AI Overview replaced the separate map on 79 of 80 searches and named about five businesses instead of the map's three. "
+ "It is one person's sample, captured on a single day and published by a company that sells search tracking software, and it counted what showed on screen, not calls. "
+ "A check you can do today: search your service as a full question in your city, and see whether the AI answer names you.</p>"
+ f'<p class="src">Source: <a href="{SEMRUSH_MAP[0]}" rel="noopener">{SEMRUSH_MAP[1]}</a>, published November 17, 2026, read December 10, 2026.</p>')
 # (3) Striking distance: "google ads for heating and cooling repair companies" 8 impressions at 14.5 on /seo-for-hvac
 # (7 days to 30 Nov). A short answer-first section on Google's Local Services Ads, from Google's own help pages
 # (read 3 Dec 2026), linked to the ads page, plus one FAQ.
@@ -2813,3 +2828,17 @@ _lsp["src"] = tuple(tuple(x) for x in _lsp.get("src", ())) + (GBP_GUIDELINES, GS
 _rt = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-retail-stores")
 _rt["top"] = ('<p>More than one shop? Each location needs its own page on your website. See what goes on <a href="/guides/local-store-pages">local store pages</a>: '
               'address, hours with holiday hours, a map, photos and a link to that store\'s Google profile.</p>') + _rt.get("top", "")
+
+
+# RESTORED 10 Dec 2026: the 9 Dec run (commit b985b39) changed only the built HTML of these 4 pages, so the next build
+# would have dropped its work. The same content now lives in the source (texts copied from the 9 Dec built pages).
+_lm = _g23("guides/last-minute-christmas-marketing")
+_lm["post"] = [('Too late to ship? <span class="ac">Offer pickup on Google</span>', '<p id="pickup">Once the last ship dates pass, a shopper who still needs a gift by December 25 has one question: can I pick it up? USPS recommends shipping by Thursday, December 17 for Ground Advantage within the lower 48 states, so from December 18 pickup is how your gifts still make Christmas. Tell Google you offer it, so the answer shows on your profile before anyone calls.</p><ol class="steps"><li><b>Open your profile</b>Go to your Business Profile and select Edit profile, then More.</li><li><b>Find curbside pickup</b>Look for curbside pickup among the attributes. Some attributes only appear for certain business categories and countries, so if you do not see it, skip to step 4.</li><li><b>Select Yes, then Save</b>Google usually reviews an attribute edit in about 10 minutes, though it can take longer.</li><li><b>Say it in a post too</b>Add an Update post such as "Order online, pick up in store until 4 PM on Christmas Eve", using your own hours, and match your Christmas Eve special hours.</li></ol><p class="src">Sources: <a href="https://support.google.com/business/answer/9049526?hl=en-GB" rel="noopener">Google Business Profile Help: Manage your business attributes</a> (Edit profile, More, Yes or No, Save; review usually about 10 minutes, sometimes up to 30 days); <a href="https://support.google.com/merchants/answer/11363239?hl=en" rel="noopener">Google Merchant Center Help: Curbside pickup</a> (the curbside pickup attribute on your Business Profile); <a href="https://about.usps.com/newsroom/national-releases/2026/0922-usps-recommends-2026-holiday-mailing-shipping-dates.htm" rel="noopener">USPS newsroom: 2026 holiday mailing and shipping dates (September 22, 2026)</a>. Read December 9, 2026. Day 12 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>.</p>')] + list(_lm.get("post", ()))
+_PICKUP_Q = ("How do I show curbside pickup on Google?", "In your Business Profile, select Edit profile, then More, find curbside pickup, select Yes and Save. If your category does not show it, add an Update post that says pickup is available, with your hours.")
+_ci = next((n for n, f in enumerate(_lm["faq"]) if f[0].startswith("Can Business Santa")), len(_lm["faq"]))
+_lm["faq"] = list(_lm["faq"])[:_ci] + [_PICKUP_Q] + list(_lm["faq"])[_ci:]
+_sd["top"] = '<p>Missed the date? <a href="/guides/last-minute-christmas-marketing#pickup">Offer pickup on Google</a> so last-minute shoppers can still buy from you.</p>' + _sd.get("top", "")
+_RK_SVC = '<a href="/seo-for-roofers">roofing SEO services</a>.</p>'
+_rk["top"] = _rk["top"].replace(_RK_SVC, _RK_SVC + '<h2 id="long-questions">Two questions roofers <span class="ac">ask us most</span></h2><h3>How many keywords should you target on a roofer&#x27;s website?</h3><p>There is no magic number. Give each job you want calls for its own page, such as roof repair, roof replacement and storm damage repair, and aim each page at one main search plus its close versions and your town&#x27;s name. More pages for real jobs beats more keywords on one page.</p><h3>How do you choose keywords for a roofing company?</h3><p>Start with the searches you already show for: Google Search Console lists them free, with impressions and position. Keep the ones that describe a job a homeowner would hire you for, group them by job, add your town&#x27;s name, and use those exact words in your titles, headings and Google Business Profile services.</p><p class="src">Answered December 9, 2026, from the searches that show this guide in Google Search Console.</p>', 1)
+_rk["faq"] = [("How many keywords should you target on a roofer's website?", "There is no magic number. Give each job you want calls for its own page, such as roof repair, roof replacement and storm damage repair, and aim each page at one main search plus its close versions and your town's name. More pages for real jobs beats more keywords on one page."),
+              ("How do you choose keywords for a roofing company?", "Start with the searches you already show for: Google Search Console lists them free, with impressions and position. Keep the ones that describe a job a homeowner would hire you for, group them by job, add your town's name, and use those exact words in your titles, headings and Google Business Profile services.")] + [f for f in _rk["faq"] if not f[0].startswith(("How many keywords should you target", "How do you choose keywords for a roofing"))]

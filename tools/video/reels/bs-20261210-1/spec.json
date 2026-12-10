@@ -1,0 +1,67 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_puck",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "pluck",
+ "seed": 15,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "GOOGLE AI ANSWER, NOV 2026",
+   "lines": [
+    "In the AI answer,",
+    "*or only on the map?*"
+   ],
+   "reveal": true,
+   "n": "Google's AI answer replaced the map, in one test. Is your shop in it?"
+  },
+  {
+   "f": "stat",
+   "pal": "paper",
+   "number": "79 of 80",
+   "label": "local searches where the AI answer replaced the map",
+   "context": "One Semrush test, Nov 2026: 480 searches, 12 US markets",
+   "n": "Seventy nine of eighty searches. And it named about five businesses, not the map's three."
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "Check it today",
+   "items": [
+    "Search your service as a full question",
+    "Add your city to the question",
+    "Does the AI answer name you?"
+   ],
+   "n": "Check it today. Search your service as a full question, with your city, and see if the AI answer names you."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "SEMRUSH, NOV 17, 2026",
+   "lines": [
+    "One test,",
+    "*one day*"
+   ],
+   "n": "One caveat: it's one person's test, on one day, counting the screen, not calls."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is AI naming you?",
+   "offer": "Free Google and ChatGPT visibility check",
+   "url": "businesssanta.com",
+   "n": "Want us to check for you? It's free at business santa dot com."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "In the AI answer?",
+   "Or only the map?"
+  ],
+  "sub": "One check for any local shop",
+  "pal": "sky"
+ }
+}
