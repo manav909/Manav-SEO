@@ -33,6 +33,7 @@
 ════════════════════════════════════════════════════════════════ */
 
 import { fetchPageRaw, fetchViaReader } from "./workspace/shared.js";
+import { cleanText, issueContradicts, factCount, guessBrand, type SiteFacts, type Correction } from "./audit-verifier.js";
 import { db } from "./db.js";
 
 export interface InstantAuditOpts {
@@ -45,7 +46,8 @@ export interface InstantAuditOpts {
   keyword?: string; /* target keyword for the competitive read; if absent it is derived */
   projectId?: string; /* required for the SERP competitive read */
   enableCompetitive?: boolean; /* OFF by default — SERP calls cost money; flip on when a project + budget exist */
-  maxTokens?: number; /* model output cap for the narrative (default 2600; the public offer page uses 2000) */
+  maxTokens?: number; /* model output cap for the narrative (default 2600; the public offer page uses 2400) */
+  lessons?: string; /* rules learned from past fact-check corrections, put at the top of the prompt */
 }
 
 /* Severity is deliberately the SAME four values the previous engine emitted.
@@ -99,6 +101,10 @@ export interface AuditResult {
   businessProfile?: BusinessProfile;
   competitive?: CompetitiveRead;
   opportunities?: Opportunity[];
+  /* the business's own name as the page presents it */
+  brandName?: string;
+  /* every AI sentence checked against the crawled HTML: how many facts, and what was removed */
+  verification?: { factsChecked: number; corrections: Correction[] };
   error?: string;
 }
 
@@ -764,7 +770,8 @@ async function narrate(
     competitive: CompetitiveRead;
     opportunities: Opportunity[];
   },
-  maxTok = 2600
+  maxTok = 2600,
+  lessons = ""
 ): Promise<{
   executiveSummary: string;
   narratives: Record<string, string>;
@@ -824,13 +831,15 @@ async function narrate(
 
   const schemaStr =
     '{"executiveSummary":"<3-4 sentences, specific to THIS site, honest about its real state>",' +
-    '"narratives":{"Technical SEO":"<2-3 sentences>","On-Page SEO":"<2-3 sentences>","Content Quality":"<2-3 sentences>","User Experience":"<2-3 sentences>"},' +
+    '"narratives":{"Technical SEO":"<3-4 sentences citing real facts>","On-Page SEO":"<3-4 sentences citing real facts>","Content Quality":"<3-4 sentences citing real facts>","User Experience":"<2-3 sentences>"},' +
     '"quickWins":["<action>","<action>","<action>"],' +
     '"strategic":[{"issue":"<opportunity specific to this real business and industry>","severity":"medium|low","explanation":"<why it matters>","fix":"<concrete step>","category":"Content Quality|User Experience","algorithmNote":"<or null>"}],' +
     '"showcase_message":"<one honest sentence for a sales conversation>","contextSummary":"<what the sales brief changed, or empty>"}';
 
   const prompt = [
     "You are a senior digital marketing specialist writing a client-facing lead audit. Return ONLY raw JSON, no markdown, no code fences.",
+    lessons || "",
+    "Every sentence must be checkable against the facts below: name the real page, number or element you are talking about. A separate fact-checker compares each sentence with the live HTML and deletes any sentence that contradicts it, so a wrong claim simply disappears from the report.",
     "Rules: ground every structural statement in the VERIFIED SIGNALS. Never contradict them. Never claim a present element is missing. Never invent rendering, platform-internal, or configuration facts. Identify the industry and any keyword suggestions ONLY from the BUSINESS CONTEXT. If the site is competent, say so plainly rather than manufacturing problems.",
     `URL: ${displayUrl}`,
     ctxParts.length ? "Lead context: " + ctxParts.join(" | ") : "",
@@ -892,7 +901,7 @@ async function narrate(
       executiveSummary: String(parsed.executiveSummary || ""),
       narratives: parsed.narratives && typeof parsed.narratives === "object" ? parsed.narratives : {},
       quickWins: Array.isArray(parsed.quickWins) ? parsed.quickWins.map(String).slice(0, 4) : [],
-      strategic: strat.slice(0, 4),
+      strategic: strat.slice(0, 5),
       showcase_message: String(parsed.showcase_message || ""),
       contextSummary: String(parsed.contextSummary || ""),
     };
@@ -1494,7 +1503,23 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     profile,
     competitive,
     opportunities,
-  }, opts.maxTokens || 2600);
+  }, opts.maxTokens || 2600, opts.lessons || "");
+
+  /* fact-check every AI sentence against what the crawler read */
+  const facts: SiteFacts = {
+    title: !!s.title, metaDescription: !!s.metaDescription, canonical: !!s.canonical, h1: s.h1Count > 0,
+    schema: s.schemaTypes.length > 0, sitemap: s.sitemapXml, robotsTxt: s.robotsTxt, viewport: s.viewport,
+    https: s.https, openGraph: Object.keys(s.ogTags || {}).length > 0, altMostly: s.imgTotal > 0 ? s.altCoveragePct >= 90 : undefined,
+    favicon: s.favicon, lang: !!s.lang, indexable: s.indexable,
+    nums: { titleLen: s.title ? s.titleLen : undefined, metaLen: s.metaDescription ? s.metaLen : undefined, imgTotal: s.imgTotal, imgNoAlt: Math.max(0, s.imgTotal - s.imgWithAlt), altPct: s.imgTotal > 0 ? s.altCoveragePct : undefined, h1Count: s.h1Count, homeWords: s.wordCount },
+  };
+  const corrections: Correction[] = [];
+  if (narrated) {
+    narrated.executiveSummary = cleanText(narrated.executiveSummary, facts, "summary", corrections);
+    for (const k of Object.keys(narrated.narratives || {})) narrated.narratives[k] = cleanText(String(narrated.narratives[k] || ""), facts, k, corrections);
+    narrated.quickWins = narrated.quickWins.filter((q) => !issueContradicts({ issue: q }, facts, "quick win", corrections));
+    narrated.strategic = narrated.strategic.filter((it) => !issueContradicts(it, facts, "opportunity", corrections));
+  }
 
   /* assemble categories: deterministic facts are authoritative; LLM adds prose + strategy.
      STRENGTHS are NOT placed in any issues array — every consumer treats issues as
@@ -1561,6 +1586,8 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     businessProfile: profile,
     competitive,
     opportunities,
+    brandName: guessBrand({ siteName: (s.ogTags || {})["og:site_name"], title: s.title, host }),
+    verification: { factsChecked: factCount(facts), corrections },
   };
 }
 

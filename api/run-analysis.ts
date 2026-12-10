@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { requireAuth } from "./lib/auth.js";
+import { cleanText as vClean, addLessons, lessonsText, type SiteFacts, type Correction, type LessonStore } from "./lib/audit-verifier.js";
 
 /* ── Inline Supabase client ── */
 let _supa: any = null;
@@ -412,6 +413,7 @@ async function runTechnicalAgent(url: string, html: string, sitemap: { count: nu
     has_schema:      dp(hasSchema, 85, ['HTML source analysis'], ['Dynamic schema via JS may not be detected']),
     has_canonical:   dp(hasCanonical, 90, ['HTML source analysis'], []),
     technical_score: dp(technicalScore, 80, ['Composite of 5 detectable signals'], ['JS-rendered content not included']),
+    raw_facts: { title: hasTitle, meta: hasMeta, sitemap: hasSitemap },
     issues,
     limitations,
     sources,
@@ -448,7 +450,8 @@ async function runContentAgent(url: string, html: string, keywords: string[], br
 
   const cleanText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 15000);
 
-  const prompt = `You are a senior SEO and content analyst. Analyse this webpage content and return ONLY valid JSON.
+  const prompt = `${LESSONS ? LESSONS + "\n\n" : ""}You are a senior SEO and content analyst. Analyse this webpage content and return ONLY valid JSON.
+The content below is the visible TEXT of the page with HTML removed, so you cannot see tags, schema, meta tags or the sitemap: never say any of those are missing. Judge only what the words show. A fact-checker compares your sentences with the live HTML and deletes any that contradict it.
 
 URL: ${url}
 Brand: ${brand_name}
@@ -912,7 +915,7 @@ async function synthesize(url: string, brand: string, technical: any, content: a
     cross_verifications: crossVerifications,
   });
 
-  const prompt = `You are an expert SEO analyst. Based ONLY on this verified data, generate analysis insights.
+  const prompt = `${LESSONS ? LESSONS + "\n\n" : ""}You are an expert SEO analyst. Based ONLY on this verified data, generate analysis insights.
 Do not invent numbers. Do not add data not present. Flag uncertainties. A value of "not_checked" means the lookup could not run: never describe it as zero, absent or low, and do not draw conclusions from it.
 
 DATA: ${dataStr}
@@ -968,10 +971,12 @@ Return ONLY valid JSON:
 /* Public free audit (seoseason.com/offer): a visitor may run this 4-agent
    audit without signing in when the body says offer: true. It runs with no
    project, at most 2 keywords and no competitors, the model output capped at
-   8,000 tokens in total for the whole offer run (content 3,000 + synthesis
-   3,000 here, plus 2,000 in the instant audit), and 3 runs per IP and 40 per
+   8,000 tokens in total for the whole offer run (content 2,800 + synthesis
+   2,800 here, plus 2,400 in the instant audit), and 3 runs per IP and 40 per
    day (UTC), counted in bd_settings "offer_full_audit_log". */
-const OFFER_TOKENS = { content: 3000, synthesis: 3000 };
+const OFFER_TOKENS = { content: 2800, synthesis: 2800 };
+/* rules learned from past fact-check corrections; set per offer run, read by both prompts */
+let LESSONS = "";
 async function offerGate(req: VercelRequest, res: VercelResponse) {
   const ip = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
   const today = new Date().toISOString().slice(0, 10);
@@ -992,7 +997,12 @@ async function offerGate(req: VercelRequest, res: VercelResponse) {
   const kws = (Array.isArray(req.body?.keywords) ? req.body.keywords : String(req.body?.keywords || "").split(","))
     .map((k: any) => String(k).trim()).filter(Boolean).slice(0, 2);
   const brand = host.replace(/^www\./, "").split(".")[0].replace(/[-_]+/g, " ");
-  req.body = { url: raw, keywords: kws, competitors: [], brand_name: brand, project_id: null, __offer: true };
+  const auditId = String(req.body?.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+  try {
+    const { data } = await db().from("bd_settings").select("value").eq("key", "audit_prompt_lessons").maybeSingle();
+    LESSONS = lessonsText((data as any)?.value || null);
+  } catch { LESSONS = ""; }
+  req.body = { url: raw, keywords: kws, competitors: [], brand_name: brand, project_id: null, __offer: true, __auditId: auditId };
   return _run_analysis_h(req, res);
 }
 
@@ -1180,6 +1190,7 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
       }).catch(() => {});
     }
 
+    if (req.body?.__offer) return res.status(200).json(await offerFinish(req.body.__auditId, result));
     return res.status(200).json(result);
 
   } catch (err: any) {
@@ -1227,4 +1238,65 @@ async function runOrchestratorStream(req: VercelRequest, res: VercelResponse) {
     send({ type: "error", summary: e?.message || "Orchestrator failed" });
   }
   res.end();
+}
+
+
+/* ── public offer: fact-check, keep the full deep audit on the server, send a preview ──
+   The full result is stored under bd_settings "offer_deep_<auditId>" and is only handed
+   out (by task-engine offer_lead) after the visitor leaves a name and WhatsApp number. */
+async function offerFinish(auditId: string, r: any): Promise<any> {
+  const a = r.analysis || {}, ds = a.data_sources || {}, t = r.sections?.technical?.data || {}, y = r.synthesis || {};
+  const v = (x: any) => (x && typeof x === "object" && "value" in x ? x.value : x);
+  const n = (x: any) => { const k = Number(x); return x === null || x === undefined || x === "" || isNaN(k) ? null : k; };
+  const raw = t.raw_facts || {};
+  const facts: SiteFacts = {
+    schema: v(t.has_schema) === true ? true : undefined,
+    canonical: v(t.has_canonical) === true ? true : undefined,
+    title: raw.title === true ? true : undefined,
+    metaDescription: raw.meta === true ? true : undefined,
+    sitemap: raw.sitemap === true ? true : undefined,
+  };
+  const corr: Correction[] = [];
+  const cl = (x: any, where: string) => vClean(String(x || ""), facts, where, corr);
+  const list = (arr: any, where: string) => (Array.isArray(arr) ? arr : []).map((x: any) => cl(x, where)).filter(Boolean).slice(0, 5);
+  const content = r.sections?.content?.data || {};
+  let kws: any[] = [];
+  const kr = a.keyword_rankings;
+  if (Array.isArray(kr)) kws = kr; else if (kr && typeof kr === "object") kws = Object.keys(kr).map((k) => ({ keyword: k, ...(kr[k] || {}) }));
+  const full = {
+    conf: n(v(r.overall_confidence)),
+    tech: n(v(t.technical_score)),
+    indexed: ds.pages_indexed?.confidence > 0 ? n(a.pages_indexed) : null,
+    submitted: n(a.pages_submitted),
+    schema: v(t.has_schema), canonical: v(t.has_canonical),
+    eeat: n(a.eeat_score), authority: n(a.content_authority_score), ai: n(a.overall_growth_score),
+    algo: n(a.algorithm_health_score), vis: n(a.llm_visibility_score),
+    mentions: ds.brand_mentions?.confidence > 0 ? n(a.brand_mentions) : null,
+    perplexity: ds.perplexity_citations?.confidence === 0 ? null : n(a.perplexity_citations),
+    verdict: cl(y.overall_verdict, "verdict"), win: cl(y.biggest_verified_win, "verdict"), gap: cl(y.most_urgent_gap, "verdict"),
+    strengths: list(y.verified_strengths, "strengths"), opps: list(y.growth_opportunities, "opportunities"),
+    story: cl(a.story, "story").slice(0, 1200),
+    eeatEvidence: list(content.eeat_evidence, "E-E-A-T"), contentGaps: list(content.content_gaps, "content gaps"),
+    aiFactors: list(content.llm_readiness_factors, "AI readiness"),
+    kws: kws.slice(0, 4).map((k: any) => ({ keyword: String(k.keyword || ""), label: String(k.positionLabel || (n(v(k.position)) ? "Position " + n(v(k.position)) : "Not in top 30")) })).filter((k: any) => k.keyword),
+    limits: String(y.data_limitations_summary || "").slice(0, 500),
+    corrections: corr.length,
+  };
+  if (auditId) {
+    try { await db().from("bd_settings").upsert({ key: "offer_deep_" + auditId, value: { at: new Date().toISOString(), deep: full } }, { onConflict: "key" }); } catch { /* the preview still shows */ }
+  }
+  if (corr.length) {
+    try {
+      const { data } = await db().from("bd_settings").select("value").eq("key", "audit_prompt_lessons").maybeSingle();
+      await db().from("bd_settings").upsert({ key: "audit_prompt_lessons", value: addLessons(((data as any)?.value || null) as LessonStore | null, corr) }, { onConflict: "key" });
+    } catch { /* lessons are best effort */ }
+  }
+  const first = (x: string) => (String(x || "").match(/^[^.!?]+[.!?]/) || [String(x || "").slice(0, 140)])[0];
+  return {
+    success: true, preview: true, auditId,
+    scores: { tech: full.tech, eeat: full.eeat, authority: full.authority, ai: full.ai, algo: full.algo, vis: full.vis },
+    teaser: first(full.verdict),
+    counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length },
+    submitted: full.submitted, corrections: corr.length,
+  };
 }

@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#020515">
 <link rel="icon" href="/offer/img/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/offer/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/offer/img/apple-touch-icon.png">
 <link rel="preload" href="/offer/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/offer/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -331,6 +331,73 @@ section{padding:96px 0}
 .btn.wa{background:linear-gradient(#25D366,#1DA851);box-shadow:0 10px 30px rgba(37,211,102,.3)}
 .mcard .btn.ghost{margin-top:10px}
 .light>section,.band,#full,.foot{content-visibility:auto;contain-intrinsic-size:auto 900px}
+
+/* ===== SEO Season logo animation (from the seoseason.com intro) ===== */
+.ssanim{grid-column:1/-1;text-align:center;padding:4px 0 6px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
+.ss-k{display:block;font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;color:rgba(0,255,209,.55)}
+.ss-t{position:relative;display:inline-block;margin:8px 0 6px;font:200 clamp(28px,5vw,50px)/1 "DM Sans",sans-serif;letter-spacing:.24em;white-space:nowrap;color:#EEF4FF}
+.ss-t .acro{display:inline-block;color:#00FFD1;text-shadow:0 0 20px rgba(0,255,209,.45);animation:acroFlash .14s ease}
+.ss-t.settled .acro{color:#EEF4FF;text-shadow:0 0 50px rgba(0,255,209,.12);transition:color .4s,text-shadow .4s}
+.ss-t .season{display:inline-block;margin-left:.2em;opacity:0;filter:blur(6px);transform:translateX(-6px);transition:opacity .7s cubic-bezier(.22,1,.36,1),filter .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
+.ss-t.settled .season{opacity:1;filter:blur(0);transform:none}
+.ss-t .uline{position:absolute;left:3%;right:3%;bottom:-6px;height:1px;background:linear-gradient(90deg,transparent,#00FFD1,transparent);transform:scaleX(0);opacity:0;transition:transform .5s .35s,opacity .5s .35s}
+.ss-t.settled .uline{transform:scaleX(1);opacity:1}
+@keyframes acroFlash{from{opacity:.2;transform:translateY(3px)}to{opacity:1;transform:none}}
+.ss-live{display:block;margin-top:8px;font-size:12px;color:rgba(255,255,255,.55)}.ss-live b{color:#fff;font-variant-numeric:tabular-nums;font-weight:700}.ss-live em{font-style:normal;color:rgba(255,255,255,.4)}
+@media(max-width:520px){.ss-live em{display:none}.ss-k{letter-spacing:.25em;font-size:9.5px}}
+
+/* ===== preview ===== */
+#results{display:none;padding:56px 0 70px}#results.on{display:block}
+.pv-head{display:grid;grid-template-columns:190px 1fr;gap:32px;align-items:center}
+@media(max-width:720px){.pv-head{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.pv-head h2{margin-top:8px}.pv-sum{color:#C9D3DE;margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+@media(max-width:720px){.chips{justify-content:center}}
+.chip2{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:14px;font-weight:600}
+.chip2 b{font-weight:800}.chip2 i{width:8px;height:8px;border-radius:50%;background:var(--c,#7FD6FF);box-shadow:0 0 10px var(--c,#7FD6FF)}
+.pv-sec{margin-top:40px}.pv-sec h3.bebas{font-size:36px}
+.pv-note{font-size:14px;color:var(--mute);margin-top:4px}
+.lockrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);margin-top:10px}
+.lockrow .t{flex:1;min-width:0}.lockrow .t b{display:block;font-size:15.5px;font-weight:700}
+.lockrow .t span{display:block;height:9px;width:78%;margin-top:9px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.05));filter:blur(1.5px)}
+.lockrow .t span+span{width:56%;margin-top:6px}
+.lk{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(92,203,255,.12);color:#7FD6FF}
+.blurtile{filter:blur(7px);user-select:none;pointer-events:none}
+.lockcard{position:relative;overflow:hidden;border-radius:18px}
+.lockcard .cover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;background:linear-gradient(180deg,rgba(2,5,21,.15),rgba(2,5,21,.75));font-weight:700;font-size:15px}
+.lockcard .cover a{color:#7FD6FF}
+.teaser{margin-top:16px;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,rgba(0,104,255,.18),rgba(91,61,245,.12));border:1px solid rgba(92,203,255,.25);font-size:16.5px}
+.teaser .fade{color:transparent;text-shadow:0 0 9px rgba(255,255,255,.55);user-select:none}
+.vbadge{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 14px;border-radius:12px;background:rgba(43,212,143,.08);border:1px solid rgba(43,212,143,.3);color:#BDF5DD;font-size:13.5px}
+.ptypes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ptypes span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);font-size:13px;text-transform:capitalize}
+
+/* ===== unlock card ===== */
+.unlock{display:none;grid-template-columns:1.05fr 1fr;gap:34px;margin-top:46px;padding:34px;border-radius:26px;position:relative;overflow:hidden;background:radial-gradient(90% 140% at 100% 0%,rgba(0,104,255,.42),transparent 60%),radial-gradient(70% 120% at 0% 100%,rgba(0,255,209,.12),transparent 60%),linear-gradient(180deg,#0E1640,#070B26);border:1px solid rgba(92,203,255,.35);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.unlock.on{display:grid}
+.unlock h2{font-size:clamp(34px,4.4vw,52px);margin-top:10px}
+.ul-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.ul-list li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:#DCE7F3}
+.ul-list li:before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#2BD48F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%2304121F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ul-list li b{color:#fff}
+.ul-proof{margin-top:22px;font-size:13.5px;color:var(--mute)}
+.ul-r{background:rgba(2,5,21,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px}
+.ul-r label{display:block;font-size:13.5px;font-weight:700;margin:12px 0 6px}.ul-r label:first-child{margin-top:0}
+.ul-r input{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:400 16px "DM Sans",sans-serif;outline:none}
+.ul-r input:focus{border-color:#5CCBFF;box-shadow:0 0 0 3px rgba(92,203,255,.2)}
+.ul-r .btn{width:100%;margin-top:18px}
+.ul-r .privacy{font-size:12.5px;color:var(--mute);margin-top:12px;text-align:left}
+.ul-r h3{font-size:40px;margin:8px 0}.ul-r p{color:#C9D3DE;font-size:15px}
+@media(max-width:900px){.unlock{grid-template-columns:1fr;padding:24px 18px}}
+.ubar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:rgba(10,16,48,.94);border:1px solid rgba(92,203,255,.35);box-shadow:0 14px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;font-weight:700}
+.ubar .btn{height:44px;padding:0 18px;font-size:13px;box-shadow:none}
+@media(max-width:760px){.ubar.on{display:flex}}
+
+/* ===== full report (screen and PDF) ===== */
+#report{margin-top:40px}
+.rep-tools{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:16px}
+.rep-tools b{font-size:18px}
+.paper{background:#fff;color:#0B1530;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.paper .rpt{max-width:100%}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -371,6 +438,11 @@ section{padding:96px 0}
     <div class="kwrow"><label for="kw">Optional: a search you want to win</label><input id="kw" name="kw" type="text" maxlength="80" placeholder="e.g. emergency plumber in Austin"></div>
     <div class="hint">No card. No sign up. Works on WordPress, Shopify, Wix, Squarespace, Webflow and custom sites.</div>
     <div class="scan" id="loader" role="status" aria-live="polite">
+      <div class="ssanim" aria-hidden="true">
+        <small class="ss-k">The intelligence platform for search dominance</small>
+        <div class="ss-t"><span class="acro" id="acro">PPC</span><span class="season">SEASON</span><i class="uline"></i></div>
+        <small class="ss-live"><b id="liveCount">0</b> Google searches since midnight UTC <em>(modeled from Google's 5 trillion a year)</em></small>
+      </div>
       <div class="scan-l" aria-hidden="true">
         <div class="radar"></div>
         <div class="pg">
@@ -421,31 +493,39 @@ section{padding:96px 0}
 <section id="results" aria-live="polite">
   <div class="wrap">
     <div class="savedbar" id="savedBar"></div>
-    <div class="res-head">
-      <div class="ring" id="resRing"><b id="resScore">0</b><small>OUT OF 100</small></div>
-      <div>
-        <span class="eyebrow left">Your free audit</span>
-        <h2 id="resTitle" style="margin-top:8px">Here is where your site stands</h2>
-        <p class="res-sum" id="resSum"></p>
-        <div class="cats" id="resCats" style="margin-top:18px"></div>
+    <div id="preview"></div>
+    <div class="unlock" id="unlock">
+      <div class="ul-l">
+        <span class="eyebrow left" id="ulEyebrow">Your full report is ready</span>
+        <h2 id="ulTitle">Unlock the full report</h2>
+        <ul class="ul-list" id="ulList"></ul>
+        <div class="ul-proof"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span> Made by the team behind 3,000+ SEO projects, rated 4.9 by 2,085 clients</div>
+      </div>
+      <div class="ul-r">
+        <form id="pdfForm" novalidate>
+          <label for="pmName">Your name</label><input id="pmName" autocomplete="name" required>
+          <label for="pmBiz">Business name</label><input id="pmBiz" autocomplete="organization" required>
+          <label for="pmWa">WhatsApp number, with country code</label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 555 123 4567" required>
+          <label for="pmEmail">Email (optional)</label><input id="pmEmail" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
+          <button class="btn" id="pmBtn" type="submit" disabled>Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span></button>
+          <div class="err" id="pmErr" role="alert"></div>
+          <div class="privacy">You get a private report link and a one-tap button to save it to your WhatsApp. No spam, and we never sell or share your number.</div>
+        </form>
+        <div id="pmDone" hidden>
+          <span class="eyebrow left">Unlocked</span>
+          <h3 class="bebas" id="pmDoneTitle">Your report is <span class="hl">ready.</span></h3>
+          <p id="pmDoneText">Your PDF is downloading. Here is your private SEO Season link:</p>
+          <div class="linkbox"><input id="pmLink" readonly aria-label="Your report link"><button id="pmCopy" type="button">Copy</button></div>
+          <a class="btn wa" id="pmWaBtn" href="#" target="_blank" rel="noopener">Save the link to my WhatsApp</a>
+          <button class="btn ghost" id="pmAgain" type="button">Download the PDF again</button>
+        </div>
       </div>
     </div>
-    <h3 class="bebas" style="font-size:36px;margin-top:46px">Issues to fix, most important first</h3>
-    <div class="issues" id="resIssues"></div>
-    <div class="wins" id="resWinsWrap"><h3 class="bebas" style="font-size:36px;margin-top:36px">Quick wins</h3><ul id="resWins"></ul></div>
-    <div class="deep" id="deep">
-      <span class="eyebrow left">Deep audit by 4 AI agents</span>
-      <h3 class="bebas">What Google and AI search see</h3>
-      <div id="deepSlot"></div>
-      <div id="deepBody"></div>
-    </div>
-    <div class="pdfbar">
-      <div><b>Get this report as a PDF</b><span id="pdfNote">Your score, fix list and deep audit, with a private SEO Season link to reopen it.</span></div>
-      <button class="btn" id="pdfBtn" type="button">Download PDF report <span class="arr" aria-hidden="true">&#8595;</span></button>
-    </div>
-    <div class="center" style="margin-top:30px"><a class="btn ghost" href="#full">Get the full audit and fix plan</a></div>
+    <div id="report"></div>
+    <div class="center" style="margin-top:34px"><a class="btn ghost" href="#full">Want us to fix it? Get the full audit and fix plan</a></div>
   </div>
 </section>
+<div class="ubar" id="ubar" aria-hidden="true"><span id="ubarText">Your full report is ready</span><a class="btn" href="#unlock">Unlock</a></div>
 
 <div class="light">
   <section class="trust center">
@@ -641,35 +721,9 @@ section{padding:96px 0}
   </div>
 </footer>
 
-<div class="modal" id="pdfModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle" hidden>
-  <div class="mcard">
-    <button class="mx" id="pmClose" type="button" aria-label="Close">&#215;</button>
-    <div id="pmForm">
-      <span class="eyebrow left">Your PDF report</span>
-      <h3 class="bebas" id="pmTitle">Where should we send your report link?</h3>
-      <p>Add your WhatsApp number. Your report is saved at a private SEO Season link, so you can reopen it any time and share it with your team or developer.</p>
-      <form id="pdfForm" novalidate>
-        <label for="pmName">Your name</label><input id="pmName" autocomplete="name" required>
-        <label for="pmWa">WhatsApp number, with country code</label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 555 123 4567" required>
-        <label for="pmEmail">Email (optional)</label><input id="pmEmail" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
-        <button class="btn" id="pmBtn" type="submit">Get my PDF and link <span class="arr" aria-hidden="true">&#8595;</span></button>
-        <div class="err" id="pmErr" role="alert"></div>
-        <div class="privacy">We use your number only to share your report and answer your questions. No spam, and we never sell or share it.</div>
-      </form>
-    </div>
-    <div id="pmDone" hidden>
-      <span class="eyebrow left">Done</span>
-      <h3 class="bebas">Your report is <span class="hl">ready.</span></h3>
-      <p id="pmDoneText">Your PDF is downloading. Here is your private SEO Season link:</p>
-      <div class="linkbox"><input id="pmLink" readonly aria-label="Your report link"><button id="pmCopy" type="button">Copy</button></div>
-      <a class="btn wa" id="pmWaBtn" href="#" target="_blank" rel="noopener">Save the link to my WhatsApp</a>
-      <button class="btn ghost" id="pmAgain" type="button">Download the PDF again</button>
-    </div>
-  </div>
-</div>
-
 <script>
 (function(){
+  var LOGO_PNG='data:image/png;base64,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';
   var $=function(id){return document.getElementById(id)};
   var $$=function(sel,root){return Array.prototype.slice.call((root||document).querySelectorAll(sel))};
   $('yr').textContent=new Date().getFullYear();
@@ -690,23 +744,42 @@ section{padding:96px 0}
   function tidy(s){return String(s==null?'':s).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s*[\u2014\u2013]\s*/g,', ')}
   function esc(s){return tidy(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function color(v){return v>=80?'#2BD48F':v>=55?'#FFB547':'#FF5C7A'}
-  function num(v){var n=Number(v);return v===null||v===undefined||v===''||isNaN(n)?null:n}
+  function dcolor(v){return v>=80?'#16925F':v>=55?'#B7791F':'#D92D50'}
   function host(u){try{return new URL(/^https?:/i.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return String(u||'')}}
   function post(path,body,ms){var c=window.AbortController?new AbortController():null;var t=c&&setTimeout(function(){c.abort()},ms||120000);
     return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c?c.signal:undefined}).then(function(r){return r.json()}).finally(function(){t&&clearTimeout(t)})}
   function api(body){return post('/api/task-engine',body,150000)}
   function showErr(el,msg){el.textContent=msg;el.classList.add('on')}
-  var report={instant:null,deep:null,deepError:'',url:'',kw:'',at:''};
-  var savedId=null;
+  function newId(){var a='abcdefghjkmnpqrstuvwxyz23456789',s='';var r=(window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(new Uint8Array(16)):null;for(var i=0;i<16;i++)s+=a[(r?r[i]:Math.floor(Math.random()*256))%a.length];return s}
+  function nice(d){return new Date(d||Date.now()).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}
+  var SEVC={critical:'#FF5C7A',high:'#FFB547',medium:'#7FD6FF',low:'#A9B4C2'};
+  var LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+  var run={id:'',url:'',kw:'',prev:null,deep:null,deepErr:'',at:''};
+  var full=null,savedId=null,lastLink='';
+
+  /* ---------- SEO Season logo animation ---------- */
+  var ACR=['PPC','SEM','SMM','CRO','CTR','AEO','GEO','LLM','NLP','SEO'],animT=null,liveT=null;
+  function logoLoop(){
+    var t=document.querySelector('.ss-t'),a=$('acro'),i=0;if(!t)return;
+    clearTimeout(animT);t.classList.remove('settled');
+    (function next(){
+      a.textContent=ACR[i];a.style.animation='none';void a.offsetWidth;a.style.animation='';
+      if(i<ACR.length-1){i++;animT=setTimeout(next,160)}
+      else{animT=setTimeout(function(){t.classList.add('settled');animT=setTimeout(logoLoop,4200)},200)}
+    })();
+  }
+  function liveStart(){var el=$('liveCount');var base=function(){var n=new Date();return(n.getUTCHours()*3600+n.getUTCMinutes()*60+n.getUTCSeconds())*158565};var v=base();clearInterval(liveT);el.textContent=v.toLocaleString('en-US');liveT=setInterval(function(){v+=39641;el.textContent=v.toLocaleString('en-US')},250)}
+  function animStop(){clearTimeout(animT);clearInterval(liveT)}
 
   /* ---------- smart status ---------- */
   var MSG={
-    page:['Checking your page title and meta description','Checking headings and how the page is built','Checking images and alt text','Checking mobile layout and page weight'],
+    page:['Checking your page title and meta description','Crawling your money pages one by one','Checking headings, images and alt text','Checking mobile layout and page weight'],
     tech:['Reading your sitemap','Counting your pages in Google','Checking structured data and canonical tags'],
     content:['Scoring expertise and trust (E-E-A-T)','Checking how ready your content is for AI answers','Measuring content authority'],
     vis:['Looking for your brand across the web','Asking Perplexity about your business','Checking where AI answers mention you'],
     rank:['Checking where you show on Google'],
-    verdict:['Cross-checking what the agents found','Ranking every issue by impact','Writing your verdict and fix plan']
+    verdict:['Fact-checking every finding against your live site','Ranking every issue by impact','Writing your verdict and fix plan']
   };
   var NAME={page:'Page check',tech:'Technical Crawler',content:'Content and E-E-A-T',vis:'AI Visibility',rank:'Rankings',verdict:'Verdict'};
   var st={},t0=0,tick=null,msgI=0,instantDone=false,deepDone=false;
@@ -718,18 +791,18 @@ section{padding:96px 0}
     $('scanUrl').textContent=host(url);$('scanHead').textContent='Auditing '+host(url);
     $('rankSmall').textContent=kw?'Where you show for "'+kw+'"':'Your brand on Google';
     MSG.rank=kw?['Searching Google for "'+kw+'"','Checking which page of yours shows up']:['Checking how Google shows your brand'];
-    $('loadHint').textContent='Your first results show in about a minute. The deep audit keeps running and fills in below.';
+    $('loadHint').textContent='Your preview shows in about a minute. The deep audit keeps running and fills in below.';
     var ld=$('loader');$('audit').querySelector('.wrap').insertBefore(ld,$('err'));ld.classList.add('on');
     setAg('page','run');setAg('tech','run');
-    clearInterval(tick);tick=setInterval(step,1000);step();
+    clearInterval(tick);tick=setInterval(step,1000);step();logoLoop();liveStart();
   }
   function step(){
     var s=Math.floor((Date.now()-t0)/1000);$('loadSec').textContent=fmt(s);
     if(s>=6&&st.content==='wait')setAg('content','run');
     if(s>=10&&st.vis==='wait')setAg('vis','run');
     if(s>=14&&st.rank==='wait')setAg('rank','run');
-    if(s>=70&&st.verdict==='wait'&&!deepDone)setAg('verdict','run');
-    var p=(instantDone?40:Math.min(37,s/60*37))+(deepDone?60:Math.min(56,s/160*56));
+    if(s>=40&&st.verdict==='wait'&&!deepDone)setAg('verdict','run');
+    var p=(instantDone?40:Math.min(37,s/60*37))+(deepDone?60:Math.min(56,s/120*56));
     $('loadBar').style.width=p.toFixed(1)+'%';
     if(s%3===0){
       var running=Object.keys(st).filter(function(k){return st[k]==='run'});
@@ -738,165 +811,219 @@ section{padding:96px 0}
     }
     if(s===100&&!deepDone)$('loadHint').textContent='Big sites take longer. The agents are still reading, please keep this page open.';
   }
-  function stopLoader(){clearInterval(tick);$('loadBar').style.width='100%';setTimeout(function(){$('loader').classList.remove('on')},700)}
+  function stopLoader(){clearInterval(tick);animStop();$('loadBar').style.width='100%';setTimeout(function(){$('loader').classList.remove('on')},700)}
 
   /* ---------- run ---------- */
   $('auditForm').addEventListener('submit',function(e){
     e.preventDefault();var url=$('url').value.trim(),kw=$('kw').value.trim().slice(0,80);$('err').classList.remove('on');
     if(!url||url.indexOf('.')<0){showErr($('err'),'Please enter your website address, like yourbusiness.com');return}
-    $('runBtn').disabled=true;savedId=null;$('savedBar').classList.remove('on');
-    report={instant:null,deep:null,deepError:'',url:url,kw:kw,at:new Date().toISOString()};
-    $('results').classList.remove('on');$('deepBody').innerHTML='';
+    $('runBtn').disabled=true;savedId=null;full=null;lastLink='';$('savedBar').classList.remove('on');
+    run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString()};
+    $('results').classList.remove('on');$('preview').innerHTML='';$('report').innerHTML='';$('unlock').classList.remove('on');$('ubar').classList.remove('on');
+    $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmBtn').disabled=true;
     startLoader(url,kw);
-    var pi=api({action:'offer_audit',url:url}).then(function(r){
+    var pi=api({action:'offer_audit',url:url,auditId:run.id}).then(function(r){
       instantDone=true;
-      if(!r||!r.success){setAg('page','skip','Not finished');if(r&&r.limited){$('fUrl').value=url}return {err:(r&&r.error)||'The quick audit could not finish just now.'}}
-      setAg('page','done');report.instant=trimInstant(r);report.url=r.url||url;$('fUrl').value=report.url;
-      renderInstant(report.instant);showResults(true);
-      if(!deepDone){$('deepSlot').appendChild($('loader'));$('loadHint').textContent='Your first results are ready above. The agents are still checking Google and AI search, this part fills in by itself.'}
+      if(!r||!r.success){setAg('page','skip','Not finished');if(r&&r.limited){$('fUrl').value=url}return {err:(r&&r.error)||'The audit could not finish just now.'}}
+      setAg('page','done');run.prev=r;run.url=r.url||url;$('fUrl').value=run.url;
+      renderPreview();showResults(true);
+      if(!deepDone){var slot=$('deepSlot');if(slot)slot.appendChild($('loader'));$('loadHint').textContent='Your preview is ready above. The 4 agents are still checking Google and AI search, this part fills in by itself.'}
       return {};
-    }).catch(function(){instantDone=true;setAg('page','skip','Not finished');return {err:'Connection problem with the quick audit.'}});
-    var pd=post('/api/run-analysis',{offer:true,url:url,keywords:kw?[kw]:[]},250000).then(function(r){
+    }).catch(function(){instantDone=true;setAg('page','skip','Not finished');return {err:'Connection problem. Please try again.'}});
+    var pd=post('/api/run-analysis',{offer:true,url:url,keywords:kw?[kw]:[],auditId:run.id},250000).then(function(r){
       deepDone=true;
-      if(!r||!r.analysis){var m=(r&&r.error)||'The deep audit could not finish just now.';report.deepError=m;['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')});return}
-      report.deep=trimDeep(r);
-      ['tech','content','vis','rank','verdict'].forEach(function(k,i){setTimeout(function(){setAg(k,'done')},i*220)});
-    }).catch(function(){deepDone=true;report.deepError='Connection problem with the deep audit.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')})});
+      if(!r||!r.success||!r.preview){run.deepErr=(r&&r.error)||'The deep audit could not finish just now.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')});return}
+      run.deep=r;['tech','content','vis','rank','verdict'].forEach(function(k,i){setTimeout(function(){setAg(k,'done')},i*220)});
+    }).catch(function(){deepDone=true;run.deepErr='Connection problem with the deep audit.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')})});
     Promise.all([pi,pd]).then(function(res){
       setTimeout(function(){
         stopLoader();$('runBtn').disabled=false;
-        if(!report.instant&&!report.deep){showErr($('err'),(res[0]&&res[0].err)||report.deepError||'The audit could not finish just now. Please try again in a minute.');return}
-        if(!report.instant){renderInstant(null);showResults(true)}
-        renderDeep(report.deep,report.deepError);
-        setTimeout(function(){$('loader').parentNode!==$('audit').querySelector('.wrap')&&$('audit').querySelector('.wrap').insertBefore($('loader'),$('err'))},800);
+        if(!run.prev&&!run.deep){showErr($('err'),(res[0]&&res[0].err)||run.deepErr||'The audit could not finish just now. Please try again in a minute.');return}
+        renderPreview();showResults(!run.prev);
+        $('pmBtn').disabled=false;
+        setTimeout(function(){$('audit').querySelector('.wrap').insertBefore($('loader'),$('err'))},800);
       },1300);
     });
   });
+  function showResults(scroll){$('results').classList.add('on');if(scroll)setTimeout(function(){$('results').scrollIntoView({behavior:'smooth'})},150)}
 
-  function trimInstant(r){return{score:r.score,executiveSummary:r.executiveSummary,categories:(r.categories||[]).map(function(c){return{name:c.name,score:c.score}}),
-    issues:(r.issues||[]).slice(0,12).map(function(i){return{issue:i.issue,severity:i.severity,explanation:i.explanation,fix:i.fix}}),quickWins:(r.quickWins||[]).slice(0,6)}}
-  function val(x){return x&&typeof x==='object'&&'value' in x?x.value:x}
-  function trimDeep(r){
-    var a=r.analysis||{},ds=a.data_sources||{},t=(r.sections&&r.sections.technical&&r.sections.technical.data)||{},y=r.synthesis||{};
-    var kr=a.keyword_rankings,kws=[];
-    if(Array.isArray(kr))kws=kr;else if(kr&&typeof kr==='object')kws=Object.keys(kr).map(function(k){var o=kr[k]||{};o.keyword=o.keyword||k;return o});
-    kws=kws.slice(0,4).map(function(k){var v=val(k.position!==undefined?k.position:k);var lab=k.positionLabel||(k.position&&k.position.positionLabel)||(num(v)?'Position '+v:'Not in top 30');return{keyword:k.keyword||k.term||'',label:lab}}).filter(function(k){return k.keyword});
-    return{conf:num(r.overall_confidence&&r.overall_confidence.value!==undefined?r.overall_confidence.value:r.overall_confidence),
-      tech:num(val(t.technical_score)),indexed:(ds.pages_indexed&&ds.pages_indexed.confidence>0)?num(a.pages_indexed):null,submitted:num(a.pages_submitted),schema:val(t.has_schema),canonical:val(t.has_canonical),
-      eeat:num(a.eeat_score),authority:num(a.content_authority_score),ai:num(a.overall_growth_score),algo:num(a.algorithm_health_score),vis:num(a.llm_visibility_score),
-      mentions:(ds.brand_mentions&&ds.brand_mentions.confidence>0)?num(a.brand_mentions):null,perplexity:(ds.perplexity_citations&&ds.perplexity_citations.confidence===0)?null:num(a.perplexity_citations),
-      verdict:y.overall_verdict||'',win:y.biggest_verified_win||'',gap:y.most_urgent_gap||'',
-      strengths:(y.verified_strengths||[]).slice(0,5),opps:(y.growth_opportunities||[]).slice(0,5),story:String(a.story||'').slice(0,1200),kws:kws,limits:String(y.data_limitations_summary||'').slice(0,500)}
+  /* ---------- preview (partial, personalised) ---------- */
+  var DT=[['tech','Technical health'],['eeat','Expertise and trust'],['authority','Content authority'],['ai','AI search readiness'],['algo','Algorithm health'],['vis','AI visibility']];
+  function brandOf(){return (run.prev&&run.prev.brand)||host(run.url)}
+  function renderPreview(){
+    var ld0=$('loader');if(ld0&&$('preview').contains(ld0))$('audit').querySelector('.wrap').insertBefore(ld0,$('err'));
+    var p=run.prev,d=run.deep,b=brandOf(),h='';
+    if(p){
+      var v=Math.max(0,Math.min(100,Math.round(p.score||0))),c=p.counts||{};
+      h+='<div class="pv-head"><div class="ring" style="--v:'+v+';--c:'+color(v)+'"><b>'+v+'</b><small>OUT OF 100</small></div><div>'+
+        '<span class="eyebrow left">SEO audit preview for '+esc(b)+'</span><h2>'+esc(b)+' scored '+v+' out of 100</h2><p class="pv-sum">'+esc(p.summary)+'</p>'+
+        '<div class="cats" style="margin-top:16px">'+(p.categories||[]).map(function(x){var s=Math.round(x.score||0);return '<div class="cat"><span>'+esc(x.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div></div></div>';
+      h+='<div class="chips">'+
+        (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b> critical</span>':'')+
+        (c.high?'<span class="chip2" style="--c:#FFB547"><i></i><b>'+c.high+'</b> high impact</span>':'')+
+        '<span class="chip2"><i></i><b>'+(c.issues||0)+'</b> issues with fixes</span>'+
+        '<span class="chip2" style="--c:#2BD48F"><i></i><b>'+(c.pages||1)+'</b> pages checked one by one</span>'+
+        (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b> growth opportunities</span>':'')+
+        (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b> strengths</span>':'')+'</div>';
+      if(p.verification&&p.verification.factsChecked)h+='<div class="vbadge">&#10003; Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</div>';
+      var shown=(p.shown||[])[0];
+      h+='<div class="pv-sec"><h3 class="bebas">What we found on '+esc(host(run.url))+'</h3>';
+      if(shown)h+='<div class="issue"><div class="top"><h4>'+esc(shown.issue)+'</h4><span class="sev '+esc(shown.severity)+'">'+esc(shown.severity)+'</span></div>'+(shown.explanation?'<p>'+esc(shown.explanation)+'</p>':'')+'<p class="fix"><b>Fix:</b> '+LOCK+' in your full report</p></div>';
+      (p.locked||[]).forEach(function(i){h+='<div class="lockrow"><span class="lk">'+LOCK+'</span><div class="t"><b>'+esc(i.issue)+'</b><span></span><span></span></div><span class="sev '+esc(i.severity)+'">'+esc(i.severity)+'</span></div>'});
+      var more=(c.issues||0)-1-(p.locked||[]).length;if(more>0)h+='<p class="pv-note">Plus '+more+' more in your full report, each with the exact fix.</p>';
+      h+='</div>';
+      if((p.pageTypes||[]).length>1)h+='<div class="pv-sec"><h3 class="bebas">Pages we checked one by one</h3><div class="ptypes">'+p.pageTypes.map(function(t){return '<span>'+esc(t)+' page</span>'}).join('')+'</div><p class="pv-note">Titles, word count, schema, alt text and indexing for each page are in your full report.</p></div>';
+    }
+    h+='<div class="pv-sec"><span class="eyebrow left">Deep audit by 4 AI agents</span><h3 class="bebas" style="margin-top:6px">How Google and AI search see '+esc(b)+'</h3><div id="deepSlot"></div>';
+    if(d){
+      var sc=d.scores||{},open=['tech','ai'];
+      h+='<div class="dgrid">'+DT.filter(function(t){return sc[t[0]]!==null&&sc[t[0]]!==undefined}).map(function(t){var v=Math.round(sc[t[0]]),lk=open.indexOf(t[0])<0;
+        return '<div class="dtile'+(lk?' lockcard':'')+'"><div class="k">'+t[1]+'</div><div class="v'+(lk?' blurtile':'')+'">'+(lk?'00':v)+'<small> / 100</small></div><div class="bar'+(lk?' blurtile':'')+'"><i style="width:'+(lk?60:v)+'%;background:'+(lk?'#7FD6FF':color(v))+'"></i></div>'+(lk?'<div class="cover">'+LOCK+'&nbsp;In your full report</div>':'')+'</div>'}).join('')+'</div>';
+      if(d.teaser)h+='<div class="teaser"><b>Verdict:</b> '+esc(d.teaser)+' <span class="fade">The full verdict, your biggest strength and your most urgent gap are in your full report.</span></div>';
+    }else if(run.deepErr&&deepDone){h+='<p class="pv-note">'+esc(run.deepErr)+' Your full report still includes everything from the page checks.</p>'}
+    h+='</div>';
+    $('preview').innerHTML=h;
+    if(!deepDone){var slot=$('deepSlot');if(slot&&$('loader').classList.contains('on')&&instantDone)slot.appendChild($('loader'))}
+    renderUnlock();
   }
+  function renderUnlock(){
+    if(full)return;
+    var p=run.prev||{},c=p.counts||{},b=brandOf();
+    $('ulEyebrow').textContent='Prepared for '+b;
+    $('ulTitle').innerHTML='Unlock the full <span class="hl">'+esc(b)+'</span> SEO report';
+    var li=[];
+    if(c.issues)li.push('<b>'+c.issues+' issues</b>, each with the exact fix, in the order that moves you most');
+    if(c.pages>1)li.push('<b>'+c.pages+' pages</b> checked one by one: titles, schema, alt text, indexing');
+    if(c.findings)li.push('<b>'+c.findings+' site-wide problems</b> with every affected URL listed');
+    if(c.opportunities)li.push('<b>'+c.opportunities+' growth opportunities</b>, ranked by impact and effort');
+    if(run.deep)li.push('<b>All 6 AI agent scores</b>, the full verdict and what to change first for Google and AI answers');
+    li.push('A <b>30-day action plan</b> and a branded PDF you can hand to your developer');
+    $('ulList').innerHTML=li.map(function(x){return '<li><span>'+x+'</span></li>'}).join('');
+    if(!$('pmBiz').value&&b)$('pmBiz').value=b;
+    $('ubarText').textContent='Full '+b+' report ready';
+    $('unlock').classList.add('on');
+    $('ubar').classList.add('on');
+  }
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){$('ubar').style.visibility=e.isIntersecting?'hidden':'visible'})}).observe($('unlock'))}
+  try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98765 43210';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7700 900123';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
 
-  /* ---------- render ---------- */
-  function showResults(scroll){$('results').classList.add('on');if(scroll)setTimeout(function(){$('results').scrollIntoView({behavior:'smooth'})},150);updatePdf()}
-  function renderInstant(r){
-    var head=document.querySelector('.res-head'),ih=$('resIssues'),wins=$('resWinsWrap'),h3=ih.previousElementSibling;
-    if(!r){head.style.display='none';ih.style.display='none';wins.style.display='none';h3.style.display='none';return}
-    head.style.display='';ih.style.display='';h3.style.display='';
-    var v=Math.max(0,Math.min(100,Math.round(r.score||0)));
-    var ring=$('resRing');ring.style.setProperty('--v',v);ring.style.setProperty('--c',color(v));$('resScore').textContent=v;
-    $('resTitle').textContent='Your score: '+v+' out of 100';
-    $('resSum').textContent=tidy(r.executiveSummary||'');
-    $('resCats').innerHTML=(r.categories||[]).map(function(c){var s=Math.round(c.score||0);return '<div class="cat"><span>'+esc(c.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('');
-    var order={critical:0,high:1,medium:2,low:3};var rk=function(x){return Object.prototype.hasOwnProperty.call(order,x)?order[x]:9};
-    var iss=(r.issues||[]).slice().sort(function(a,b){return rk(a.severity)-rk(b.severity)});
-    ih.innerHTML=iss.length?iss.map(function(i){return '<div class="issue"><div class="top"><h4>'+esc(i.issue)+'</h4><span class="sev '+esc(i.severity)+'">'+esc(i.severity)+'</span></div>'+(i.explanation?'<p>'+esc(i.explanation)+'</p>':'')+(i.fix?'<p class="fix"><b>Fix:</b> '+esc(i.fix)+'</p>':'')+'</div>'}).join(''):'<div class="issue"><h4>No major issues found on this page.</h4><p>The deep audit below and the full audit check the rest.</p></div>';
-    var w=r.quickWins||[];wins.style.display=w.length?'block':'none';$('resWins').innerHTML=w.map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
+  /* ---------- unlock ---------- */
+  $('pdfForm').addEventListener('submit',function(e){
+    e.preventDefault();$('pmErr').classList.remove('on');
+    var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg=wa.replace(/\D/g,'');
+    if(!name){showErr($('pmErr'),'Please add your name.');return}
+    if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');return}
+    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +1 555 123 4567.');return}
+    if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
+    $('pmBtn').disabled=true;$('pmBtn').innerHTML='Preparing your report...';
+    api({action:'offer_lead',name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
+      $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';
+      if(!r||!r.success){showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
+      full=r.report;lastLink=r.link;
+      $('pmLink').value=r.link;
+      $('pmWaBtn').href='https://wa.me/'+dg+'?text='+encodeURIComponent('My SEO Season audit report for '+(full.preparedFor.business||host(run.url))+': '+r.link);
+      $('pmDoneTitle').innerHTML='Your '+esc(full.preparedFor.business||'')+' report is <span class="hl">ready.</span>';
+      $('pmDoneText').textContent='Your PDF is downloading. Here is your private SEO Season link'+(em?', and we have also emailed it to you':'')+':';
+      $('pdfForm').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');
+      renderReport();makePdf();
+      setTimeout(function(){$('report').scrollIntoView({behavior:'smooth'})},400);
+    }).catch(function(){$('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmErr'),'Connection problem. Please try again.')});
+  });
+  $('pmCopy').addEventListener('click',function(){var i=$('pmLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('pmCopy').textContent='Copied';setTimeout(function(){$('pmCopy').textContent='Copy'},1600)});
+  $('pmAgain').addEventListener('click',function(){makePdf()});
+
+  /* ---------- full report: one builder for screen and PDF ---------- */
+  function plan(i){
+    var all=[];(i&&i.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(x){all.push(x)})});
+    var w1=all.filter(function(x){return x.severity==='critical'||x.severity==='high'}).slice(0,5).map(function(x){return x.issue});
+    var w2=all.filter(function(x){return x.severity==='medium'}).slice(0,4).map(function(x){return x.issue}).concat((i&&i.quickWins||[]).slice(0,2));
+    var w3=(i&&i.opportunities||[]).slice().sort(function(a,b){var o={high:0,medium:1,low:2};var f=function(x){return o.hasOwnProperty(x)?o[x]:3};return f(a.impact)-f(b.impact)}).slice(0,4).map(function(x){return x.title});
+    return [['Week 1','Fix what blocks results',w1],['Week 2','Tidy every page',w2],['Weeks 3 to 4','Grow',w3]].filter(function(x){return x[2].length});
   }
-  var TILES=[['tech','Technical health','The basics Google needs: sitemap, title, meta, schema, canonical.'],['eeat','Expertise and trust','E-E-A-T: how clearly the page shows real experience and authority.'],['authority','Content authority','How deep and useful your content is on its topic.'],['ai','AI search readiness','How easily ChatGPT, Gemini and Perplexity can quote you.'],['algo','Algorithm health','How well the page fits what Google rewards today.'],['vis','AI visibility','How often you show up in AI answers today.']];
-  function deepHtml(d){
-    var h='<div class="dgrid">'+TILES.filter(function(t){return d[t[0]]!==null&&d[t[0]]!==undefined}).map(function(t){var v=Math.round(d[t[0]]);return '<div class="dtile"><div class="k">'+t[1]+'</div><div class="v">'+v+'<small> / 100</small></div><div class="bar"><i style="width:'+v+'%;background:'+color(v)+'"></i></div><p>'+t[2]+'</p></div>'}).join('')+'</div>';
-    var yn=function(x){return x===true?'<b class="good">Found</b>':x===false?'<b class="bad">Missing</b>':'<b>Not checked</b>'};
-    h+='<div class="facts">'+
-      '<div class="fact"><span>Pages in Google</span><b>'+(d.indexed?d.indexed.toLocaleString():'Could not check')+'</b></div>'+
-      '<div class="fact"><span>Pages in your sitemap</span><b'+(d.submitted?'':' class="bad"')+'>'+(d.submitted?d.submitted.toLocaleString():'No sitemap found')+'</b></div>'+
-      '<div class="fact"><span>Structured data</span>'+yn(d.schema)+'</div>'+
-      '<div class="fact"><span>Canonical tag</span>'+yn(d.canonical)+'</div>'+
-      '<div class="fact"><span>Brand mentions on the web</span><b>'+(d.mentions!==null?d.mentions.toLocaleString():'Could not check')+'</b></div>'+
-      '<div class="fact"><span>Mentions in Perplexity answers</span><b>'+(d.perplexity!==null?d.perplexity:'Could not check')+'</b></div></div>';
-    if(d.verdict)h+='<div class="verdict">'+esc(d.verdict)+'</div>';
-    if(d.win||d.gap)h+='<div class="two">'+(d.win?'<div class="card2"><h4 class="g">Biggest strength</h4><p>'+esc(d.win)+'</p></div>':'')+(d.gap?'<div class="card2"><h4 class="r">Most urgent gap</h4><p>'+esc(d.gap)+'</p></div>':'')+'</div>';
-    if(d.strengths.length||d.opps.length)h+='<div class="two">'+(d.strengths.length?'<div class="card2"><h4 class="g">What is working</h4><ul>'+d.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+(d.opps.length?'<div class="card2"><h4 class="b">Growth opportunities</h4><ul>'+d.opps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'</div>';
-    if(d.kws.length)h+='<div class="two"><div class="card2" style="grid-column:1/-1"><h4 class="b">Your search on Google</h4><table class="kwt">'+d.kws.map(function(k){return '<tr><td>'+esc(k.keyword)+'</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div></div>';
-    h+='<p class="dnote">'+(d.limits?esc(d.limits)+' ':'')+(d.conf!==null?'Data confidence: '+Math.round(d.conf)+'%.':'')+'</p>';
+  function reportHtml(rep,link,forPdf){
+    var i=rep.instant,d=rep.deep,pf=rep.preparedFor||{},b=pf.business||(i&&i.brand)||host(rep.url),hs=host(rep.url),date=nice(rep.at);
+    var V=function(x){return x===true?'<b class="g">Yes</b>':x===false?'<b class="r">No</b>':'<b>Not checked</b>'};
+    var css='<style>.rpt{font-family:"DM Sans",Arial,sans-serif;color:#0B1530;font-size:13.5px;line-height:1.6;background:#fff;'+(forPdf?'width:718px;':'')+'}.rpt *{box-sizing:border-box}.rpt h2{font:400 30px/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;margin:0 0 12px;color:#0B1530}.rpt h3{font:800 15px/1.3 "DM Sans",sans-serif;margin:18px 0 8px}.rpt .pad{padding:'+(forPdf?'0':'30px 34px')+'}.rpt .sec{margin-top:28px}'+
+      '.rpt .cover{background:#020515;color:#fff;border-radius:16px;padding:40px 36px;position:relative;overflow:hidden}.rpt .cover:before{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(31,91,255,.55),transparent 65%)}.rpt .cover *{position:relative}.rpt .brandrow{display:flex;align-items:center;gap:10px;font-size:19px}.rpt .brandrow img{width:34px;height:34px}.rpt .ck{margin-top:46px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#7FD6FF}.rpt .ct{font:400 54px/1 "Bebas Neue",sans-serif;letter-spacing:1.5px;margin:8px 0 6px}.rpt .cu{color:#A9B4C2;font-size:15px}.rpt .cgrid{display:flex;gap:26px;align-items:center;margin-top:34px}.rpt .cring{flex:none;width:130px;height:130px;border-radius:50%;border:11px solid;display:flex;flex-direction:column;align-items:center;justify-content:center}.rpt .cring b{font:400 52px/1 "Bebas Neue",sans-serif}.rpt .cring small{font-size:9px;letter-spacing:.1em;color:#A9B4C2}.rpt .cmeta{font-size:14px;color:#DCE7F3}.rpt .cmeta b{color:#fff}.rpt .cver{margin-top:28px;padding:10px 14px;border-radius:10px;background:rgba(43,212,143,.12);border:1px solid rgba(43,212,143,.35);color:#BDF5DD;font-size:12.5px;display:inline-block}'+
+      '.rpt .kpis{display:flex;flex-wrap:wrap;gap:10px}.rpt .kpi{flex:1 1 150px;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;page-break-inside:avoid}.rpt .kpi .k{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5A6880}.rpt .tg{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;font-size:8.5px;letter-spacing:.04em;vertical-align:1px}.rpt .tg.m{background:#E6F7EF;color:#16925F}.rpt .tg.e{background:#EAF1FF;color:#0056D7}.rpt .kpi .v{font:400 30px/1.1 "Bebas Neue",sans-serif}.rpt .bar{height:6px;background:#EEF2F7;border-radius:6px;overflow:hidden;margin-top:4px}.rpt .bar i{display:block;height:100%;border-radius:6px}'+
+      '.rpt .rcat{border:1px solid #E3E9F2;border-radius:14px;padding:16px 18px;margin-top:14px}.rpt .rcat .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.rpt .rcat .hd b{font-size:16px}.rpt .rcat .hd span{font:400 26px/1 "Bebas Neue",sans-serif}.rpt .rcat p.n{color:#3E4D63;margin:8px 0 4px}'+
+      '.rpt .iss{border:1px solid #E3E9F2;border-left:4px solid;border-radius:10px;padding:10px 14px;margin:8px 0;page-break-inside:avoid}.rpt .iss h4{margin:0;font-size:13.5px;display:flex;justify-content:space-between;gap:10px}.rpt .iss h4 span{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#fff;padding:2px 8px;border-radius:10px;flex:none;height:18px;line-height:14px}.rpt .iss p{margin:5px 0 0;color:#3E4D63}.rpt .iss .note{font-size:12px;color:#5A6880}'+
+      '.rpt table{width:100%;border-collapse:collapse;font-size:12.5px}.rpt th{text-align:left;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#5A6880;padding:7px 6px;border-bottom:2px solid #E3E9F2}.rpt td{padding:7px 6px;border-bottom:1px solid #EEF2F7;vertical-align:top}.rpt .tw{overflow-x:auto}.rpt .g{color:#16925F}.rpt .r{color:#D92D50}'+
+      '.rpt .box{border:1px solid #E3E9F2;border-radius:12px;padding:14px 16px;margin-top:10px;page-break-inside:avoid}.rpt .box h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}.rpt ul{margin:0;padding-left:18px}.rpt li{margin:3px 0}.rpt .two{display:flex;flex-wrap:wrap;gap:10px}.rpt .two>.box{flex:1 1 300px}'+
+      '.rpt .wk{display:flex;gap:14px;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid}.rpt .wk .w{flex:none;width:110px;font:400 22px/1.1 "Bebas Neue",sans-serif;color:#0056D7}.rpt .wk .w small{display:block;font:600 11px "DM Sans",sans-serif;color:#5A6880}'+
+      '.rpt .cta{margin-top:26px;padding:22px 24px;border-radius:14px;background:#020515;color:#fff;page-break-inside:avoid}.rpt .cta h3{color:#fff;font:400 28px/1.05 "Bebas Neue",sans-serif;letter-spacing:1px;margin:0 0 8px}.rpt .cta p{color:#C9D3DE;margin:6px 0}.rpt .cta a{color:#7FD6FF;font-weight:700;word-break:break-all}.rpt .meth{font-size:11.5px;color:#5A6880;margin-top:14px}</style>';
+    var logo='<img src="'+LOGO_PNG+'" alt="">';
+    var h=css+'<div class="rpt"><div class="pad">';
+    /* cover */
+    var sc=i?Math.round(i.score||0):(d&&d.tech!=null?Math.round(d.tech):0);
+    h+='<div class="cover"><div class="brandrow">'+logo+'<span><b style="font-weight:800">SEO</b> Season</span></div><div class="ck">SEO and AI search audit</div><div class="ct">'+esc(b)+'</div><div class="cu">'+esc(hs)+'</div>'+
+      '<div class="cgrid"><div class="cring" style="border-color:'+color(sc)+'"><b>'+sc+'</b><small>OUT OF 100</small></div><div class="cmeta">Prepared for <b>'+esc(pf.name||'')+'</b>'+(pf.business?', <b>'+esc(pf.business)+'</b>':'')+'<br>'+esc(date)+'<br>'+(i?esc((i.pages||[]).length||1)+' pages crawled':'')+(d?(i?' &middot; ':'')+'4 AI agents':'')+'</div></div>'+
+      (i&&i.verification&&i.verification.factsChecked?'<div class="cver">&#10003; Every finding fact-checked against the live '+esc(hs)+' HTML ('+i.verification.factsChecked+' checks'+((i.verification.removed||0)+(d&&d.corrections||0)?', '+((i.verification.removed||0)+(d&&d.corrections||0))+' AI statements corrected':'')+')</div>':'')+'</div>';
+    /* summary + scorecard */
+    h+='<div class="sec"><h2>Executive summary</h2>'+(i?'<p>'+esc(i.executiveSummary)+'</p>':'')+(d&&d.verdict?'<p><b>AI agents verdict:</b> '+esc(d.verdict)+'</p>':'')+'<div class="kpis">';
+    (i&&i.categories||[]).forEach(function(c){var v=Math.round(c.score||0);h+='<div class="kpi"><div class="k">'+esc(c.name)+' <span class="tg m">Measured</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
+    if(d)DT.forEach(function(t){if(d[t[0]]==null)return;var v=Math.round(d[t[0]]);h+='<div class="kpi"><div class="k">'+t[1]+' <span class="tg e">AI estimate</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
+    h+='</div><p class="meth" style="margin-top:8px"><b>Measured</b> scores come from checks we ran on your live pages. <b>AI estimate</b> scores are our agents\' reading of your content. Every finding reflects '+esc(hs)+' as we crawled it on '+esc(date)+'; if the site changes, results change too.</p></div>';
+    if(d&&(d.win||d.gap))h+='<div class="two">'+(d.win?'<div class="box"><h4 class="g">Biggest strength</h4>'+esc(d.win)+'</div>':'')+(d.gap?'<div class="box"><h4 class="r">Most urgent gap</h4>'+esc(d.gap)+'</div>':'')+'</div>';
+    /* categories */
+    if(i){
+      h+='<div class="sec pb"><h2>Findings and fixes</h2>';
+      var sevC={critical:'#D92D50',high:'#E8730C',medium:'#C99200',low:'#3F7FD6'},ord={critical:0,high:1,medium:2,low:3};
+      (i.categories||[]).forEach(function(c){
+        var rk=function(x){return ord.hasOwnProperty(x)?ord[x]:9};var is=(c.issues||[]).slice().sort(function(a,b){return rk(a.severity)-rk(b.severity)});
+        h+='<div class="rcat"><div class="hd"><b>'+esc(c.name)+'</b><span style="color:'+dcolor(c.score)+'">'+Math.round(c.score)+' / 100</span></div>'+(c.narrative?'<p class="n">'+esc(c.narrative)+'</p>':'')+
+          is.map(function(x){var k=sevC[x.severity]||'#5A6880';return '<div class="iss" style="border-left-color:'+k+'"><h4>'+esc(x.issue)+'<span style="background:'+k+'">'+esc(x.severity)+'</span></h4>'+(x.explanation?'<p>'+esc(x.explanation)+'</p>':'')+(x.fix?'<p><b>Fix:</b> '+esc(x.fix)+'</p>':'')+(x.note?'<p class="note">'+esc(x.note)+'</p>':'')+'</div>'}).join('')+'</div>';
+      });
+      h+='</div>';
+      if((i.findings||[]).length){h+='<div class="sec"><h2>Site-wide problems</h2>'+i.findings.map(function(f){var k=sevC[f.severity]||'#5A6880';return '<div class="iss" style="border-left-color:'+k+'"><h4>'+esc(f.title)+'<span style="background:'+k+'">'+esc(f.severity)+'</span></h4><p>'+esc(f.detail)+'</p>'+(f.fix?'<p><b>Fix:</b> '+esc(f.fix)+'</p>':'')+((f.urls||[]).length?'<p class="note">Affected: '+f.urls.map(esc).join(', ')+'</p>':'')+'</div>'}).join('')+'</div>'}
+      if((i.pages||[]).length){h+='<div class="sec pb"><h2>Pages checked one by one</h2><div class="tw"><table><tr><th>Page</th><th>Title</th><th>Words</th><th>H1</th><th>Meta</th><th>Schema</th><th>Alt</th><th>Indexable</th></tr>'+
+        i.pages.map(function(p){var path=p.url.replace(/^https?:\/\/[^/]+/,'')||'/';return '<tr><td><b>'+esc(p.type)+'</b><br><span style="color:#5A6880">'+esc(path.slice(0,40))+'</span></td><td>'+esc((p.title||'').slice(0,60))+'<br><span style="color:#5A6880">'+(p.titleLen||0)+' chars</span></td><td>'+(p.words||0)+'</td><td>'+(p.h1||0)+'</td><td>'+V(p.meta)+'</td><td>'+((p.schema||[]).length?esc(p.schema.slice(0,3).join(', ')):'<b class="r">None</b>')+'</td><td>'+(p.imgs?p.alt+'%':'n/a')+'</td><td>'+V(p.indexable)+'</td></tr>'}).join('')+'</table></div></div>'}
+      var f=i.facts||{};
+      h+='<div class="sec"><h2>Technical checklist</h2><div class="tw"><table>'+
+        [['Platform',esc(f.platform||'Not identified')],['HTTPS',V(f.https)],['Indexable by Google',V(f.indexable)],['Title tag',f.title?esc(f.title.slice(0,70))+' ('+f.titleLen+' chars)':'<b class="r">Missing</b>'],['Meta description',f.meta?esc(f.meta.slice(0,90))+' ('+f.metaLen+' chars)':'<b class="r">Missing</b>'],['Canonical tag',f.canonical?'<b class="g">Set</b>':'<b class="r">Missing</b>'],['H1 headings',esc(f.h1)+(f.h1Text?' ("'+esc(f.h1Text.slice(0,60))+'")':'')],['Structured data',(f.schema||[]).length?esc(f.schema.join(', ')):'<b class="r">None</b>'],['Open Graph and Twitter cards',V(f.og)+' / '+V(f.twitter)],['Mobile viewport',V(f.viewport)],['Language',f.lang?esc(f.lang):'<b class="r">Not set</b>'],['Images with alt text',f.imgs?f.alt+'% of '+f.imgs:'No images'],['Internal links',esc(f.links)],['Words on the page',esc(f.words)],['robots.txt and sitemap',V(f.robots)+' / '+V(f.sitemap)],['Search Console verification',(f.verified||[]).length?'<b class="g">'+esc(f.verified.join(', '))+'</b>':'<b class="r">Not found</b>']]
+        .map(function(r){return '<tr><td style="width:42%">'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div></div>';
+    }
+    /* content + AI */
+    if(d||(i&&i.content)){
+      h+='<div class="sec pb"><h2>Content, trust and AI search</h2>';
+      if(i&&i.content){var c=i.content;h+='<div class="box"><h4>Content depth</h4>Average <b>'+esc(c.avgWordCount)+' words</b> per page across '+esc(c.totalPagesAudited)+' pages. Blog: '+(c.hasBlog?'yes':'no')+'. FAQ: '+(c.hasFaq?'yes':'no')+'. '+esc(c.gapSummary||'')+((c.thinPages||[]).length?'<br>Thin pages: '+c.thinPages.slice(0,5).map(esc).join(', '):'')+'</div>'}
+      if(d){
+        h+='<div class="box"><table><tr><td>Pages in Google (approximate, from a Google site: search)</td><td>'+(d.indexed!=null?d.indexed.toLocaleString():'Could not check')+'</td></tr><tr><td>Pages in your sitemap</td><td>'+(d.submitted!=null?d.submitted.toLocaleString():'No sitemap found')+'</td></tr><tr><td>Brand mentions on the web (approximate Google result count)</td><td>'+(d.mentions!=null?d.mentions.toLocaleString():'Could not check')+'</td></tr><tr><td>Mentions in Perplexity answers</td><td>'+(d.perplexity!=null?d.perplexity:'Could not check')+'</td></tr>'+(d.kws||[]).map(function(k){return '<tr><td>Google: "'+esc(k.keyword)+'"</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div>';
+        h+='<div class="two">'+((d.eeatEvidence||[]).length?'<div class="box"><h4 class="g">Trust signals found</h4><ul>'+d.eeatEvidence.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+((d.contentGaps||[]).length?'<div class="box"><h4 class="r">Content gaps</h4><ul>'+d.contentGaps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'</div>';
+        if((d.aiFactors||[]).length)h+='<div class="box"><h4 style="color:#0056D7">What helps or hurts AI answers quoting you</h4><ul>'+d.aiFactors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+        h+='<div class="two">'+((d.strengths||[]).length?'<div class="box"><h4 class="g">What is working</h4><ul>'+d.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+((d.opps||[]).length?'<div class="box"><h4 style="color:#0056D7">Growth opportunities</h4><ul>'+d.opps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'</div>';
+      }
+      h+='</div>';
+    }
+    if(i&&(i.opportunities||[]).length){h+='<div class="sec"><h2>Opportunities ranked</h2><div class="tw"><table><tr><th>Opportunity</th><th>Impact</th><th>Effort</th></tr>'+i.opportunities.map(function(o){return '<tr><td><b>'+esc(o.title)+'</b><br><span style="color:#3E4D63">'+esc(o.detail)+'</span></td><td>'+esc(o.impact)+'</td><td>'+esc(o.effort)+'</td></tr>'}).join('')+'</table></div></div>'}
+    if(i&&(i.strengths||[]).length)h+='<div class="box"><h4 class="g">Strengths we verified on your site</h4><ul>'+i.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+    var pl=plan(i);
+    if(pl.length)h+='<div class="sec pb"><h2>Your 30-day action plan</h2><p style="color:#3E4D63;margin:0 0 6px">The order we suggest, taken from the findings above.</p>'+pl.map(function(w){return '<div class="wk"><div class="w">'+w[0]+'<small>'+w[1]+'</small></div><ul>'+w[2].map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'}).join('')+'</div>';
+    h+='<div class="cta"><h3>Want SEO Season to do this for '+esc(b)+'?</h3><p>Ask for the full audit and fix plan at <a href="https://seoseason.com/offer">seoseason.com/offer</a> and a person on our team will review your site by hand. Rated 4.9 by 2,085 clients across 3,000+ SEO projects.</p>'+(link?'<p>Reopen or share this report: <a href="'+esc(link)+'">'+esc(link)+'</a></p>':'')+'</div>';
+    h+='<p class="meth"><b>How this audit was made.</b> On '+esc(date)+' we crawled '+esc(hs)+(i?' ('+((i.pages||[]).length||1)+' pages)':'')+', read the live HTML, and ran four AI agents for content, trust, AI visibility and rankings. Every AI-written statement was compared with what the page really contains, and statements the page contradicted were removed. Scores are estimates. Content behind logins, or built only by JavaScript, may not be fully read. Lookups that could not run are shown as "Could not check", never as zero.</p>';
+    h+='</div></div>';
     return h;
   }
-  function renderDeep(d,err){
-    if(!d){$('deepBody').innerHTML='<div class="verdict">'+esc(err||'The deep audit could not finish.')+' Your quick audit above is complete, and you can still download it as a PDF or <a href="#full" style="color:#7FD6FF">ask us for the full audit</a>.</div>';updatePdf();return}
-    $('deepBody').innerHTML=deepHtml(d);updatePdf();
-  }
-  function updatePdf(){
-    var ready=!!(report.instant||report.deep)&&(deepDone||savedId);
-    $('pdfBtn').disabled=!ready;
-    $('pdfNote').textContent=ready?'Your score, fix list and deep audit, with a private SEO Season link to reopen it.':'Your PDF is ready as soon as the deep audit finishes.';
+  function renderReport(){
+    if(!full)return;
+    $('report').innerHTML='<div class="rep-tools"><b>Your full report</b><button class="btn" id="pdfBtn" type="button">Download PDF <span class="arr" aria-hidden="true">&#8595;</span></button></div><div class="paper">'+reportHtml(full,lastLink||(savedId?location.origin+'/offer?r='+savedId:''),false)+'</div>';
+    $('pdfBtn').addEventListener('click',function(){makePdf()});
   }
 
   /* ---------- PDF ---------- */
   var libP=null;
   function loadLib(){if(window.html2pdf)return Promise.resolve();if(libP)return libP;libP=new Promise(function(ok,no){var s=document.createElement('script');s.src='/offer/vendor/html2pdf.bundle.min.js';s.onload=ok;s.onerror=function(){libP=null;no()};document.head.appendChild(s)});return libP}
-  function pdfHtml(link){
-    var i=report.instant,d=report.deep,hst=host(report.url),date=new Date(report.at||Date.now()).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
-    var sevC={critical:'#D92D50',high:'#E8730C',medium:'#C99200',low:'#3F7FD6'};
-    var css='<style>.pdf{width:718px;font-family:"DM Sans",Arial,sans-serif;color:#0B1530;font-size:13px;line-height:1.55;background:#fff}.pdf *{box-sizing:border-box}.pdf h2{font:400 30px/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;margin:0 0 10px;color:#0B1530}.pdf .hd{background:#020515;color:#fff;padding:26px 30px;border-radius:14px;display:flex;justify-content:space-between;align-items:center}.pdf .hd .b{display:flex;align-items:center;gap:10px;font-size:20px}.pdf .hd img{width:34px;height:34px}.pdf .hd .r{text-align:right;font-size:12px;color:#A9B4C2}.pdf .hd .r b{display:block;color:#fff;font-size:16px}.pdf .sec{margin-top:22px}.pdf .sc{display:flex;gap:24px;align-items:center;padding:20px;border:1px solid #E3E9F2;border-radius:14px}.pdf .pring{flex:none;width:120px;height:120px;border-radius:50%;border:10px solid;display:flex;align-items:center;justify-content:center;flex-direction:column}.pdf .pring b{font:400 46px/1 "Bebas Neue",sans-serif}.pdf .pring small{font-size:9px;color:#6A7A90;letter-spacing:.08em}.pdf .cat{display:flex;align-items:center;gap:10px;margin:5px 0}.pdf .cat span:first-child{width:130px}.pdf .cat .bar{flex:1;height:8px;background:#EEF2F7;border-radius:6px;overflow:hidden}.pdf .cat .bar i{display:block;height:100%;background:#1F7BFF;border-radius:6px}.pdf .cat span:last-child{width:30px;text-align:right;font-weight:800}.pdf .iss{border:1px solid #E3E9F2;border-left:4px solid;border-radius:10px;padding:10px 14px;margin:8px 0;page-break-inside:avoid}.pdf .iss h4{margin:0;font-size:13.5px;display:flex;justify-content:space-between;gap:10px}.pdf .iss h4 span{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#fff;padding:2px 8px;border-radius:10px;flex:none;height:18px}.pdf .iss p{margin:5px 0 0;color:#3E4D63}.pdf .tiles{display:flex;flex-wrap:wrap;gap:10px}.pdf .tile{width:226px;border:1px solid #E3E9F2;border-radius:10px;padding:10px 12px;page-break-inside:avoid}.pdf .tile .k{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6A7A90}.pdf .tile .v{font:400 30px/1.1 "Bebas Neue",sans-serif}.pdf .tile .bar{height:6px;background:#EEF2F7;border-radius:6px;overflow:hidden}.pdf .tile .bar i{display:block;height:100%}.pdf table{width:100%;border-collapse:collapse}.pdf td{padding:7px 4px;border-bottom:1px solid #EEF2F7}.pdf td:last-child{text-align:right;font-weight:700}.pdf .box{border:1px solid #E3E9F2;border-radius:12px;padding:14px 16px;margin-top:10px;page-break-inside:avoid}.pdf .box h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;text-transform:uppercase}.pdf ul{margin:0;padding-left:18px}.pdf li{margin:3px 0}.pdf .ft{margin-top:12px;padding:12px 16px;border-radius:12px;background:#F2F7FF;border:1px solid #D6E6FF;page-break-inside:avoid}.pdf .ft a{color:#0056D7;font-weight:700;word-break:break-all}</style>';
-    var h=css+'<div class="pdf"><div class="hd"><div class="b">'+'<img src="data:image/png;base64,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" width="34" height="34" alt="">'+'<span><b style="font-weight:800">SEO</b> Season</span></div><div class="r"><b>Free SEO audit report</b>'+esc(hst)+'<br>'+esc(date)+'</div></div>';
-    if(i){var v=Math.round(i.score||0);
-      h+='<div class="sec sc"><div class="pring" style="border-color:'+color(v)+'"><b>'+v+'</b><small>OUT OF 100</small></div><div style="flex:1"><h2>Your score: '+v+' out of 100</h2><p style="margin:0 0 8px;color:#3E4D63">'+esc(i.executiveSummary||'')+'</p>'+(i.categories||[]).map(function(c){var s=Math.round(c.score||0);return '<div class="cat"><span>'+esc(c.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div></div>';
-      var order={critical:0,high:1,medium:2,low:3};var rk=function(x){return Object.prototype.hasOwnProperty.call(order,x)?order[x]:9};
-      var iss=(i.issues||[]).slice().sort(function(a,b){return rk(a.severity)-rk(b.severity)});
-      if(iss.length)h+='<div class="sec"><h2>Issues to fix, most important first</h2>'+iss.map(function(x){var c=sevC[x.severity]||'#6A7A90';return '<div class="iss" style="border-left-color:'+c+'"><h4>'+esc(x.issue)+'<span style="background:'+c+'">'+esc(x.severity)+'</span></h4>'+(x.explanation?'<p>'+esc(x.explanation)+'</p>':'')+(x.fix?'<p><b>Fix:</b> '+esc(x.fix)+'</p>':'')+'</div>'}).join('')+'</div>';
-      if((i.quickWins||[]).length)h+='<div class="sec box"><h4 style="color:#16925F">Quick wins</h4><ul>'+i.quickWins.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
-    }
-    if(d){
-      h+='<div class="sec"><div class="tiles"><h2 style="width:100%;margin:0">Deep audit by 4 AI agents</h2>'+TILES.filter(function(t){return d[t[0]]!==null&&d[t[0]]!==undefined}).map(function(t){var v=Math.round(d[t[0]]);return '<div class="tile"><div class="k">'+t[1]+'</div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+color(v)+'"></i></div></div>'}).join('')+'</div>';
-      var yn=function(x){return x===true?'Found':x===false?'Missing':'Not checked'};
-      h+='<div class="box"><table><tr><td>Pages in Google</td><td>'+(d.indexed?d.indexed.toLocaleString():'Could not check')+'</td></tr><tr><td>Pages in your sitemap</td><td>'+(d.submitted?d.submitted.toLocaleString():'No sitemap found')+'</td></tr><tr><td>Structured data</td><td>'+yn(d.schema)+'</td></tr><tr><td>Canonical tag</td><td>'+yn(d.canonical)+'</td></tr><tr><td>Brand mentions on the web</td><td>'+(d.mentions!==null?d.mentions.toLocaleString():'Could not check')+'</td></tr><tr><td>Mentions in Perplexity answers</td><td>'+(d.perplexity!==null?d.perplexity:'Could not check')+'</td></tr>'+d.kws.map(function(k){return '<tr><td>Google: '+esc(k.keyword)+'</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div>';
-      if(d.verdict)h+='<div class="box"><h4 style="color:#0056D7">Verdict</h4><p style="margin:0">'+esc(d.verdict)+'</p></div>';
-      if(d.win)h+='<div class="box"><h4 style="color:#16925F">Biggest strength</h4><p style="margin:0">'+esc(d.win)+'</p></div>';
-      if(d.gap)h+='<div class="box"><h4 style="color:#D92D50">Most urgent gap</h4><p style="margin:0">'+esc(d.gap)+'</p></div>';
-      if(d.strengths.length)h+='<div class="box"><h4 style="color:#16925F">What is working</h4><ul>'+d.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
-      if(d.opps.length)h+='<div class="box"><h4 style="color:#0056D7">Growth opportunities</h4><ul>'+d.opps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
-      h+='</div>';
-    }
-    h+='<div class="ft"><b>Reopen or share this report:</b><br><a href="'+esc(link)+'">'+esc(link)+'</a><br><br>Want us to fix these for you? Reply on WhatsApp or ask for the full audit and fix plan at <a href="https://seoseason.com/offer">seoseason.com/offer</a>.</div></div>';
-    return h;
-  }
-  function makePdf(link){
-    var btn=$('pdfBtn');btn.disabled=true;var old=btn.innerHTML;btn.innerHTML='Building your PDF...';
+  function makePdf(){
+    if(!full)return;
+    var btn=$('pdfBtn'),old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='Building your PDF...'}
+    var link=lastLink||(savedId?location.origin+'/offer?r='+savedId:'');
     return loadLib().then(function(){
-      var name='SEO-Season-audit-'+host(report.url).replace(/[^a-z0-9.-]/gi,'')+'-'+new Date(report.at||Date.now()).toISOString().slice(0,10)+'.pdf';
-      var box=document.createElement('div');box.innerHTML=pdfHtml(link);var y=window.scrollY;window.scrollTo(0,0);
-      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.iss','.box','.tiles','.sc']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
-    }).catch(function(){alertBox('The PDF could not be built in this browser. Your report link still works.')}).finally(function(){btn.innerHTML=old;btn.disabled=false});
+      var b=(full.preparedFor&&full.preparedFor.business)||host(full.url);
+      var name='SEO-Season-audit-'+b.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'-'+new Date(full.at||Date.now()).toISOString().slice(0,10)+'.pdf';
+      var box=document.createElement('div');box.innerHTML=reportHtml(full,link,true);var y=window.scrollY;window.scrollTo(0,0);
+      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.iss','.box','.kpi','.wk','.cta','tr','.cover','h2','h3','p','li','.rcat .hd']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
+    }).catch(function(){showErr($('pmErr'),'The PDF could not be built in this browser. Your report link still works.')}).finally(function(){if(btn){btn.innerHTML=old;btn.disabled=false}});
   }
-  function alertBox(m){showErr($('pmErr'),m)}
-  var modal=$('pdfModal'),lastLink='';
-  function openModal(){modal.hidden=false;$('pmForm').hidden=!!lastLink;$('pmDone').hidden=!lastLink;setTimeout(function(){(lastLink?$('pmCopy'):$('pmName')).focus()},50)}
-  function closeModal(){modal.hidden=true}
-  $('pmClose').addEventListener('click',closeModal);
-  modal.addEventListener('click',function(e){if(e.target===modal)closeModal()});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)closeModal()});
-  $('pdfBtn').addEventListener('click',function(){if(savedId){makePdf(location.origin+'/offer?r='+savedId);return}openModal()});
-  try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98765 43210';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7700 900123';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
-  $('pdfForm').addEventListener('submit',function(e){
-    e.preventDefault();$('pmErr').classList.remove('on');
-    var name=$('pmName').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg=wa.replace(/\D/g,'');
-    if(!name){showErr($('pmErr'),'Please add your name.');return}
-    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +1 555 123 4567.');return}
-    if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
-    $('pmBtn').disabled=true;
-    api({action:'offer_lead',name:name,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:report.url,report:{instant:report.instant,deep:report.deep,kw:report.kw,at:report.at,url:report.url}}).then(function(r){
-      $('pmBtn').disabled=false;
-      if(!r||!r.success){showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
-      lastLink=r.link;$('pmLink').value=r.link;
-      $('pmWaBtn').href='https://wa.me/'+dg+'?text='+encodeURIComponent('My free SEO audit report for '+host(report.url)+' from SEO Season: '+r.link);
-      $('pmDoneText').textContent='Your PDF is downloading. Here is your private SEO Season link'+(em?', and we have also emailed it to you':'')+':';
-      $('pmForm').hidden=true;$('pmDone').hidden=false;makePdf(r.link);
-    }).catch(function(){$('pmBtn').disabled=false;showErr($('pmErr'),'Connection problem. Please try again.')});
-  });
-  $('pmCopy').addEventListener('click',function(){var i=$('pmLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('pmCopy').textContent='Copied';setTimeout(function(){$('pmCopy').textContent='Copy'},1600)});
-  $('pmAgain').addEventListener('click',function(){makePdf(lastLink)});
 
   /* ---------- saved report (?r=) ---------- */
   var rid=(new URLSearchParams(location.search).get('r')||'').replace(/[^a-z0-9]/gi,'').slice(0,24);
@@ -904,11 +1031,10 @@ section{padding:96px 0}
     var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);
     $('savedBar').textContent='Opening your saved report...';$('savedBar').classList.add('on');$('results').classList.add('on');
     api({action:'offer_report_get',id:rid}).then(function(r){
-      if(!r||!r.success){$('savedBar').textContent=(r&&r.error)||'This report link could not be opened.';renderInstant(null);$('deep').style.display='none';document.querySelector('.pdfbar').style.display='none';return}
-      var rep=r.report||{};savedId=rid;deepDone=true;
-      report={instant:rep.instant||null,deep:rep.deep||null,deepError:'',url:rep.url||r.url,kw:rep.kw||'',at:rep.at||r.at};
-      $('savedBar').textContent='Saved report for '+host(report.url)+', made on '+new Date(report.at).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+'. Run a new audit at the top of this page any time.';
-      renderInstant(report.instant);renderDeep(report.deep,'The deep audit did not finish for this report.');$('fUrl').value=report.url;
+      if(!r||!r.success||!r.report||!(r.report.instant||r.report.deep)){$('savedBar').textContent=(r&&r.error)||'This report link could not be opened.';return}
+      savedId=rid;full=r.report;run.url=full.url||r.url;
+      $('savedBar').textContent='Saved report for '+((full.preparedFor&&full.preparedFor.business)||host(run.url))+', made on '+nice(full.at)+'. Run a new audit at the top of this page any time.';
+      renderReport();$('fUrl').value=run.url;
       setTimeout(function(){$('results').scrollIntoView({behavior:'smooth'})},200);
     }).catch(function(){$('savedBar').textContent='Connection problem. Please refresh to open your report.'});
   }
@@ -918,7 +1044,7 @@ section{padding:96px 0}
     e.preventDefault();$('leadErr').classList.remove('on');
     var d={action:'offer_request',name:$('fName').value.trim(),email:$('fEmail').value.trim(),url:$('fUrl').value.trim(),business:$('fBiz').value.trim(),goal:$('fGoal').value.trim()};
     if(!d.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)||d.url.indexOf('.')<0){showErr($('leadErr'),'Please add your name, a valid email and your website.');return}
-    if(report.instant){d.score=report.instant.score;d.topIssues=(report.instant.issues||[]).slice(0,5).map(function(i){return i.issue})}
+    if(run.prev){d.score=run.prev.score;d.topIssues=[].concat(run.prev.shown||[],run.prev.locked||[]).slice(0,5).map(function(i){return i.issue})}
     $('leadBtn').disabled=true;
     api(d).then(function(r){$('leadBtn').disabled=false;if(r&&r.success){$('leadForm').style.display='none';$('leadOk').classList.add('on')}else{showErr($('leadErr'),(r&&r.error)||'Something went wrong. Please try again.')}}).catch(function(){$('leadBtn').disabled=false;showErr($('leadErr'),'Connection problem. Please try again.')});
   });

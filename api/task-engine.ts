@@ -1247,13 +1247,46 @@ Return ONLY raw JSON:
       if ((day.total || 0) >= 60) return ok(res, { success: false, limited: true, error: "Today's free audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
       day.total = (day.total || 0) + 1; day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_audit_log", day);
+      const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
       try {
         const { runInstantAudit } = await import("./lib/instant-audit-engine.js");
-        const r: any = await runInstantAudit({ url, maxTokens: 2000 });
+        const V = await import("./lib/audit-verifier.js");
+        const lessonStore = await readKey("audit_prompt_lessons");
+        const r: any = await runInstantAudit({ url, maxTokens: 2400, lessons: V.lessonsText(lessonStore) });
+        if (!r?.success) return ok(res, { success: false, error: r?.error || "The audit could not finish just now. Please try again in a minute.", blocked: r?.blocked });
+        const corr = r.verification?.corrections || [];
+        if (corr.length) await writeKey("audit_prompt_lessons", V.addLessons(lessonStore, corr));
+        const sv = r.signals || {};
+        const full = {
+          url: r.url || url, brand: r.brandName || "", score: r.score, executiveSummary: r.executiveSummary,
+          categories: (r.categories || []).map((c: any) => ({ name: c.name, score: c.score, narrative: c.narrative,
+            issues: (c.issues || []).map((i: any) => ({ issue: i.issue, severity: i.severity, explanation: i.explanation, fix: i.fix, note: i.algorithmNote || "" })) })),
+          quickWins: (r.quickWins || []).slice(0, 6), strengths: (r.strengths || []).slice(0, 8),
+          pages: (r.pagesAudited || []).slice(0, 8).map((p: any) => ({ url: p.url, type: p.pageType, title: p.title, titleLen: p.titleLen, meta: !!p.metaDescription, h1: p.h1Count, words: p.wordCount, schema: p.schemaTypes || [], indexable: p.indexable, alt: p.altCoveragePct, imgs: p.imgTotal, price: p.price || "" })),
+          findings: (r.siteFindings || []).slice(0, 10).map((f: any) => ({ title: f.title, severity: f.severity, detail: f.detail, fix: f.fix, urls: (f.affectedUrls || []).slice(0, 6), category: f.category })),
+          content: r.contentAssessment || null,
+          profile: r.businessProfile ? { industry: r.businessProfile.industry, offering: r.businessProfile.offering, positioning: r.businessProfile.positioning, audience: r.businessProfile.audience, keywords: (r.businessProfile.primaryKeywords || []).slice(0, 8), priceRange: r.businessProfile.priceRange } : null,
+          opportunities: (r.opportunities || []).slice(0, 8),
+          facts: { platform: sv.platform || r.platform || "", https: sv.https, indexable: sv.indexable, title: sv.title, titleLen: sv.titleLen, meta: sv.metaDescription, metaLen: sv.metaLen, canonical: sv.canonical, h1: sv.h1Count, h1Text: sv.h1Text, schema: sv.schemaTypes || [], og: sv.ogComplete, twitter: sv.twitterComplete, viewport: sv.viewport, lang: sv.lang, hreflang: (sv.hreflang || []).length, imgs: sv.imgTotal, alt: sv.altCoveragePct, links: sv.internalLinkCount, words: sv.wordCount, robots: sv.robotsTxt, sitemap: sv.sitemapXml, verified: sv.verificationTags || [] },
+          verification: { factsChecked: r.verification?.factsChecked || 0, removed: corr.length },
+        };
+        if (auditId) await writeKey("offer_run_" + auditId, { at: new Date().toISOString(), instant: full });
+        /* the preview: enough to prove we read THIS site, never the fixes */
+        const order: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+        const all = full.categories.flatMap((c: any) => c.issues.map((i: any) => ({ ...i, category: c.name }))).sort((a: any, b: any) => (order[a.severity] ?? 9) - (order[b.severity] ?? 9));
+        const sev = (k: string) => all.filter((i: any) => i.severity === k).length;
+        const two = (x: string) => (String(x || "").match(/[^.!?]+[.!?]+/g) || [String(x || "")]).slice(0, 2).join(" ").trim();
         return ok(res, {
-          success: !!r?.success, url: r?.url || url, reachable: r?.reachable, blocked: r?.blocked, score: r?.score,
-          executiveSummary: r?.executiveSummary, categories: r?.categories || [], issues: (r?.issues || []).slice(0, 12),
-          quickWins: (r?.quickWins || []).slice(0, 6), strengths: (r?.strengths || []).slice(0, 5), platform: r?.platform, error: r?.error,
+          success: true, preview: true, auditId, url: full.url, brand: full.brand, score: full.score, platform: full.facts.platform,
+          summary: two(full.executiveSummary),
+          categories: full.categories.map((c: any) => ({ name: c.name, score: c.score, issues: c.issues.length })),
+          counts: { issues: all.length, critical: sev("critical"), high: sev("high"), medium: sev("medium"), low: sev("low"), pages: full.pages.length, findings: full.findings.length, opportunities: full.opportunities.length, quickWins: full.quickWins.length, strengths: full.strengths.length },
+          shown: all.slice(0, 1).map((i: any) => ({ issue: i.issue, severity: i.severity, explanation: i.explanation, category: i.category })),
+          locked: all.slice(1, 9).map((i: any) => ({ issue: i.issue, severity: i.severity, category: i.category })),
+          pageTypes: full.pages.map((p: any) => p.type),
+          strength: full.strengths[0] || "",
+          keywords: (full.profile?.keywords || []).slice(0, 3),
+          verification: full.verification,
         });
       } catch (e: any) { return ok(res, { success: false, error: "The audit could not finish just now. Please try again in a minute." }); }
     }
@@ -1263,7 +1296,7 @@ Return ONLY raw JSON:
       if (!id) return ok(res, { success: false, error: "Report link is not valid." });
       const rep = await readKey("offer_report_" + id);
       if (!rep) return ok(res, { success: false, error: "This report link has expired or does not exist." });
-      return ok(res, { success: true, report: rep.report, url: rep.url, at: rep.at, name: rep.name ? String(rep.name).split(" ")[0] : "" });
+      return ok(res, { success: true, report: rep.report, url: rep.url, at: rep.at });
     }
     /* offer_lead: before the PDF download the visitor gives a name and a WhatsApp
        number; we keep the lead and the report, email Manav, and hand back the
@@ -1276,29 +1309,33 @@ Return ONLY raw JSON:
       const digits = wa.replace(/\D/g, "");
       if (!name || digits.length < 8 || digits.length > 15 || !url) return ok(res, { success: false, error: "Please add your name and your WhatsApp number with country code." });
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "That email does not look right. You can also leave it empty." });
-      const raw = JSON.stringify(body.report || {});
-      if (raw.length > 120000) return ok(res, { success: false, error: "The report is too large to save. Please try again." });
+      const business = String(body.business || "").trim().slice(0, 120);
+      const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+      const run = auditId ? await readKey("offer_run_" + auditId) : null;
+      const deepRun = auditId ? await readKey("offer_deep_" + auditId) : null;
+      if (!run?.instant && !deepRun?.deep) return ok(res, { success: false, error: "This audit has expired. Please run it again at the top of the page." });
       const log = (await readKey("offer_lead_log")) || {};
       const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
       if ((day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
       day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_lead_log", day);
       const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
-      const rep = body.report || {};
+      const rep = { instant: run?.instant || null, deep: deepRun?.deep || null, url, kw: String(body.kw || "").slice(0, 80), at: run?.at || new Date().toISOString(), preparedFor: { name, business: business || run?.instant?.brand || "" } };
       await writeKey("offer_report_" + id, { at: new Date().toISOString(), name, url, report: rep });
       const link = "https://seoseason.com/offer?r=" + id;
       const lead = {
         at: new Date().toISOString(), name, whatsapp: (wa.startsWith("+") ? "" : "+") + digits, email, url, reportId: id, link,
+        business: rep.preparedFor.business,
         score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
-        topIssues: Array.isArray(rep?.instant?.issues) ? rep.instant.issues.slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)) : [],
+        topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
         source: "seoseason.com/offer pdf", ipDay: today,
       };
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
       try {
-        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: name, leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
+        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
-      return ok(res, { success: true, id, link });
+      return ok(res, { success: true, id, link, report: rep });
     }
     /* offer_request */
     const name = String(body.name || "").trim().slice(0, 120);
