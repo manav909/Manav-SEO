@@ -1334,7 +1334,7 @@ Return ONLY raw JSON:
       /* real number check: valid for its country, a mobile-capable line, and not an obvious fake (same digit repeated, 1234567890) */
       try {
         const { parsePhoneNumberFromString } = await import("libphonenumber-js/mobile");
-        const pn = parsePhoneNumberFromString(wa.startsWith("+") ? wa : "+" + digits);
+        const pn = parsePhoneNumberFromString(wa.startsWith("+") ? wa : digits.length === 10 ? "+1" + digits : digits.length === 11 && digits[0] === "1" ? "+" + digits : "+" + digits);
         const nat = pn ? String(pn.nationalNumber) : "";
         const fake = /^(\d)\1+$/.test(nat) || "01234567890123".includes(nat) || "98765432109876".includes(nat);
         const type = pn ? pn.getType() : undefined;

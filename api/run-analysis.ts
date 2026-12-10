@@ -916,7 +916,7 @@ async function synthesize(url: string, brand: string, technical: any, content: a
   });
 
   const prompt = `${LESSONS ? LESSONS + "\n\n" : ""}You are an expert SEO analyst. Based ONLY on this verified data, generate analysis insights.
-Do not invent numbers. Do not add data not present. Flag uncertainties. A value of "not_checked" means the lookup could not run: never describe it as zero, absent or low, and do not draw conclusions from it.
+Do not invent numbers. Do not add data not present. Flag uncertainties. A value of "not_checked" means the lookup could not run: never describe it as zero, absent or low, and do not draw conclusions from it. Never write the word not_checked; if you mention it at all, say it could not be checked.
 
 DATA: ${dataStr}
 
@@ -1259,7 +1259,7 @@ async function offerFinish(auditId: string, r: any): Promise<any> {
     sitemap: raw.sitemap === true ? true : undefined,
   };
   const corr: Correction[] = [];
-  const cl = (x: any, where: string) => vClean(String(x || ""), facts, where, corr);
+  const cl = (x: any, where: string) => vClean(String(x || "").replace(/\bnot_checked\b/g, "could not be checked"), facts, where, corr);
   const list = (arr: any, where: string) => (Array.isArray(arr) ? arr : []).map((x: any) => cl(x, where)).filter(Boolean).slice(0, 5);
   const content = r.sections?.content?.data || {};
   let kws: any[] = [];

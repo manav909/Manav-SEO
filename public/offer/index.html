@@ -86,6 +86,48 @@ h2 .lite{font-weight:400;opacity:.78}
 .win i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800}
 .win.g i{background:rgba(43,212,143,.16);color:#2BD48F}.win.b i{background:rgba(92,203,255,.16);color:#7FD6FF}.win.y i{background:rgba(255,181,71,.16);color:#FFC46E}.win.p i{background:rgba(167,139,250,.18);color:#C4B5FD}
 @media(max-width:720px){.rgrid>.wins{width:100%}.rgrid{gap:18px}.rgrid .ring{width:150px;height:150px}.rgrid .ring b{font-size:52px;margin-top:-12px}.rgrid .ring small{bottom:30px}.wins-h{text-align:center}.win{font-size:14px;padding:10px 12px}}
+/* example report: full depth */
+.report.ex{padding:30px}
+.ex-top{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:stretch}
+.ex-cov{border-radius:18px;padding:18px;background:radial-gradient(120% 90% at 85% 0,#13307A 0,#0A1236 60%);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:6px}
+.exc-b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.exc-k{margin-top:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.exc-n{font-family:"Bebas Neue",sans-serif;font-size:34px;line-height:1}
+.exc-r{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:10px}
+.exc-r .ring{width:104px;height:104px;flex:none}.exc-r .ring:before{inset:9px}.exc-r .ring b{font-size:40px;margin-top:-8px}.exc-r .ring small{bottom:22px;font-size:8.5px}
+.exc-r ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12.5px;color:#C9D6E6}
+.exc-r li:before{content:"\2713";color:#2BD48F;font-weight:800;margin-right:6px}
+.exh{display:flex;align-items:baseline;gap:10px}
+.exh em{font-style:normal;font-family:"Bebas Neue",sans-serif;font-size:20px;color:#5CCBFF;letter-spacing:.04em}
+.exh b{font-size:16px;line-height:1.3}
+.ex-sum p,.ext p{margin:6px 0 12px;color:var(--mute);font-size:14px;line-height:1.5}
+.exbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px}
+.exb{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto 6px;gap:4px 10px;font-size:13px;color:#DCE7F3}
+.exb span{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exb em{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:5px;flex:none}
+.exb em.tM{color:#2BD48F;background:rgba(43,212,143,.13)}.exb em.tAI{color:#9DB6FF;background:rgba(120,150,255,.15)}
+.exb i{grid-column:1;display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.exb i b{display:block;height:100%;border-radius:9px}
+.exb strong{grid-column:2;grid-row:1 / span 2;align-self:center;text-align:right;font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:22px}
+.ex-grid{margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ext{border-radius:16px;padding:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column}
+.ext p{flex:1}
+.mv{border-radius:12px;background:#F7F9FC;color:#1B2A41;padding:10px;font-size:12px;display:grid;gap:7px}
+.mi{display:flex;gap:7px;align-items:flex-start;font-weight:600;line-height:1.35}
+.sv{flex:none;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:6px;color:#fff;margin-top:1px}.sv.h{background:#E46A1F}.sv.m{background:#C99A10}
+.mfix{color:#3E4D63;padding-left:8px;border-left:2px solid #2BD48F}
+.mpg{color:#5A6880}.mpg b{color:#1B2A41}
+.xch{display:flex;flex-wrap:wrap;gap:5px}.xch>span{display:inline-block;padding:3px 7px;border-radius:7px;background:#E9EEF6;color:#3E4D63;line-height:1.3}
+.xch b{color:#1B2A41}.mv .xok{color:#16925F}.mv .xno{color:#D23B3B}
+.xch .xg{background:#E3F5EC;color:#16925F;font-weight:700}.xch .xb{background:#E6F0FF;color:#1D5FD0;font-weight:700}.xch .xy{background:#FCF2DC;color:#9A6B07;font-weight:700}
+.mop{font-weight:600}
+.mck>span{display:flex;gap:7px;align-items:flex-start;line-height:1.35}.mck b{font-size:13px;flex:none}
+.mpl{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mpl div{border-radius:8px;background:#E6F0FF;padding:7px;display:grid;gap:2px}.mpl b{color:#1D5FD0;font-size:11.5px}.mpl span{font-size:11px;color:#3E4D63;line-height:1.3}
+.mpdf{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.pdfi{width:34px;height:42px;border-radius:6px;background:#D23B3B;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:end center;padding-bottom:6px}
+.mpdf b{display:block;word-break:break-all;font-size:12px}.mpdf small{color:#5A6880}
+.ex-note{margin-top:16px;text-align:center;font-size:12.5px;color:var(--mute)}
+@media(max-width:1020px){.ex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ex-top{grid-template-columns:1fr}.exbars{grid-template-columns:1fr}.report.ex{padding:24px 16px 20px}}
+@media(max-width:560px){.ex-grid{grid-template-columns:1fr}.exc-n{font-size:30px}}
 .cat{display:grid;grid-template-columns:150px 1fr 44px;align-items:center;gap:12px;font-size:15px}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3FB6FF,#0068FF)}
 .cat span:last-child{text-align:right;font-weight:700}
@@ -157,6 +199,10 @@ section{padding:96px 0}
 .issue{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:18px 20px}
 .issue .top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .issue h4{margin:0;font-size:17px;line-height:1.35}
+@media(max-width:600px){.issue{padding:16px}.issue .top{flex-direction:column-reverse;align-items:flex-start;gap:8px}.issue h4{font-size:16px}
+ #preview .lockrow{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:start;padding:14px}
+ #preview .lockrow .lk{grid-row:1/3;margin-top:2px}#preview .lockrow .sev{grid-column:2;grid-row:1;justify-self:start;align-self:start}#preview .lockrow .t{grid-column:2;grid-row:2}#preview .lockrow .t b{font-size:15px;line-height:1.35}
+ #preview .issue .top .sev{align-self:flex-start}}
 .issue p{margin:8px 0 0;color:var(--mute);font-size:15px}
 .issue .fix{color:#DDE6F0}.issue .fix b{color:var(--cyan)}
 .wins{margin-top:26px}
@@ -224,6 +270,17 @@ section{padding:96px 0}
 @media(max-width:420px){.ncta{padding:0 14px;font-size:13px}.logo{font-size:19px}.lmark{width:30px;height:30px}}
 @media(max-width:480px){.ncta{display:none}.mob-only{display:block}}
 @media(max-width:920px){.logo{min-height:44px}}
+.logo .wm{display:inline-flex;flex-direction:column;gap:0}.wtag{display:block;max-height:0;opacity:0;overflow:hidden;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8FB4FF;transition:max-height .3s,opacity .3s,margin .3s}
+@media(max-width:920px){
+ .nwrap,.lmark,.logo{transition:height .3s ease,width .3s ease,font-size .3s ease,gap .3s ease}
+ .nav:not(.scrolled):not(.open) .nwrap{height:112px}
+ .nav:not(.scrolled):not(.open) .logo{font-size:31px;gap:13px}
+ .nav:not(.scrolled):not(.open) .lmark{width:58px;height:58px;perspective:220px}
+ .nav:not(.scrolled):not(.open) .wtag{max-height:16px;opacity:1;margin-top:6px}
+ .hero{padding-top:128px}
+}
+@media(max-width:360px){.nav:not(.scrolled):not(.open) .logo{font-size:27px;gap:11px}.nav:not(.scrolled):not(.open) .lmark{width:50px;height:50px}.wtag{letter-spacing:.12em;font-size:10px}}
+
 
 /* ===== footer (indiit.com style) ===== */
 .foot{position:relative;background:linear-gradient(to top,#010101,#0E1226);color:#fff;overflow:hidden}
@@ -371,7 +428,11 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .pv-head h2{margin-top:8px}.pv-sum{color:#C9D3DE;margin:10px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 @media(max-width:720px){.chips{justify-content:center}}
-@media(max-width:520px){.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chip2{justify-content:center;padding:9px 8px;font-size:13px}}
+.chip2 em{font-style:normal}
+@media(max-width:600px){.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .chip2{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;row-gap:2px;padding:12px 14px;border-radius:16px;text-align:left}
+ .chip2 b{font:400 28px/1 "Bebas Neue",sans-serif;letter-spacing:.5px}
+ .chip2 em{grid-column:1/-1;font-size:13px;font-weight:600;line-height:1.3;color:#C9D3DE}}
 .chip2{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:14px;font-weight:600}
 .chip2 b{font-weight:800}.chip2 i{width:8px;height:8px;border-radius:50%;background:var(--c,#7FD6FF);box-shadow:0 0 10px var(--c,#7FD6FF)}
 .pv-sec{margin-top:40px}.hooks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.hook{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(92,203,255,.08),rgba(167,139,250,.06));border:1px solid rgba(92,203,255,.22)}.hook p{margin:0;font-size:15px;color:#E6EEF7;line-height:1.5}@media(max-width:720px){.hooks{grid-template-columns:1fr}}.pv-sec h3.bebas{font-size:36px}
@@ -387,7 +448,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .lockcard .cover a{color:#7FD6FF}
 .teaser{margin-top:16px;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,rgba(0,104,255,.18),rgba(91,61,245,.12));border:1px solid rgba(92,203,255,.25);font-size:16.5px}
 .teaser .fade{color:transparent;text-shadow:0 0 9px rgba(255,255,255,.55);user-select:none}
-.vbadge{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 14px;border-radius:12px;background:rgba(43,212,143,.08);border:1px solid rgba(43,212,143,.3);color:#BDF5DD;font-size:13.5px}
+.vbadge{display:inline-flex;align-items:flex-start;gap:8px;text-align:left;line-height:1.45;margin-top:18px;padding:8px 14px;border-radius:12px;background:rgba(43,212,143,.08);border:1px solid rgba(43,212,143,.3);color:#BDF5DD;font-size:13.5px}
 .ptypes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ptypes span{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);font-size:13px;text-transform:capitalize}
 
 /* ===== unlock card ===== */
@@ -409,6 +470,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .ul-r .privacy{font-size:12.5px;color:var(--mute);margin-top:12px;text-align:left}
 .ul-r h3{font-size:40px;margin:8px 0}.ul-r p{color:#C9D3DE;font-size:15px}
 @media(max-width:900px){.unlock{grid-template-columns:1fr;padding:24px 18px}}
+@media(max-width:420px){.ul-r .btn{font-size:13.5px;letter-spacing:.02em;padding-left:16px}}
 .ubar{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:rgba(10,16,48,.94);border:1px solid rgba(92,203,255,.35);box-shadow:0 14px 40px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;font-weight:700}
 .ubar .btn{height:44px;padding:0 18px;font-size:13px;box-shadow:none}
 @media(max-width:760px){.ubar.on{display:flex}}
@@ -445,7 +507,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 
 <header class="nav" id="top">
   <div class="nwrap">
-    <a class="logo" href="https://seoseason.com/" aria-label="SEO Season home"><span class="lmark" aria-hidden="true"><svg class="l1" viewBox="0 0 64 64"><defs><linearGradient id="ssH1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1F5BFF"/><stop offset="1" stop-color="#5CCBFF"/></linearGradient></defs><path d="M54 10C54 30 42 34 28 34C28 20 36 10 54 10Z" fill="url(#ssH1)"/></svg><svg class="l2" viewBox="0 0 64 64"><defs><linearGradient id="ssH2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#16C784"/><stop offset="1" stop-color="#8CF5C8"/></linearGradient></defs><path d="M10 54C10 34 22 30 36 30C36 44 28 54 10 54Z" fill="url(#ssH2)"/></svg></span><span class="wm"><b>SEO</b> Season</span></a>
+    <a class="logo" href="https://seoseason.com/"><span class="lmark" aria-hidden="true"><svg class="l1" viewBox="0 0 64 64"><defs><linearGradient id="ssH1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1F5BFF"/><stop offset="1" stop-color="#5CCBFF"/></linearGradient></defs><path d="M54 10C54 30 42 34 28 34C28 20 36 10 54 10Z" fill="url(#ssH1)"/></svg><svg class="l2" viewBox="0 0 64 64"><defs><linearGradient id="ssH2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#16C784"/><stop offset="1" stop-color="#8CF5C8"/></linearGradient></defs><path d="M10 54C10 34 22 30 36 30C36 44 28 54 10 54Z" fill="url(#ssH2)"/></svg></span><span class="wm"><span class="wn"><b>SEO</b> Season</span><small class="wtag">SEO · GEO · AEO audits</small></span></a>
     <nav class="menu" id="menu" aria-label="Main">
       <ul>
         <li><a href="#audit">Free Audit</a></li>
@@ -502,18 +564,23 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </div>
     <div class="err" id="err" role="alert"></div>
 
-    <div class="report" aria-label="Example report">
-      <span class="tag">Example report</span>
-      <div class="rgrid">
-        <div class="ring" style="--v:86;--c:#2BD48F"><b>86</b><small>OUT OF 100</small></div>
-        <div class="wins">
-          <div class="wins-h">Good news first, then exactly what to fix</div>
-          <div class="win g"><i aria-hidden="true">&#10003;</i><span><b>14 things</b> your site already does right</span></div>
-          <div class="win b"><i aria-hidden="true">&#9889;</i><span><b>5 quick wins</b> you can do this week, step by step</span></div>
-          <div class="win y"><i aria-hidden="true">&#8593;</i><span><b>3 high-impact fixes</b>, ranked by what moves you most</span></div>
-          <div class="win p"><i aria-hidden="true">&#10022;</i><span><b>AI search check:</b> how ready you are to be quoted in AI answers</span></div>
+    <div class="report ex" aria-label="Example report">
+      <span class="tag">Example report · everything you get</span>
+      <div class="ex-top">
+        <div class="ex-cov">
+          <div class="exc-b"><img src="img/logo-mark.svg" width="22" height="22" alt="" loading="lazy">SEO Season</div>
+          <div class="exc-k">SEO and AI search audit</div>
+          <div class="exc-n">Your Business</div>
+          <div class="exc-r"><div class="ring" style="--v:86;--c:#2BD48F"><b>86</b><small>OUT OF 100</small></div><ul><li>Every page crawled</li><li>4 AI agents</li><li>Fact-checked on your live site</li></ul></div>
+        </div>
+        <div class="ex-sum">
+          <div class="exh"><em>01</em><b>Executive summary and 10 scores</b></div>
+          <p>Your overall score, a plain-English verdict, and ten category scores. Each one is labelled as measured from your pages or scored by our AI agents.</p>
+          <div class="exbars"><div class="exb"><span>Technical SEO<em class="tM">Measured</em></span><i><b style="width:88%;background:#2BD48F"></b></i><strong>88</strong></div><div class="exb"><span>On-page SEO<em class="tM">Measured</em></span><i><b style="width:84%;background:#5CCBFF"></b></i><strong>84</strong></div><div class="exb"><span>Content quality<em class="tM">Measured</em></span><i><b style="width:79%;background:#5CCBFF"></b></i><strong>79</strong></div><div class="exb"><span>User experience<em class="tM">Measured</em></span><i><b style="width:90%;background:#2BD48F"></b></i><strong>90</strong></div><div class="exb"><span>Technical health<em class="tAI">AI-scored</em></span><i><b style="width:92%;background:#2BD48F"></b></i><strong>92</strong></div><div class="exb"><span>Expertise and trust<em class="tAI">AI-scored</em></span><i><b style="width:81%;background:#5CCBFF"></b></i><strong>81</strong></div><div class="exb"><span>Content authority<em class="tAI">AI-scored</em></span><i><b style="width:77%;background:#FFC46E"></b></i><strong>77</strong></div><div class="exb"><span>AI search readiness<em class="tAI">AI-scored</em></span><i><b style="width:83%;background:#5CCBFF"></b></i><strong>83</strong></div><div class="exb"><span>Algorithm health<em class="tAI">AI-scored</em></span><i><b style="width:89%;background:#2BD48F"></b></i><strong>89</strong></div><div class="exb"><span>AI visibility<em class="tAI">AI-scored</em></span><i><b style="width:74%;background:#FFC46E"></b></i><strong>74</strong></div></div>
         </div>
       </div>
+      <div class="ex-grid"><div class="ext"><div class="exh"><em>02</em><b>Findings and fixes</b></div><p>Every issue, why it costs you, and the exact fix, sorted by severity.</p><div class="mv"><div class="mi"><span class="sv h">High</span>Homepage title misses your main service</div><div class="mfix">Fix: lead the title with your top service and city</div><div class="mi"><span class="sv m">Medium</span>Duplicate meta descriptions on 3 pages</div></div></div><div class="ext"><div class="exh"><em>03</em><b>Pages checked one by one</b></div><p>Each page crawled and scored on its own, not just the homepage.</p><div class="mv"><div class="mpg"><b>Service page</b> /roof-repair/</div><div class="xch"><span>Words <b>620</b></span><span>H1 <b class="xok">1</b></span><span>Meta <b class="xok">Yes</b></span><span>Alt <b>70%</b></span><span>Schema <b class="xok">Yes</b></span></div></div></div><div class="ext"><div class="exh"><em>04</em><b>Technical checklist</b></div><p>HTTPS, indexing, sitemap, canonical, schema, mobile and more.</p><div class="mv mck"><span><b class="xok">&#10003;</b>HTTPS on every page</span><span><b class="xok">&#10003;</b>Sitemap and robots.txt</span><span><b class="xok">&#10003;</b>Canonical tags set</span><span><b class="xno">&#10007;</b>Open Graph cards missing</span></div></div><div class="ext"><div class="exh"><em>05</em><b>Content, trust and AI search</b></div><p>Expertise and trust signals, and whether AI answers can quote you.</p><div class="mv"><div class="xch"><span>Content depth</span><span>Trust signals</span><span>Brand mentions</span><span>Perplexity answers</span><span>Quotable answers</span></div></div></div><div class="ext"><div class="exh"><em>06</em><b>Opportunities ranked</b></div><p>Growth moves rated by impact and effort, so you know what pays first.</p><div class="mv"><div class="mop">Add a FAQ block to service pages</div><div class="xch"><span class="xg">Impact: high</span><span class="xb">Effort: low</span></div><div class="mop">Publish comparison guides</div><div class="xch"><span class="xg">Impact: high</span><span class="xy">Effort: medium</span></div></div></div><div class="ext"><div class="exh"><em>07</em><b>Your 30-day action plan</b></div><p>A week-by-week order of work your team or developer can follow.</p><div class="mv mpl"><div><b>Week 1</b><span>Fix what blocks results</span></div><div><b>Week 2</b><span>Tidy every page</span></div><div><b>Weeks 3 to 4</b><span>Grow traffic and trust</span></div></div></div><div class="ext"><div class="exh"><em>08</em><b>What already works</b></div><p>Strengths we verified on your live site, so you keep doing them.</p><div class="mv mck"><span><b class="xok">&#10003;</b>Fast, secure server</span><span><b class="xok">&#10003;</b>Clean site structure</span><span><b class="xok">&#10003;</b>Mobile friendly layout</span></div></div><div class="ext"><div class="exh"><em>09</em><b>Client-ready PDF and private link</b></div><p>Branded PDF to share with your team, plus a link that stays live.</p><div class="mv mpdf"><span class="pdfi">PDF</span><div><b>Your-Business-SEO-audit.pdf</b><small>Every section above, ready to share</small></div></div></div></div>
+      <div class="ex-note">Example layout with sample numbers. Your report is built from your own website.</div>
     </div>
   </div>
 </section>
@@ -533,7 +600,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <form id="pdfForm" novalidate>
           <label for="pmName">Your name</label><input id="pmName" autocomplete="name" required>
           <label for="pmBiz">Business name</label><input id="pmBiz" autocomplete="organization" required>
-          <label for="pmWa">WhatsApp number, with country code</label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 212 555 0100" required aria-describedby="pmWaHint"><div class="wahint" id="pmWaHint" aria-live="polite"></div>
+          <label for="pmWa">WhatsApp number <span style="font-weight:500;color:var(--mute)">(US numbers can skip +1)</span></label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 (212) 555-0123" required aria-describedby="pmWaHint"><div class="wahint" id="pmWaHint" aria-live="polite"></div>
           <label for="pmEmail">Email (optional)</label><input id="pmEmail" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
           <button class="btn" id="pmBtn" type="submit" disabled>Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span></button>
           <div class="err" id="pmErr" role="alert"></div>
@@ -788,7 +855,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   if(location.hash&&location.hash.length>1){var hid=decodeURIComponent(location.hash.slice(1));window.addEventListener('load',function(){jumpTo(hid,false)})}
 
   /* ---------- helpers ---------- */
-  function tidy(s){return String(s==null?'':s).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s*[\u2014\u2013]\s*/g,', ')}
+  function tidy(s){return String(s==null?'':s).replace(/\bnot_checked\b/g,'could not be checked').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s*[\u2014\u2013]\s*/g,', ')}
   function esc(s){return tidy(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function color(v){return v>=80?'#2BD48F':v>=55?'#FFB547':'#FF5C7A'}
   function dcolor(v){return v>=80?'#16925F':v>=55?'#B7791F':'#D92D50'}
@@ -990,13 +1057,13 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         '<span class="eyebrow left">SEO audit preview for '+esc(b)+'</span><h2>'+esc(b)+' scored '+v+' out of 100</h2><p class="pv-sum">'+esc(p.summary)+'</p>'+
         '<div class="cats" style="margin-top:16px">'+(p.categories||[]).map(function(x){var s=Math.round(x.score||0);return '<div class="cat"><span>'+esc(x.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div></div></div>';
       h+='<div class="chips">'+
-        (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b> critical</span>':'')+
-        (c.high?'<span class="chip2" style="--c:#FFB547"><i></i><b>'+c.high+'</b> high impact</span>':'')+
-        '<span class="chip2"><i></i><b>'+(c.issues||0)+'</b> issues with fixes</span>'+
-        '<span class="chip2" style="--c:#2BD48F"><i></i><b>'+(c.pages||1)+'</b> pages checked one by one</span>'+
-        (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b> growth opportunities</span>':'')+
-        (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b> strengths</span>':'')+'</div>';
-      if(p.verification&&p.verification.factsChecked)h+='<div class="vbadge">&#10003; Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</div>';
+        (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b><em> critical</em></span>':'')+
+        (c.high?'<span class="chip2" style="--c:#FFB547"><i></i><b>'+c.high+'</b><em> high impact</em></span>':'')+
+        '<span class="chip2"><i></i><b>'+(c.issues||0)+'</b><em> issues with fixes</em></span>'+
+        '<span class="chip2" style="--c:#2BD48F"><i></i><b>'+(c.pages||1)+'</b><em> pages checked one by one</em></span>'+
+        (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b><em> growth opportunities</em></span>':'')+
+        (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b><em> strengths</em></span>':'')+'</div>';
+      if(p.verification&&p.verification.factsChecked)h+='<div class="vbadge"><span aria-hidden="true">&#10003;</span><span>Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</span></div>';
       if((p.hooks||[]).length)h+='<div class="pv-sec"><h3 class="bebas">Inside your full report</h3><div class="hooks">'+p.hooks.map(function(x){return '<div class="hook"><span class="lk">'+LOCK+'</span><p>'+esc(x)+'</p></div>'}).join('')+'</div></div>';
       var shown=(p.shown||[])[0];
       h+='<div class="pv-sec"><h3 class="bebas">What we found on '+esc(host(run.url))+'</h3>';
@@ -1038,7 +1105,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('ubar').classList.add('on');
   }
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){$('ubar').style.visibility=e.isIntersecting?'hidden':'visible'})}).observe($('unlock'))}
-  try{var lang=(navigator.language||'').toLowerCase();if(/-in$|^hi/.test(lang))$('pmWa').placeholder='+91 98123 45678';else if(/-gb$/.test(lang))$('pmWa').placeholder='+44 7400 123456';else if(/-au$/.test(lang))$('pmWa').placeholder='+61 412 345 678';else if(/-ca$/.test(lang))$('pmWa').placeholder='+1 416 555 0123'}catch(e){}
+  function usify(v){v=String(v||'').trim();var d=v.replace(/\D/g,'');if(!/^\s*(\+|00)/.test(v)){if(d.length===10)return '+1'+d;if(d.length===11&&d.charAt(0)==='1')return '+'+d}return v}
 
   /* ---------- WhatsApp number check (library loads only when the field is used) ---------- */
   var LPN=null,lpnP=null;
@@ -1052,7 +1119,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     return{ok:true,label:(p.country&&names.of?names.of(p.country)+' ':'')+(t==='MOBILE'?'mobile':'number')+', '+p.formatInternational()};
   }
   ['focus','input'].forEach(function(ev){$('pmWa').addEventListener(ev,function(){loadLpn()},{once:ev==='focus'})});
-  $('pmWa').addEventListener('blur',function(){loadLpn().then(function(){var v=$('pmWa').value.trim(),h=$('pmWaHint');if(!v){h.textContent='';return}var c=phoneCheck(v);if(!c)return;h.textContent=c.ok?'\u2713 '+c.label:c.msg;h.className='wahint '+(c.ok?'ok':'bad')})});
+  $('pmWa').addEventListener('blur',function(){loadLpn().then(function(){var v=usify($('pmWa').value),h=$('pmWaHint');if(!v){h.textContent='';return}var c=phoneCheck(v);if(!c)return;h.textContent=c.ok?'\u2713 '+c.label:c.msg;h.className='wahint '+(c.ok?'ok':'bad')})});
 
   /* ---------- unlock ---------- */
   $('pdfForm').addEventListener('submit',function(e){
@@ -1062,6 +1129,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg=wa.replace(/\D/g,'');
     if(!name){showErr($('pmErr'),'Please add your name.');return}
     if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');return}
+    wa=usify(wa);dg=wa.replace(/\D/g,'');
     if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like '+$('pmWa').placeholder+'.');return}
     var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
     if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
@@ -1102,9 +1170,9 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       '.rpt table{width:100%;border-collapse:collapse;font-size:12.5px}.rpt th{text-align:left;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#5A6880;padding:7px 6px;border-bottom:2px solid #E3E9F2}.rpt td{padding:7px 6px;border-bottom:1px solid #EEF2F7;vertical-align:top}.rpt .tw{overflow-x:auto}.rpt .g{color:#16925F}.rpt .r{color:#D92D50}'+
       '.rpt .box{border:1px solid #E3E9F2;border-radius:12px;padding:14px 16px;margin-top:10px;page-break-inside:avoid}.rpt .box h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}.rpt ul{margin:0;padding-left:18px}.rpt li{margin:3px 0}.rpt .two{display:flex;flex-wrap:wrap;gap:10px}.rpt .two>.box{flex:1 1 300px}'+
       '.rpt .wk{display:flex;gap:14px;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid}.rpt .wk .w{flex:none;width:110px;font:400 22px/1.1 "Bebas Neue",sans-serif;color:#0056D7}.rpt .wk .w small{display:block;font:600 11px "DM Sans",sans-serif;color:#5A6880}'+
-      '.rpt .wide{min-width:600px}@media(max-width:640px){.rpt .pad{padding:16px 14px}.rpt .cover{padding:26px 18px}.rpt .ct{font-size:40px}.rpt .cgrid{flex-wrap:wrap;gap:16px;margin-top:24px}.rpt .cring{width:110px;height:110px}.rpt .wk{flex-direction:column;gap:4px}.rpt .wk .w{width:auto}.rpt .rcat{padding:14px}.rpt h2{font-size:26px}.rpt .kpi{flex:1 1 130px}.rpt .two>.box{flex:1 1 100%}}.rpt .cta{margin-top:26px;padding:22px 24px;border-radius:14px;background:#020515;color:#fff;page-break-inside:avoid}.rpt .cta h3{color:#fff;font:400 28px/1.05 "Bebas Neue",sans-serif;letter-spacing:1px;margin:0 0 8px}.rpt .cta p{color:#C9D3DE;margin:6px 0}.rpt .cta a{color:#7FD6FF;font-weight:700;word-break:break-all}.rpt .meth{font-size:11.5px;color:#5A6880;margin-top:14px}</style>';
+      '.rpt .pcard,.rpt .orow{border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid;break-inside:avoid}.rpt .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 10px}.rpt .ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rpt .ph b{text-transform:capitalize}.rpt .ph span{color:#5A6880;font-size:12px;word-break:break-all}.rpt .pt{margin:4px 0 8px;color:#27364D}.rpt .pt em{font-style:normal;color:#5A6880;font-size:12px}.rpt .pk{display:flex;flex-wrap:wrap;gap:6px}.rpt .pk span{padding:3px 8px;border-radius:8px;background:#F4F7FB;font-size:12px;color:#3E4D63}.rpt .crow{display:flex;gap:12px;padding:8px 2px;border-bottom:1px solid #EEF2F7;page-break-inside:avoid;break-inside:avoid}.rpt .crow>span:first-child{flex:0 0 40%;color:#3E4D63}.rpt .crow>span:last-child{flex:1;min-width:0;word-break:break-word}.rpt .orow p{margin:4px 0 8px;color:#3E4D63}.rpt .orow>div{display:flex;flex-wrap:wrap;gap:6px}.rpt .obadge{padding:3px 9px;border-radius:999px;border:1px solid;font-size:11.5px;font-weight:700;text-transform:capitalize}.rpt .keep,.rpt .ctaw{page-break-inside:avoid;break-inside:avoid}.rpt .ctaw{padding-top:10px}.rpt .wide{min-width:600px}@media(max-width:640px){.rpt.scr .crow{flex-direction:column;gap:2px}.rpt.scr .crow>span:first-child{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5A6880}.rpt.scr .pgrid{grid-template-columns:1fr}.rpt.scr .pad{padding:16px 14px}.rpt.scr .cover{padding:26px 18px}.rpt.scr .ct{font-size:40px}.rpt.scr .cgrid{flex-wrap:wrap;gap:16px;margin-top:24px}.rpt.scr .cring{width:110px;height:110px}.rpt.scr .wk{flex-direction:column;gap:4px}.rpt.scr .wk .w{width:auto}.rpt.scr .rcat{padding:14px}.rpt.scr h2{font-size:26px}.rpt.scr .kpi{flex:1 1 130px}.rpt.scr .two>.box{flex:1 1 100%}}.rpt .cta{margin-top:26px;padding:22px 24px;border-radius:14px;background:#020515;color:#fff;page-break-inside:avoid}.rpt .cta h3{color:#fff;font:400 28px/1.05 "Bebas Neue",sans-serif;letter-spacing:1px;margin:0 0 8px}.rpt .cta p{color:#C9D3DE;margin:6px 0}.rpt .cta a{color:#7FD6FF;font-weight:700;word-break:break-all}.rpt .meth{font-size:11.5px;color:#5A6880;margin-top:14px}</style>';
     var logo='<img src="'+LOGO_PNG+'" alt="">';
-    var h=css+'<div class="rpt"><div class="pad">';
+    var h=css+'<div class="rpt'+(forPdf?'':' scr')+'"><div class="pad">';
     /* cover */
     var sc=i?Math.round(i.score||0):(d&&d.tech!=null?Math.round(d.tech):0);
     h+='<div class="cover"><div class="brandrow">'+logo+'<span><b style="font-weight:800">SEO</b> Season</span></div><div class="ck">SEO and AI search audit</div><div class="ct">'+esc(b)+'</div><div class="cu">'+esc(hs)+'</div>'+
@@ -1127,17 +1195,19 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       });
       h+='</div>';
       if((i.findings||[]).length){h+='<div class="sec"><h2>Site-wide problems</h2>'+i.findings.map(function(f){var k=sevC[f.severity]||'#5A6880';return '<div class="iss" style="border-left-color:'+k+'"><h4>'+esc(f.title)+'<span style="background:'+k+'">'+esc(f.severity)+'</span></h4><p>'+esc(f.detail)+'</p>'+(f.fix?'<p><b>Fix:</b> '+esc(f.fix)+'</p>':'')+((f.urls||[]).length?'<p class="note">Affected: '+f.urls.map(esc).join(', ')+'</p>':'')+'</div>'}).join('')+'</div>'}
-      if((i.pages||[]).length){h+='<div class="sec pb"><h2>Pages checked one by one</h2><div class="tw"><table class="'+(forPdf?'':'wide')+'"><tr><th>Page</th><th>Title</th><th>Words</th><th>H1</th><th>Meta</th><th>Schema</th><th>Alt</th><th>Indexable</th></tr>'+
-        i.pages.map(function(p){var path=p.url.replace(/^https?:\/\/[^/]+/,'')||'/';return '<tr><td><b>'+esc(p.type)+'</b><br><span style="color:#5A6880">'+esc(path.slice(0,40))+'</span></td><td>'+esc((p.title||'').slice(0,60))+'<br><span style="color:#5A6880">'+(p.titleLen||0)+' chars</span></td><td>'+(p.words||0)+'</td><td>'+(p.h1||0)+'</td><td>'+V(p.meta)+'</td><td>'+((p.schema||[]).length?esc(p.schema.slice(0,3).join(', ')):'<b class="r">None</b>')+'</td><td>'+(p.imgs?p.alt+'%':'n/a')+'</td><td>'+V(p.indexable)+'</td></tr>'}).join('')+'</table></div></div>'}
+      if((i.pages||[]).length){var pc=i.pages.map(function(p){var path=p.url.replace(/^https?:\/\/[^/]+/,'')||'/';return '<div class="pcard"><div class="ph"><b>'+esc(p.type)+' page</b><span>'+esc(path.slice(0,48))+'</span></div><div class="pt">'+esc((p.title||'No title').slice(0,80))+' <em>('+(p.titleLen||0)+' chars)</em></div><div class="pk"><span>Words <b>'+(p.words||0)+'</b></span><span>H1 <b>'+(p.h1||0)+'</b></span><span>Meta '+V(p.meta)+'</span><span>Alt <b>'+(p.imgs?p.alt+'%':'n/a')+'</b></span><span>Indexable '+V(p.indexable)+'</span><span>Schema '+((p.schema||[]).length?'<b>'+esc(p.schema.slice(0,3).join(', '))+'</b>':'<b class="r">None</b>')+'</span></div></div>'});
+        h+='<div class="sec"><div class="keep"><h2>Pages checked one by one</h2>'+pc[0]+'</div><div class="'+(forPdf?'pflow':'pgrid')+'">'+pc.slice(1).join('')+'</div></div>'}
       var f=i.facts||{};
-      h+='<div class="sec"><h2>Technical checklist</h2><div class="tw"><table>'+
+      var ckr=
         [['Platform',esc(f.platform||'Not identified')],['HTTPS',V(f.https)],['Indexable by Google',V(f.indexable)],['Title tag',f.title?esc(f.title.slice(0,70))+' ('+f.titleLen+' chars)':'<b class="r">Missing</b>'],['Meta description',f.meta?esc(f.meta.slice(0,90))+' ('+f.metaLen+' chars)':'<b class="r">Missing</b>'],['Canonical tag',f.canonical?'<b class="g">Set</b>':'<b class="r">Missing</b>'],['H1 headings',esc(f.h1)+(f.h1Text?' ("'+esc(f.h1Text.slice(0,60))+'")':'')],['Structured data',(f.schema||[]).length?esc(f.schema.join(', ')):'<b class="r">None</b>'],['Open Graph and Twitter cards',V(f.og)+' / '+V(f.twitter)],['Mobile viewport',V(f.viewport)],['Language',f.lang?esc(f.lang):'<b class="r">Not set</b>'],['Images with alt text',f.imgs?f.alt+'% of '+f.imgs:'No images'],['Internal links',esc(f.links)],['Words on the page',esc(f.words)],['robots.txt and sitemap',V(f.robots)+' / '+V(f.sitemap)],['Search engine verification tag in the page',(f.verified||[]).length?'<b class="g">'+esc(f.verified.join(', '))+'</b>':'Not in the page (the site may be verified another way, such as DNS)']]
-        .map(function(r){return '<tr><td style="width:42%">'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div></div>';
+        .map(function(r){return '<div class="crow"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>'});
+      h+='<div class="sec"><div class="keep"><h2>Technical checklist</h2>'+ckr.slice(0,3).join('')+'</div>'+ckr.slice(3).join('')+'</div>';
     }
     /* content + AI */
     if(d||(i&&i.content)){
-      h+='<div class="sec pb"><h2>Content, trust and AI search</h2>';
+      h+='<div class="sec"><div class="keep"><h2>Content, trust and AI search</h2>';var kOpen=true;
       if(i&&i.content){var c=i.content;h+='<div class="box"><h4>Content depth</h4>Average <b>'+esc(c.avgWordCount)+' words</b> per page across '+esc(c.totalPagesAudited)+' pages. Blog: '+(c.hasBlog?'yes':'no')+'. FAQ: '+(c.hasFaq?'yes':'no')+'. '+esc(c.gapSummary||'')+((c.thinPages||[]).length?'<br>Thin pages: '+c.thinPages.slice(0,5).map(esc).join(', '):'')+'</div>'}
+      h+='</div>';kOpen=false;
       if(d){
         h+='<div class="box"><table><tr><td>Pages in Google (approximate, from a Google site: search)</td><td>'+(d.indexed!=null?d.indexed.toLocaleString():'Could not check')+'</td></tr><tr><td>Pages in your sitemap</td><td>'+(d.submitted!=null?d.submitted.toLocaleString():'No sitemap found')+'</td></tr><tr><td>Brand mentions on the web (approximate Google result count)</td><td>'+(d.mentions!=null?d.mentions.toLocaleString():'Could not check')+'</td></tr><tr><td>Mentions in Perplexity answers</td><td>'+(d.perplexity!=null?d.perplexity:'Could not check')+'</td></tr>'+(d.kws||[]).map(function(k){return '<tr><td>Google: "'+esc(k.keyword)+'"</td><td>'+esc(k.label)+'</td></tr>'}).join('')+'</table></div>';
         h+='<div class="two">'+((d.eeatEvidence||[]).length?'<div class="box"><h4 class="g">Trust signals found</h4><ul>'+d.eeatEvidence.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+((d.contentGaps||[]).length?'<div class="box"><h4 class="r">Content gaps</h4><ul>'+d.contentGaps.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':'')+'</div>';
@@ -1146,15 +1216,18 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       }
       h+='</div>';
     }
-    if(i&&(i.opportunities||[]).length){h+='<div class="sec"><h2>Opportunities ranked</h2><div class="tw"><table><tr><th>Opportunity</th><th>Impact</th><th>Effort</th></tr>'+i.opportunities.map(function(o){return '<tr><td><b>'+esc(o.title)+'</b><br><span style="color:#3E4D63">'+esc(o.detail)+'</span></td><td>'+esc(o.impact)+'</td><td>'+esc(o.effort)+'</td></tr>'}).join('')+'</table></div></div>'}
+    if(i&&(i.opportunities||[]).length){var bdg=function(k,v){var c={high:'#16925F',medium:'#B7791F',low:'#5A6880'}[v]||'#5A6880';return '<span class="obadge" style="color:'+c+';border-color:'+c+'33;background:'+c+'12">'+k+': '+esc(v)+'</span>'};
+      var orows=i.opportunities.map(function(o){return '<div class="orow"><b>'+esc(o.title)+'</b><p>'+esc(o.detail)+'</p><div>'+bdg('Impact',o.impact)+bdg('Effort',o.effort)+'</div></div>'});
+      h+='<div class="sec"><div class="keep"><h2>Opportunities ranked</h2>'+orows[0]+'</div>'+orows.slice(1).join('')+'</div>'}
     if(i&&(i.strengths||[]).length)h+='<div class="box"><h4 class="g">Strengths we verified on your site</h4><ul>'+i.strengths.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
     var pl=plan(i);
-    if(pl.length)h+='<div class="sec pb"><h2>Your 30-day action plan</h2><p style="color:#3E4D63;margin:0 0 6px">The order we suggest, taken from the findings above.</p>'+pl.map(function(w){return '<div class="wk"><div class="w">'+w[0]+'<small>'+w[1]+'</small></div><ul>'+w[2].map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'}).join('')+'</div>';
+    var wks=pl.map(function(w){return '<div class="wk"><div class="w">'+w[0]+'<small>'+w[1]+'</small></div><ul>'+w[2].map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'});
+    if(pl.length)h+='<div class="sec"><div class="keep"><h2>Your 30-day action plan</h2><p style="color:#3E4D63;margin:0 0 6px">The order we suggest, taken from the findings above.</p>'+wks[0]+'</div>'+wks.slice(1).join('')+'</div>';
     var nIss=0,nTop=0;(i&&i.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(x){nIss++;if(x.severity==='critical'||x.severity==='high')nTop++})});
     var fixUrl=link?(link+'#full'):'https://seoseason.com/offer#full';
-    h+='<div class="cta"><h3>Ready to get '+esc(b)+' fixed?</h3><p>'+(nIss?'This report found <b>'+nIss+' issue'+(nIss===1?'':'s')+'</b>'+(nTop?', '+nTop+' of them high impact':'')+'. ':'')+'SEO Season can fix them for you, starting with the ones that hold you back most, so you do not have to work through the list yourself.</p>'+
+    h+='<div class="ctaw"><div class="cta"><h3>Ready to get '+esc(b)+' fixed?</h3><p>'+(nIss?'This report found <b>'+nIss+' issue'+(nIss===1?'':'s')+'</b>'+(nTop?', '+nTop+' of them high impact':'')+'. ':'')+'SEO Season can fix them for you, starting with the ones that hold you back most, so you do not have to work through the list yourself.</p>'+
       '<p>Tell us what matters most and a person on our team replies within 2 working days with what we would fix first, how long it takes and what it costs. No obligation.</p>'+
-      '<p style="margin-top:14px"><a href="'+esc(fixUrl)+'" style="display:inline-block;padding:11px 20px;border-radius:12px;background:#0068FF;color:#fff;text-decoration:none;font-weight:800;letter-spacing:.02em">Get my fix plan and quote &#8594;</a></p>'+(link?'<p style="color:#A9B4C2">Your report stays here: <a href="'+esc(link)+'">'+esc(link)+'</a></p>':'')+'</div>';
+      '<p style="margin-top:14px"><a href="'+esc(fixUrl)+'" style="display:inline-block;padding:11px 20px;border-radius:12px;background:#0068FF;color:#fff;text-decoration:none;font-weight:800;letter-spacing:.02em">Get my fix plan and quote &#8594;</a></p>'+(link?'<p style="color:#A9B4C2">Your report stays here: <a href="'+esc(link)+'">'+esc(link)+'</a></p>':'')+'</div></div>';
     h+='<p class="meth"><b>How we built your report.</b> On '+esc(date)+' we crawled '+esc(hs)+(i?' ('+((i.pages||[]).length||1)+' pages)':'')+' and read the live HTML of every page. Four AI agents then reviewed content, trust, AI visibility and rankings, and every finding was checked against your live pages before it went into this report.</p>';
     h+='</div></div>';
     return h;
@@ -1188,7 +1261,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       var b=(full.preparedFor&&full.preparedFor.business)||host(full.url);
       var name='SEO-Season-audit-'+b.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'-'+new Date(full.at||Date.now()).toISOString().slice(0,10)+'.pdf';
       var box=document.createElement('div');box.innerHTML=reportHtml(full,link,true);var y=window.scrollY;window.scrollTo(0,0);
-      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.iss','.box','.kpi','.wk','.cta','tr','.cover','h2','h3','p','li','.rcat .hd']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
+      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.iss','.box','.kpi','.wk','.ctaw','tr','.cover','h2','h3','p','li','.rcat .hd','.pcard','.orow','.crow','.keep']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
     }).catch(function(){showErr($('pmErr'),'The PDF could not be built in this browser. Your report link still works.')}).finally(function(){if(btn){btn.innerHTML=old;btn.disabled=false}});
   }
 
