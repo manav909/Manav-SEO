@@ -234,12 +234,6 @@ section{padding:96px 0}
 @media(max-width:980px){.fgrid2{grid-template-columns:1fr;gap:44px}.fcta{flex-direction:column;align-items:flex-start;padding:32px 26px}}
 @media(max-width:600px){.fcols{grid-template-columns:1fr 1fr}.fcols>div:last-child{grid-column:span 2}.fwrap{padding-top:60px}}
 
-/* ===== search term field ===== */
-.kwrow{max-width:720px;margin:12px auto 0;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 18px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
-.kwrow label{font-size:14px;color:var(--mute);white-space:nowrap}
-.kwrow input{flex:1;min-width:0;height:40px;border:0;background:transparent;color:#fff;font:400 15px "DM Sans",sans-serif;outline:none}
-.kwrow input::placeholder{color:rgba(255,255,255,.4)}
-@media(max-width:620px){.kwrow{flex-direction:column;align-items:stretch;gap:2px;padding:10px 14px}.kwrow label{white-space:normal}}
 
 /* ===== agent loader ===== */
 .scan{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;max-width:980px;margin:30px auto 0;padding:24px;border-radius:24px;background:linear-gradient(180deg,rgba(14,22,64,.85),rgba(6,10,34,.9));border:1px solid rgba(255,255,255,.13);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);text-align:left;position:relative;overflow:hidden}
@@ -464,7 +458,6 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourbusiness.com" required>
       <button class="btn" id="runBtn" type="submit">Run my free audit <span class="arr" aria-hidden="true">&#8594;</span></button>
     </form>
-    <div class="kwrow"><label for="kw">Optional: a search you want to win</label><input id="kw" name="kw" type="text" maxlength="80" placeholder="e.g. emergency plumber in Austin"></div>
     <div class="hint">No card. No sign up. Works on WordPress, Shopify, Wix, Squarespace, Webflow and custom sites.</div>
     <div class="scan" id="loader" role="status" aria-live="polite">
       <div class="ssanim" aria-hidden="true">
@@ -935,7 +928,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 
   /* ---------- run ---------- */
   $('auditForm').addEventListener('submit',function(e){
-    e.preventDefault();var url=$('url').value.trim(),kw=$('kw').value.trim().slice(0,80);$('err').classList.remove('on');
+    e.preventDefault();var url=$('url').value.trim(),kw='';$('err').classList.remove('on');
     if(!url||url.indexOf('.')<0){showErr($('err'),'Please enter your website address, like yourbusiness.com');return}
     $('runBtn').disabled=true;savedId=null;full=null;lastLink='';$('savedBar').classList.remove('on');
     run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString()};
