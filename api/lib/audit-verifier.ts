@@ -133,8 +133,10 @@ export function contradiction(sentence: string, f: SiteFacts): { field: keyof Si
   return null;
 }
 
-function sentences(text: string): string[] {
-  return String(text || "").match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)?.map((x) => x.trim()).filter(Boolean) || [];
+/* Splits only at a full stop followed by a space and a new sentence, so
+   "manuvishranti.com" or "v2.5" never break a sentence in two. */
+export function sentences(text: string): string[] {
+  return String(text || "").split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\u0900-\u097F])/).map((x) => x.trim()).filter(Boolean);
 }
 
 /** Removes contradicted sentences from a block of prose. */

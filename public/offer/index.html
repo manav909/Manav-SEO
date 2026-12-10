@@ -355,7 +355,7 @@ section{padding:96px 0}
 @media(max-width:720px){.chips{justify-content:center}}
 .chip2{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:14px;font-weight:600}
 .chip2 b{font-weight:800}.chip2 i{width:8px;height:8px;border-radius:50%;background:var(--c,#7FD6FF);box-shadow:0 0 10px var(--c,#7FD6FF)}
-.pv-sec{margin-top:40px}.pv-sec h3.bebas{font-size:36px}
+.pv-sec{margin-top:40px}.hooks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.hook{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(92,203,255,.08),rgba(167,139,250,.06));border:1px solid rgba(92,203,255,.22)}.hook p{margin:0;font-size:15px;color:#E6EEF7;line-height:1.5}@media(max-width:720px){.hooks{grid-template-columns:1fr}}.pv-sec h3.bebas{font-size:36px}
 .pv-note{font-size:14px;color:var(--mute);margin-top:4px}
 .lockrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);margin-top:10px}
 .lockrow .t{flex:1;min-width:0}.lockrow .t b{display:block;font-size:15.5px;font-weight:700}
@@ -867,6 +867,7 @@ section{padding:96px 0}
         (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b> growth opportunities</span>':'')+
         (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b> strengths</span>':'')+'</div>';
       if(p.verification&&p.verification.factsChecked)h+='<div class="vbadge">&#10003; Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</div>';
+      if((p.hooks||[]).length)h+='<div class="pv-sec"><h3 class="bebas">Inside your full report</h3><div class="hooks">'+p.hooks.map(function(x){return '<div class="hook"><span class="lk">'+LOCK+'</span><p>'+esc(x)+'</p></div>'}).join('')+'</div></div>';
       var shown=(p.shown||[])[0];
       h+='<div class="pv-sec"><h3 class="bebas">What we found on '+esc(host(run.url))+'</h3>';
       if(shown)h+='<div class="issue"><div class="top"><h4>'+esc(shown.issue)+'</h4><span class="sev '+esc(shown.severity)+'">'+esc(shown.severity)+'</span></div>'+(shown.explanation?'<p>'+esc(shown.explanation)+'</p>':'')+'<p class="fix"><b>Fix:</b> '+LOCK+' in your full report</p></div>';
@@ -880,6 +881,7 @@ section{padding:96px 0}
       var sc=d.scores||{},open=['tech','ai'];
       h+='<div class="dgrid">'+DT.filter(function(t){return sc[t[0]]!==null&&sc[t[0]]!==undefined}).map(function(t){var v=Math.round(sc[t[0]]),lk=open.indexOf(t[0])<0;
         return '<div class="dtile'+(lk?' lockcard':'')+'"><div class="k">'+t[1]+'</div><div class="v'+(lk?' blurtile':'')+'">'+(lk?'00':v)+'<small> / 100</small></div><div class="bar'+(lk?' blurtile':'')+'"><i style="width:'+(lk?60:v)+'%;background:'+(lk?'#7FD6FF':color(v))+'"></i></div>'+(lk?'<div class="cover">'+LOCK+'&nbsp;In your full report</div>':'')+'</div>'}).join('')+'</div>';
+      if(sc.vis!=null&&sc.tech!=null&&sc.vis<sc.tech-10)h+='<div class="hook" style="margin-top:16px"><span class="lk">'+LOCK+'</span><p>Your AI visibility trails your technical health. Google can read your site, but AI answers mention you far less. Your report shows by how much and what to change.</p></div>';
       if(d.teaser)h+='<div class="teaser"><b>Verdict:</b> '+esc(d.teaser)+' <span class="fade">The full verdict, your biggest strength and your most urgent gap are in your full report.</span></div>';
     }else if(run.deepErr&&deepDone){h+='<p class="pv-note">'+esc(run.deepErr)+' Your full report still includes everything from the page checks.</p>'}
     h+='</div>';

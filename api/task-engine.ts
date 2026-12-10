@@ -1275,7 +1275,25 @@ Return ONLY raw JSON:
         const order: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
         const all = full.categories.flatMap((c: any) => c.issues.map((i: any) => ({ ...i, category: c.name }))).sort((a: any, b: any) => (order[a.severity] ?? 9) - (order[b.severity] ?? 9));
         const sev = (k: string) => all.filter((i: any) => i.severity === k).length;
-        const two = (x: string) => (String(x || "").match(/[^.!?]+[.!?]+/g) || [String(x || "")]).slice(0, 2).join(" ").trim();
+        const two = (x: string) => V.sentences(String(x || "")).slice(0, 2).join(" ").trim();
+        /* teasers: real facts about this site, with the "which ones" kept for the full report */
+        const hooks: string[] = [];
+        const pg = full.pages;
+        if (pg.length > 1) {
+          const noMeta = pg.filter((x: any) => !x.meta).length;
+          const noSchema = pg.filter((x: any) => !(x.schema || []).length).length;
+          const thin = pg.filter((x: any) => x.words > 0 && x.words < 300).length;
+          const longT = pg.filter((x: any) => x.titleLen > 60).length;
+          if (noMeta) hooks.push(`${noMeta} of your ${pg.length} pages ${noMeta === 1 ? "has" : "have"} no meta description. Your report names ${noMeta === 1 ? "it" : "them"}.`);
+          if (noSchema) hooks.push(`${noSchema} of your ${pg.length} pages ${noSchema === 1 ? "has" : "have"} no structured data at all. Your report shows which.`);
+          if (thin) hooks.push(`${thin} of your pages ${thin === 1 ? "is" : "are"} under 300 words, too thin for Google to trust. Your report lists ${thin === 1 ? "it" : "them"}.`);
+          if (longT) hooks.push(`${longT} page title${longT === 1 ? " is" : "s are"} long enough to be cut off in Google. Your report gives the exact length of each.`);
+        }
+        const opp = full.opportunities.find((o: any) => o.impact === "high" && o.effort === "low");
+        if (opp) hooks.push("One of your highest-impact opportunities is also low effort. It is first in your report.");
+        if (full.quickWins.length) hooks.push(`${full.quickWins.length} quick win${full.quickWins.length === 1 ? "" : "s"} you can do yourself, written step by step.`);
+        const fs = full.findings.filter((f: any) => (f.urls || []).length > 1);
+        if (fs.length) hooks.push(`${fs.length} problem${fs.length === 1 ? "" : "s"} repeat across several pages. Your report lists every affected URL.`);
         return ok(res, {
           success: true, preview: true, auditId, url: full.url, brand: full.brand, score: full.score, platform: full.facts.platform,
           summary: two(full.executiveSummary),
@@ -1285,6 +1303,7 @@ Return ONLY raw JSON:
           locked: all.slice(1, 9).map((i: any) => ({ issue: i.issue, severity: i.severity, category: i.category })),
           pageTypes: full.pages.map((p: any) => p.type),
           strength: full.strengths[0] || "",
+          hooks: hooks.slice(0, 4),
           keywords: (full.profile?.keywords || []).slice(0, 3),
           verification: full.verification,
         });

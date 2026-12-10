@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { requireAuth } from "./lib/auth.js";
-import { cleanText as vClean, addLessons, lessonsText, type SiteFacts, type Correction, type LessonStore } from "./lib/audit-verifier.js";
+import { cleanText as vClean, sentences as vSentences, addLessons, lessonsText, type SiteFacts, type Correction, type LessonStore } from "./lib/audit-verifier.js";
 
 /* ── Inline Supabase client ── */
 let _supa: any = null;
@@ -1291,7 +1291,7 @@ async function offerFinish(auditId: string, r: any): Promise<any> {
       await db().from("bd_settings").upsert({ key: "audit_prompt_lessons", value: addLessons(((data as any)?.value || null) as LessonStore | null, corr) }, { onConflict: "key" });
     } catch { /* lessons are best effort */ }
   }
-  const first = (x: string) => (String(x || "").match(/^[^.!?]+[.!?]/) || [String(x || "").slice(0, 140)])[0];
+  const first = (x: string) => vSentences(String(x || ""))[0] || "";
   return {
     success: true, preview: true, auditId,
     scores: { tech: full.tech, eeat: full.eeat, authority: full.authority, ai: full.ai, algo: full.algo, vis: full.vis },
