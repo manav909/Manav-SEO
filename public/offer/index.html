@@ -79,6 +79,13 @@ h2 .lite{font-weight:400;opacity:.78}
 .ring b{position:relative;font-family:"Bebas Neue",sans-serif;font-size:62px;line-height:1;font-weight:400}
 .ring small{position:absolute;bottom:38px;font-size:12px;color:var(--mute);letter-spacing:.08em}
 .cats{display:grid;gap:12px;width:100%}
+.wins{display:grid;gap:10px;width:100%}
+.wins-h{font-weight:800;font-size:17px;margin-bottom:4px}
+.win{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);font-size:15px;color:#DCE7F3}
+.win b{color:#fff}
+.win i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800}
+.win.g i{background:rgba(43,212,143,.16);color:#2BD48F}.win.b i{background:rgba(92,203,255,.16);color:#7FD6FF}.win.y i{background:rgba(255,181,71,.16);color:#FFC46E}.win.p i{background:rgba(167,139,250,.18);color:#C4B5FD}
+@media(max-width:720px){.rgrid>.wins{width:100%}.rgrid{gap:18px}.rgrid .ring{width:150px;height:150px}.rgrid .ring b{font-size:52px;margin-top:-12px}.rgrid .ring small{bottom:30px}.wins-h{text-align:center}.win{font-size:14px;padding:10px 12px}}
 .cat{display:grid;grid-template-columns:150px 1fr 44px;align-items:center;gap:12px;font-size:15px}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3FB6FF,#0068FF)}
 .cat span:last-child{text-align:right;font-weight:700}
@@ -215,7 +222,7 @@ section{padding:96px 0}
 }
 .mob-only{display:none}
 @media(max-width:420px){.ncta{padding:0 14px;font-size:13px}.logo{font-size:19px}.lmark{width:30px;height:30px}}
-@media(max-width:380px){.ncta{display:none}.mob-only{display:block}}
+@media(max-width:480px){.ncta{display:none}.mob-only{display:block}}
 @media(max-width:920px){.logo{min-height:44px}}
 
 /* ===== footer (indiit.com style) ===== */
@@ -495,18 +502,16 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </div>
     <div class="err" id="err" role="alert"></div>
 
-    <div class="report" aria-label="Sample report">
-      <span class="tag">Sample report</span>
+    <div class="report" aria-label="Example report">
+      <span class="tag">Example report</span>
       <div class="rgrid">
-        <div class="ring" style="--v:68;--c:#FFB547"><b>68</b><small>OUT OF 100</small></div>
-        <div>
-          <div class="cats">
-            <div class="cat"><span>Technical SEO</span><div class="bar"><i style="width:74%"></i></div><span>74</span></div>
-            <div class="cat"><span>On-page SEO</span><div class="bar"><i style="width:58%"></i></div><span>58</span></div>
-            <div class="cat"><span>Content quality</span><div class="bar"><i style="width:66%"></i></div><span>66</span></div>
-            <div class="cat"><span>User experience</span><div class="bar"><i style="width:81%"></i></div><span>81</span></div>
-            <div class="cat"><span>Accessibility</span><div class="bar"><i style="width:62%"></i></div><span>62</span></div>
-          </div>
+        <div class="ring" style="--v:86;--c:#2BD48F"><b>86</b><small>OUT OF 100</small></div>
+        <div class="wins">
+          <div class="wins-h">Good news first, then exactly what to fix</div>
+          <div class="win g"><i aria-hidden="true">&#10003;</i><span><b>14 things</b> your site already does right</span></div>
+          <div class="win b"><i aria-hidden="true">&#9889;</i><span><b>5 quick wins</b> you can do this week, step by step</span></div>
+          <div class="win y"><i aria-hidden="true">&#8593;</i><span><b>3 high-impact fixes</b>, ranked by what moves you most</span></div>
+          <div class="win p"><i aria-hidden="true">&#10022;</i><span><b>AI search check:</b> how ready you are to be quoted in AI answers</span></div>
         </div>
       </div>
     </div>
