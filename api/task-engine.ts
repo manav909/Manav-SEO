@@ -1226,6 +1226,9 @@ Return ONLY raw JSON:
   if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get") {
     const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
     const today = new Date().toISOString().slice(0, 10);
+    /* owner test key: only its SHA-256 is kept here (the repo is public); a match skips the daily limits and marks leads as tests */
+    const { createHash } = await import("crypto");
+    const isTester = !!body.tester && createHash("sha256").update(String(body.tester)).digest("hex") === "aef41363de054eb8a1245d38057b21b20e9653057af854c94f102b035c6d6321";
     const cleanUrl = (u: string): string => {
       let v = String(u || "").trim();
       if (!v) return "";
@@ -1243,8 +1246,8 @@ Return ONLY raw JSON:
       if (!url) return ok(res, { success: false, error: "Please enter a valid website address, like yourbusiness.com" });
       const log = (await readKey("offer_audit_log")) || {};
       const day = log.date === today ? log : { date: today, total: 0, ips: {} as Record<string, number> };
-      if ((day.ips?.[fwd] || 0) >= 3) return ok(res, { success: false, limited: true, error: "You have used today's 3 free audits. Ask for the full audit below and we will send it to you." });
-      if ((day.total || 0) >= 60) return ok(res, { success: false, limited: true, error: "Today's free audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
+      if (!isTester && (day.ips?.[fwd] || 0) >= 3) return ok(res, { success: false, limited: true, error: "You have used today's 3 free audits. Ask for the full audit below and we will send it to you." });
+      if (!isTester && (day.total || 0) >= 60) return ok(res, { success: false, limited: true, error: "Today's free audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
       day.total = (day.total || 0) + 1; day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_audit_log", day);
       const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
@@ -1335,7 +1338,7 @@ Return ONLY raw JSON:
       if (!run?.instant && !deepRun?.deep) return ok(res, { success: false, error: "This audit has expired. Please run it again at the top of the page." });
       const log = (await readKey("offer_lead_log")) || {};
       const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
-      if ((day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
+      if (!isTester && (day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
       day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_lead_log", day);
       const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
@@ -1347,12 +1350,12 @@ Return ONLY raw JSON:
         business: rep.preparedFor.business,
         score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
         topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
-        source: "seoseason.com/offer pdf", ipDay: today,
+        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today,
       };
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
       try {
-        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
+        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
       return ok(res, { success: true, id, link, report: rep });
     }

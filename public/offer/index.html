@@ -772,6 +772,10 @@ section{padding:96px 0}
   var LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 
   var run={id:'',url:'',kw:'',prev:null,deep:null,deepErr:'',at:''};
+  /* owner test mode: open seoseason.com/offer?tester=KEY once; the key is kept in this browser */
+  var TESTER='';
+  try{var tq=new URLSearchParams(location.search).get('tester');if(tq){localStorage.setItem('ss_tester',tq);var u=new URL(location.href);u.searchParams.delete('tester');history.replaceState(null,'',u.pathname+u.search+u.hash)}TESTER=localStorage.getItem('ss_tester')||''}catch(e){}
+  if(TESTER){var tb=document.createElement('div');tb.textContent='Test mode';tb.style.cssText='position:fixed;left:12px;top:84px;z-index:90;padding:5px 10px;border-radius:8px;background:#FFB800;color:#020515;font:700 12px DM Sans,sans-serif';document.body.appendChild(tb)}
   var full=null,savedId=null,lastLink='';
 
   /* ---------- SEO Season logo animation ---------- */
@@ -911,7 +915,7 @@ section{padding:96px 0}
     $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmBtn').disabled=true;
     var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
     startLoader(url,kw);
-    var pi=api({action:'offer_audit',url:url,auditId:run.id}).then(function(r){
+    var pi=api({action:'offer_audit',url:url,auditId:run.id,tester:TESTER}).then(function(r){
       instantDone=true;
       if(!r||!r.success){setAg('page','skip','Not finished');if(r&&r.limited){$('fUrl').value=url}return {err:(r&&r.error)||'The audit could not finish just now.'}}
       setAg('page','done');run.prev=r;run.url=r.url||url;$('fUrl').value=run.url;
@@ -920,7 +924,7 @@ section{padding:96px 0}
       if(!deepDone){var slot=$('deepSlot');if(slot)slot.appendChild($('loader'));$('loadHint').textContent='Your preview is ready above. The 4 agents are still checking Google and AI search, this part fills in by itself.'}
       return {};
     }).catch(function(){instantDone=true;setAg('page','skip','Not finished');return {err:'Connection problem. Please try again.'}});
-    var pd=post('/api/run-analysis',{offer:true,url:url,keywords:kw?[kw]:[],auditId:run.id},250000).then(function(r){
+    var pd=post('/api/run-analysis',{offer:true,url:url,keywords:kw?[kw]:[],auditId:run.id,tester:TESTER},250000).then(function(r){
       deepDone=true;
       if(!r||!r.success||!r.preview){run.deepErr=(r&&r.error)||'The deep audit could not finish just now.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')});return}
       run.deep=r;['tech','content','vis','rank','verdict'].forEach(function(k,i){setTimeout(function(){setAg(k,'done')},i*220)});
@@ -1008,7 +1012,7 @@ section{padding:96px 0}
     if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +1 555 123 4567.');return}
     if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
     $('pmBtn').disabled=true;$('pmBtn').innerHTML='Preparing your report...';
-    api({action:'offer_lead',name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
+    api({action:'offer_lead',tester:TESTER,name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
       $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';
       if(!r||!r.success){showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
       full=r.report;lastLink=r.link;
