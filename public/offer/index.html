@@ -872,6 +872,18 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 @media(max-width:900px){.rv-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:22px -18px 22px;padding:4px 18px 10px;align-items:stretch}.rv-pg,.rv-sk{flex:0 0 min(62vw,300px);scroll-snap-align:center}}
 @media(max-width:560px){.rv-row{flex-wrap:wrap}.rv-row input{flex:1 1 60%}.rv-row .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.shot-scan,.lr.wait i:after{animation:none}}
+
+/* ===== while an audit runs, the audit is the page: the hero steps aside ===== */
+.hrun,.hagain{display:none}
+.hero.running{padding-top:108px;padding-bottom:20px}
+.hero.running .badge,.hero.running .hlr,.hero.running .hlp,.hero.running .sub,.hero.running .auditbox,.hero.running .htrust,.hero.running .hint,.hero.running .report{display:none!important}
+.hero.running .hrun{display:block;margin:6px auto 0;max-width:760px}
+.hrun h2{font-size:clamp(32px,4.6vw,54px);line-height:1.02;margin:8px 0 0;word-break:break-word}
+.hrun p{margin:10px 0 0;color:#C9D3DE;font-size:16px}
+.hero.running .scan{margin-top:24px}
+.hero.running.away .hrun{display:none}
+.hero.running.away .hagain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;font-size:15px;color:#C9D3DE}
+.hagain b{color:#fff}.hagain .btn{height:44px;padding:0 18px;font-size:13px}
 </style>
 </head>
 <body>
@@ -918,6 +930,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </form>
     <div class="htrust"><span class="tav" role="img" aria-label="United States, United Kingdom and Australia"><i><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#fff"/><rect y="0.00" width="30" height="2.31" fill="#B22234"/><rect y="4.62" width="30" height="2.31" fill="#B22234"/><rect y="9.23" width="30" height="2.31" fill="#B22234"/><rect y="13.85" width="30" height="2.31" fill="#B22234"/><rect y="18.46" width="30" height="2.31" fill="#B22234"/><rect y="23.08" width="30" height="2.31" fill="#B22234"/><rect y="27.69" width="30" height="2.31" fill="#B22234"/><rect width="14" height="16.2" fill="#3C3B6E"/><circle cx="2.5" cy="3" r=".85" fill="#fff"/><circle cx="6.5" cy="3" r=".85" fill="#fff"/><circle cx="10.5" cy="3" r=".85" fill="#fff"/><circle cx="4.5" cy="7" r=".85" fill="#fff"/><circle cx="8.5" cy="7" r=".85" fill="#fff"/><circle cx="12" cy="7" r=".85" fill="#fff"/><circle cx="2.5" cy="11" r=".85" fill="#fff"/><circle cx="6.5" cy="11" r=".85" fill="#fff"/><circle cx="10.5" cy="11" r=".85" fill="#fff"/><circle cx="4.5" cy="14.5" r=".85" fill="#fff"/><circle cx="8.5" cy="14.5" r=".85" fill="#fff"/><circle cx="12" cy="14.5" r=".85" fill="#fff"/></svg></i><i><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#012169"/><path d="M0 0L30 30M30 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L30 30M30 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M15 0V30M0 15H30" stroke="#fff" stroke-width="9"/><path d="M15 0V30M0 15H30" stroke="#C8102E" stroke-width="5"/></svg></i><i><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" fill="#012169"/><g transform="scale(.5)"><path d="M0 0L30 30M30 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L30 30M30 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M15 0V30M0 15H30" stroke="#fff" stroke-width="9"/><path d="M15 0V30M0 15H30" stroke="#C8102E" stroke-width="5"/></g><polygon points="7.50,18.90 8.20,21.04 10.31,20.26 9.08,22.14 11.01,23.30 8.77,23.51 9.06,25.74 7.50,24.12 5.94,25.74 6.23,23.51 3.99,23.30 5.92,22.14 4.69,20.26 6.80,21.04" fill="#fff"/><polygon points="22.50,22.80 22.83,23.81 23.83,23.44 23.25,24.33 24.16,24.88 23.10,24.98 23.24,26.03 22.50,25.27 21.76,26.03 21.90,24.98 20.84,24.88 21.75,24.33 21.17,23.44 22.17,23.81" fill="#fff"/><polygon points="19.00,13.30 19.33,14.31 20.33,13.94 19.75,14.83 20.66,15.38 19.60,15.48 19.74,16.53 19.00,15.77 18.26,16.53 18.40,15.48 17.34,15.38 18.25,14.83 17.67,13.94 18.67,14.31" fill="#fff"/><polygon points="23.00,5.30 23.33,6.31 24.33,5.94 23.75,6.83 24.66,7.38 23.60,7.48 23.74,8.53 23.00,7.76 22.26,8.53 22.40,7.48 21.34,7.38 22.25,6.83 21.67,5.94 22.67,6.31" fill="#fff"/><polygon points="26.50,12.00 26.79,12.89 27.67,12.56 27.16,13.35 27.96,13.83 27.03,13.92 27.15,14.85 26.50,14.18 25.85,14.85 25.97,13.92 25.04,13.83 25.84,13.35 25.33,12.56 26.21,12.89" fill="#fff"/></svg></i></span><p><b><span class="dsk">Trusted by business owners across the US, UK and Australia</span><span class="mob">Trusted across the US, UK and Australia</span></b><span>3,000+ SEO projects delivered &middot; No card<span class="dsk">, no sign up</span></span></p></div>
     <div class="hint dsk">Works on WordPress, Shopify, Wix, Squarespace, Webflow and custom sites.</div>
+    <div class="hrun" id="hrun"><span class="eyebrow">Your free audit is running</span><h2>Auditing <span class="hl" id="hrunHost"></span></h2><p>Stay on this page. Your score shows in about a minute, then the four agents finish your report.</p></div>
+    <div class="hagain" id="hagain"><span>Audit of <b id="hagainHost"></b> below</span><button class="btn ghost" type="button" id="hagainBtn">Run a new audit <span class="arr" aria-hidden="true">&#8594;</span></button></div>
     <div class="scan" id="loader" role="status" aria-live="polite">
       <div class="ssanim" aria-hidden="true">
         <small class="ss-k">The intelligence platform for search dominance</small>
@@ -1530,6 +1544,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('pdfForm').hidden=false;$('pmDone').hidden=true;$('rvPages').hidden=false;$('rvPages').innerHTML='';tsr=null;$('pmBtn').disabled=true;$('pmBtn').innerHTML='Finishing your report...';
     startShot(url);
     var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
+    focusAudit(url);
     startLoader(url,kw);
     var pi=api({action:'offer_audit',url:url,auditId:run.id,tester:TESTER,vid:VID}).then(function(r){
       instantDone=true;
@@ -1538,6 +1553,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       track(run.vs?'compare_done':'audit_done',{url:run.url,score:r.score,ms:Date.now()-run.t0,mine:run.vs?run.vs.score:'',vs:run.vs?run.vs.url:''},true);
       renderPreview();showResults(true);fetchTeaser();
       var ldb=$('loader');if(ldb.classList.contains('boot')){clearTimeout(animT);document.querySelector('.ss-t').classList.add('settled');ldb.classList.remove('boot');ldb.classList.add('live');requestAnimationFrame(function(){netStart(host(run.url))});animT=setTimeout(logoLoop,7000)}
+      $('audit').classList.add('away');
       if(!deepDone){var slot=$('deepSlot');if(slot)slot.appendChild($('loader'));$('loadHint').textContent='Your preview is ready above. The 4 agents are still checking Google and AI search, this part fills in by itself.'}
       return {};
     }).catch(function(){instantDone=true;setAg('page','skip','Not finished');return {err:'Connection problem. Please try again.'}});
@@ -1549,13 +1565,16 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     Promise.all([pi,pd]).then(function(res){
       setTimeout(function(){
         stopLoader();$('runBtn').disabled=false;
-        if(!run.prev&&!run.deep){showErr($('err'),(res[0]&&res[0].err)||run.deepErr||'The audit could not finish just now. Please try again in a minute.');return}
-        renderPreview();showResults(!run.prev);fetchTeaser();
+        if(!run.prev&&!run.deep){heroBack();showErr($('err'),(res[0]&&res[0].err)||run.deepErr||'The audit could not finish just now. Please try again in a minute.');return}
+        $('audit').classList.add('away');renderPreview();showResults(!run.prev);fetchTeaser();
         $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my report <span class="arr" aria-hidden="true">&#8594;</span>';
         setTimeout(function(){$('audit').querySelector('.wrap').insertBefore($('loader'),$('err'))},800);
       },1300);
     });
   });
+  function focusAudit(url){var h=$('audit');h.classList.remove('away');h.classList.add('running');$('hrunHost').textContent=host(url);$('hagainHost').textContent=host(url);if(document.activeElement)document.activeElement.blur();window.scrollTo({top:0,behavior:'smooth'})}
+  function heroBack(){$('audit').classList.remove('running','away')}
+  $('hagainBtn').addEventListener('click',function(){heroBack();window.scrollTo({top:0,behavior:'smooth'});setTimeout(function(){var u=$('url');u.value='';u.focus({preventScroll:true})},400)});
   function showResults(scroll){$('results').classList.add('on');if(scroll)setTimeout(function(){$('results').scrollIntoView({behavior:'smooth'})},150)}
 
   /* ---------- preview (partial, personalised) ---------- */
