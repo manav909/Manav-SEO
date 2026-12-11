@@ -89,6 +89,20 @@ h2 .lite{font-weight:400;opacity:.78}
 .auditbox input{flex:1;min-width:0;height:56px;border:0;border-radius:14px;padding:0 18px;font:500 17px "DM Sans",sans-serif;color:#0B1530;background:#fff;outline:none}
 .auditbox input:focus{box-shadow:0 0 0 3px rgba(0,157,255,.55)}
 .hint{margin-top:14px;font-size:14px;color:var(--mute)}
+.mob{display:none}
+.htrust{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px auto 0;max-width:640px;text-align:left}
+.tav{display:flex;flex:none}
+.tav i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.04em;color:#fff;border:2px solid #050B24;margin-left:-9px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.tav i:first-child{margin-left:0;background:linear-gradient(135deg,#2F6BFF,#0A2C9E)}
+.tav i:nth-child(2){background:linear-gradient(135deg,#E23B4E,#8E1427)}
+.tav i:nth-child(3){background:linear-gradient(135deg,#17A37A,#0B5E46)}
+.htrust p{margin:0;display:grid;gap:2px;line-height:1.35}
+.htrust b{font-size:15px;color:#fff;font-weight:700}
+.htrust p>span{font-size:13.5px;color:var(--mute)}
+@media(max-width:400px){h1,.h1x{font-size:42px}}
+@media(max-width:380px){.htrust{gap:9px}.htrust .tav i{width:26px;height:26px;font-size:9px;margin-left:-8px}.htrust .tav i:first-child{margin-left:0}.htrust b{font-size:12.5px!important}.htrust p>span{font-size:11.5px!important}}
+@media(max-width:600px){.dsk{display:none}.mob{display:inline}.hero p.sub{font-size:17px;margin-top:16px}.badge{margin-bottom:18px;font-size:13px}.htrust{gap:11px;margin-top:16px}.tav i{width:30px;height:30px;font-size:10px}.htrust b{font-size:13.5px}.htrust p>span{font-size:12.5px}}
+
 @media(max-width:620px){.auditbox{flex-direction:column}.auditbox input{flex:none;width:100%}.auditbox .btn{width:100%}}
 /* sample / result card */
 .report{position:relative;max-width:980px;margin:54px auto 0;text-align:left;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);padding:28px;box-shadow:0 40px 100px rgba(0,0,0,.55)}
@@ -589,7 +603,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 <main>
 <section class="hero" id="audit">
   <div class="wrap">
-    <div class="badge"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>Rated 4.9 out of 5 by 2,085 clients</span></div>
+    <div class="badge"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span><span class="dsk">Rated </span>4.9 out of 5 <span class="dsk">from 2,085 reviews</span><span class="mob">from 2,085 reviews</span></span></div>
     <div class="hlr" id="hlr">
       <h1 class="hli on">Get a professional SEO audit <span class="hl hl-u">for free</span> and find what is holding your site back.</h1>
       <p class="h1x hli" aria-hidden="true">See how Google and ChatGPT see your website, <span class="hl hl-u">for free</span>, in about 60 seconds.</p>
@@ -598,13 +612,14 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       <p class="h1x hli" aria-hidden="true">Get your fix list <span class="hl hl-u">for free</span>, ranked by what will move your rankings most.</p>
     </div>
     <div class="hlp" id="hlp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <p class="sub">Enter your website. In about 60 seconds you get your score and a plain-English fix list. Then four AI agents check how Google and AI search see you, and you can download it all as a PDF.</p>
+    <p class="sub"><span class="dsk">Enter your website. In about 60 seconds you get your score and a plain-English fix list. Then four AI agents check how Google and AI search see you, and you can download it all as a PDF.</span><span class="mob">Your score and a plain-English fix list in about 60 seconds.</span></p>
     <form class="auditbox" id="auditForm" novalidate>
       <label class="sr" for="url">Your website</label>
       <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourbusiness.com" required>
       <button class="btn" id="runBtn" type="submit">Run my free audit <span class="arr" aria-hidden="true">&#8594;</span></button>
     </form>
-    <div class="hint">No card. No sign up. Works on WordPress, Shopify, Wix, Squarespace, Webflow and custom sites.</div>
+    <div class="htrust"><span class="tav" aria-hidden="true"><i>US</i><i>UK</i><i>AU</i></span><p><b><span class="dsk">Trusted by business owners across the US, UK and Australia</span><span class="mob">Trusted across the US, UK and Australia</span></b><span>3,000+ SEO projects delivered &middot; No card<span class="dsk">, no sign up</span></span></p></div>
+    <div class="hint dsk">Works on WordPress, Shopify, Wix, Squarespace, Webflow and custom sites.</div>
     <div class="scan" id="loader" role="status" aria-live="polite">
       <div class="ssanim" aria-hidden="true">
         <small class="ss-k">The intelligence platform for search dominance</small>
