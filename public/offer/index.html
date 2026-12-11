@@ -1665,8 +1665,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     if(!LPN&&!this._waited){var f=this;f._waited=true;loadLpn().then(function(){f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
     this._waited=false;
     var wa=usify($('pmWa').value.trim()),dg=wa.replace(/\D/g,'');
-    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +44 7700 900123. US numbers can skip the +1.');$('pmWa').focus();return}
-    var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
+    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){var hn0=$('pmWaHint');hn0.textContent='Please add your WhatsApp number with the country code, like +44 7700 900123. US numbers can skip the +1.';hn0.className='wahint bad';$('pmWa').focus();return}
+    var pc=phoneCheck(wa);if(pc&&!pc.ok){var hn=$('pmWaHint');hn.textContent=pc.msg;hn.className='wahint bad';$('pmWa').focus();return}
     var btn=$('pmBtn'),old=btn.innerHTML;btn.disabled=true;btn.innerHTML='Opening your report...';
     api({action:'offer_lead',tester:TESTER,vid:VID,whatsapp:wa.replace(/^\s*00/,'+'),business:brandOf(),name:(ME&&ME.name)||'',email:(ME&&ME.email)||'',url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
       btn.disabled=false;btn.innerHTML=old;
