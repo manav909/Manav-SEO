@@ -344,7 +344,13 @@ section{padding:96px 0}
 .center{text-align:center}
 .trust{padding:56px 0;border-bottom:1px solid #E3E9F2}
 .trust h2{font-size:clamp(30px,4vw,40px)}
-.plats{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 40px;margin-top:26px;color:#7A889C;font-weight:800;font-size:20px;letter-spacing:.02em}
+.plats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.plats span{display:inline-flex;align-items:center;gap:11px;padding:11px 20px 11px 11px;border-radius:16px;background:#fff;border:1px solid #E3E9F2;box-shadow:0 10px 28px rgba(16,24,40,.07);color:#14213D;font-weight:800;font-size:18.5px;white-space:nowrap;text-align:left;letter-spacing:.01em;transition:transform .25s,box-shadow .25s}
+.plats span:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(16,24,40,.12)}
+.plats i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#1F6BFF,#5B3DF5);color:#fff;flex:none}
+.plats i svg{width:23px;height:23px}
+@media(min-width:641px) and (max-width:1160px){.plats{display:grid;grid-template-columns:repeat(3,auto);justify-content:center}}
+@media(max-width:640px){.plats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.plats span{gap:9px;padding:9px 10px 9px 9px;border-radius:14px;font-size:14.5px}.plats i{width:34px;height:34px;border-radius:10px}.plats i svg{width:18px;height:18px}}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
 @media(max-width:900px){.split{grid-template-columns:1fr;gap:40px}}
 .split p{margin:18px 0 0}
@@ -844,18 +850,9 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .rv-head{max-width:780px;margin:0 auto}
 .rv-head h2{font-size:clamp(34px,4.4vw,52px);margin-top:10px}
 .rv-sub{margin:10px auto 0;color:#C9D3DE;font-size:16.5px;max-width:640px}
-.rv-pages{display:grid;grid-template-columns:1.32fr 1fr 1fr 1fr;gap:16px;align-items:end;margin:30px 0 28px}
-.rv-pages[hidden]{display:none}
-.rv-pg{position:relative;aspect-ratio:794/1123;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 18px 44px rgba(0,0,0,.5);text-align:left;cursor:pointer}
-.rv-pp{position:absolute;left:0;top:0;width:794px;height:1123px;padding:38px 38px 45px;transform-origin:0 0;transform:scale(var(--s,.3));pointer-events:none;background:#fff}
 .rv-win{position:relative;width:718px;height:1039px;overflow:hidden}
 .rv-win>div{position:absolute;left:0;width:718px}
 .rv-blur{position:absolute;left:0;right:0;bottom:0;top:var(--t,20%);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.5) 40%)}
-.rv-lk{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(2,5,21,.9);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
-.rv-more{position:absolute;right:8px;bottom:8px;padding:3px 9px;border-radius:8px;background:#0068FF;color:#fff;font-size:11.5px;font-weight:800}
-.rv-sk{position:relative;aspect-ratio:794/1123;border-radius:10px;background:#F4F7FB;padding:12%;display:grid;align-content:start;gap:7%}
-.rv-sk i{display:block;height:7px;border-radius:4px;background:linear-gradient(90deg,#E3E9F2,#F4F7FB,#E3E9F2);background-size:200% 100%;animation:shim 1.6s linear infinite}
-.rv-sk i:first-child{height:22%;border-radius:8px;background-color:#0B1530;background-image:none}
 .rv-form{max-width:640px;margin:0 auto}
 .rv-row{display:flex;align-items:center;gap:8px;padding:7px;border-radius:18px;background:rgba(2,5,21,.62);border:1px solid rgba(255,255,255,.18);transition:border-color .2s,box-shadow .2s}
 .rv-row:focus-within{border-color:#5CCBFF;box-shadow:0 0 0 3px rgba(92,203,255,.2)}
@@ -868,9 +865,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .rv-note{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 16px;margin:14px 0 0;font-size:13.5px;color:#A9B4C2}
 .rv-note span{display:inline}.rv-note svg{vertical-align:-1px;margin-right:6px}.rv-note em{font-style:normal}.rv-note b{color:#FFD38A}
 .rv-done{max-width:640px;margin:22px auto 0}.rv-done[hidden]{display:none}
-.rv-done p{color:#C9D3DE}.rv-done a{color:#7FD6FF;font-weight:700;word-break:break-all}
-@media(max-width:900px){.rv-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:22px -18px 22px;padding:4px 18px 10px;align-items:stretch}.rv-pg,.rv-sk{flex:0 0 min(62vw,300px);scroll-snap-align:center}}
-@media(max-width:560px){.rv-row{flex-wrap:wrap}.rv-row input{flex:1 1 60%}.rv-row .btn{width:100%}}
+.rv-done p{color:#C9D3DE}.wa-go{background:linear-gradient(180deg,#1DA851,#0D7A3C)!important;color:#fff!important;border-color:#25D366!important;box-shadow:0 14px 34px rgba(37,211,102,.35);gap:10px}.wa-go:hover{filter:brightness(1.06)}.rv-lnk{font-size:14px;margin-top:14px}.rv-done a{color:#7FD6FF;font-weight:700;word-break:break-all}
+@media(max-width:560px){.rv-row{flex-wrap:wrap}.rv-row input{flex:1 1 60%}.rv-row .btn{width:100%;font-size:13.5px;letter-spacing:.03em;padding:0 12px;white-space:nowrap}.rv-row .btn .arr{display:none}.rv-chips{grid-template-columns:minmax(0,1fr)!important}.rv-chip b{white-space:normal!important}}
 @media(prefers-reduced-motion:reduce){.shot-scan,.lr.wait i:after{animation:none}}
 
 /* ===== while an audit runs, the audit is the page: the hero steps aside ===== */
@@ -884,6 +880,59 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .hero.running.away .hrun{display:none}
 .hero.running.away .hagain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;font-size:15px;color:#C9D3DE}
 .hagain b{color:#fff}.hagain .btn{height:44px;padding:0 18px;font-size:13px}
+
+/* ===== the report reveal: pages stacked while building, then fanned like a deck ===== */
+.rv-stage{--pw:290px;--sp:1;position:relative;height:calc(var(--pw) * 1.4144 + 70px);margin:34px auto 30px;cursor:pointer}
+.rv-stage[hidden]{display:none}
+.rv-stage:before{content:"";position:absolute;left:50%;top:46%;width:min(860px,96%);height:80%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(31,107,255,.55),rgba(91,61,245,.2) 60%,transparent);filter:blur(16px);opacity:.35;transition:opacity 1.2s}
+.rv-stage.go:before{opacity:1}
+.rv-pg{position:absolute;left:50%;top:8px;width:var(--pw);margin-left:calc(var(--pw) / -2);aspect-ratio:794/1123;transform-origin:50% 92%;transition:transform 1.15s cubic-bezier(.2,.85,.2,1.12) var(--dl,0s)}
+.rv-pf{position:relative;width:100%;height:100%;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 28px 64px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+.rv-pg.p0{z-index:5}.rv-pg.p1,.rv-pg.p2{z-index:4}.rv-pg.p3,.rv-pg.p4{z-index:3}
+.rv-pg.p1{transform:translate(-7px,7px) rotate(-2deg)}.rv-pg.p2{transform:translate(7px,9px) rotate(2deg)}.rv-pg.p3{transform:translate(-12px,13px) rotate(-3.5deg)}.rv-pg.p4{transform:translate(12px,15px) rotate(3.5deg)}
+.go .rv-pg.p1{transform:translateX(calc(var(--pw) * -.62 * var(--sp))) translateY(18px) rotate(-7deg) scale(.92)}
+.go .rv-pg.p2{transform:translateX(calc(var(--pw) * .62 * var(--sp))) translateY(18px) rotate(7deg) scale(.92)}
+.go .rv-pg.p3{transform:translateX(calc(var(--pw) * -1.14 * var(--sp))) translateY(46px) rotate(-14deg) scale(.84)}
+.go .rv-pg.p4{transform:translateX(calc(var(--pw) * 1.14 * var(--sp))) translateY(46px) rotate(14deg) scale(.84)}
+.go .rv-pg.p0 .rv-pf{animation:rvFloat 6s ease-in-out 1.4s infinite}
+@keyframes rvFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.rv-pf.cover:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);transform:translateX(-130%)}
+.go .rv-pf.cover:after{animation:rvShine 5.5s ease-in-out 1.9s infinite}
+@keyframes rvShine{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@media(hover:hover){.rv-stage.go:hover{--sp:1.07}}
+.rv-pp{position:absolute;left:0;top:0;width:794px;height:1123px;padding:38px 38px 45px;transform-origin:0 0;transform:scale(var(--k,.36));pointer-events:none;background:#fff}
+.rv-lk{position:absolute;left:50%;top:50%;z-index:2;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;background:rgba(2,5,21,.9);color:#fff;animation:rvPulse 2.4s ease-out infinite}
+.rv-lk svg{width:22px;height:22px}
+@keyframes rvPulse{0%{box-shadow:0 0 0 0 rgba(92,203,255,.6)}80%,100%{box-shadow:0 0 0 18px rgba(92,203,255,0)}}
+.rv-more{position:absolute;right:8px;bottom:8px;z-index:2;padding:4px 10px;border-radius:8px;background:#0068FF;color:#fff;font-size:12px;font-weight:800}
+.rv-sk{position:absolute;inset:0;padding:12%;display:grid;align-content:start;gap:6%;background:#F4F7FB}
+.rv-sk i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#E3E9F2,#F7F9FC,#E3E9F2);background-size:200% 100%;animation:shim 1.6s linear infinite}
+.rv-sk i:first-child{height:24%;border-radius:8px;background:#0B1530}
+.rv-build{position:absolute;left:50%;bottom:6px;z-index:9;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(7,13,42,.88);border:1px solid rgba(127,179,255,.3);color:#CFE2FF;font-size:13px;font-weight:700;white-space:nowrap}
+.rv-build i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:#5CCBFF;animation:rot .9s linear infinite}
+.rv-chips{position:absolute;inset:0;pointer-events:none;z-index:8}
+.rv-chip{position:absolute;display:flex;align-items:center;gap:11px;padding:11px 16px 11px 11px;border-radius:16px;background:rgba(7,13,42,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(127,179,255,.32);box-shadow:0 18px 40px rgba(0,0,0,.5);text-align:left;opacity:0;transform:translateY(16px) scale(.9);transition:opacity .6s ease var(--dl),transform .75s cubic-bezier(.2,.9,.2,1.25) var(--dl)}
+.rv-chip i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--g,linear-gradient(135deg,#1F6BFF,#5B3DF5));color:#fff}
+.rv-chip i svg{width:20px;height:20px}
+.rv-chip b{display:block;font:400 25px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.5px;color:#fff}
+.rv-chip small{display:block;margin-top:4px;max-width:210px;font-size:12px;line-height:1.35;color:#B9C6D8}
+.go .rv-chip{opacity:1;transform:none;animation:rvBob 5.5s ease-in-out infinite;animation-delay:calc(var(--dl) + 1s)}
+@keyframes rvBob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+.rv-chip.c0{left:calc(50% - var(--pw) * 1.66);top:6%;--g:linear-gradient(135deg,#17B26A,#2BD48F)}
+.rv-chip.c1{right:calc(50% - var(--pw) * 1.66);top:16%;--g:linear-gradient(135deg,#F59E0B,#FFC24A)}
+.rv-chip.c2{left:calc(50% - var(--pw) * 1.6);top:73%}
+.rv-chip.c3{right:calc(50% - var(--pw) * 1.6);top:79%;--g:linear-gradient(135deg,#7C3AED,#B794F6)}
+@media(max-width:1120px){.rv-stage{--pw:250px}}
+@media(max-width:980px){
+ .rv-stage{--pw:min(50vw,250px);height:auto;padding-top:calc(var(--pw) * 1.4144 + 54px);margin-top:26px}
+ .rv-pg.p3,.rv-pg.p4{display:none}
+ .go .rv-pg.p1{transform:translateX(calc(var(--pw) * -.38)) translateY(14px) rotate(-6deg) scale(.88)}
+ .go .rv-pg.p2{transform:translateX(calc(var(--pw) * .38)) translateY(14px) rotate(6deg) scale(.88)}
+ .rv-chips{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+ .rv-chip{position:static;gap:9px;padding:9px 10px 9px 9px;border-radius:14px}.rv-chip small{max-width:none}.rv-chip i{width:32px;height:32px;border-radius:10px}.rv-chip i svg{width:17px;height:17px}.rv-chip b{font-size:19px;white-space:nowrap}.rv-chip small{white-space:normal;font-size:11.5px}
+ .rv-build{bottom:auto;top:calc(var(--pw) * 1.4144 + 10px)}
+}
+@media(prefers-reduced-motion:reduce){.rv-pg,.rv-chip{transition:none}.go .rv-pg.p0 .rv-pf,.go .rv-pf.cover:after,.rv-lk,.go .rv-chip{animation:none}}
 </style>
 </head>
 <body>
@@ -984,21 +1033,22 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <h2 id="ulTitle">Your Season Report is ready</h2>
         <p class="rv-sub" id="ulSub"></p>
       </div>
-      <div class="rv-pages" id="rvPages" aria-hidden="true"></div>
+      <div class="rv-stage" id="rvPages" aria-hidden="true"></div>
       <form id="pdfForm" class="rv-form" novalidate>
         <div class="rv-row">
           <span class="wa" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg></span>
           <label class="sr" for="pmWa">Your WhatsApp number</label>
           <input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="Your WhatsApp number" required aria-describedby="pmWaHint">
-          <button class="btn" id="pmBtn" type="submit" disabled>Unlock my report <span class="arr" aria-hidden="true">&#8594;</span></button>
+          <button class="btn" id="pmBtn" type="submit" disabled>Get it on WhatsApp for free <span class="arr" aria-hidden="true">&#8594;</span></button>
         </div>
         <div class="wahint" id="pmWaHint" aria-live="polite">Add your country code, like +44. US numbers can skip the +1.</div>
         <div class="err" id="pmErr" role="alert"></div>
         <p class="rv-note"><span><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>Just your number. No name, no email, no card.</span><em>Our paid audits cost <b>$120 to $160</b>. This one is free.</em></p>
       </form>
       <div class="rv-done" id="pmDone" hidden>
-        <p id="pmDoneText">Your report is open below and your PDF is downloading. Keep your private link to open it again any time:</p>
-        <p><a id="pmLink" href="#"></a></p>
+        <p id="pmDoneText">Your report is open below and your PDF is downloading. Tap once to keep it in your WhatsApp:</p>
+        <p><a class="btn wa-go" id="pmWaBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg> Send it to my WhatsApp</a></p>
+        <p class="rv-lnk">Or keep your private link: <a id="pmLink" href="#"></a></p>
       </div>
     </div>
     <div id="report"></div>
@@ -1018,7 +1068,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     <div class="ul-row cmp-e"><div class="fl"><input id="cmpName" placeholder=" " autocomplete="given-name"><label for="cmpName">Your name</label></div><div class="fl"><input id="cmpEmail" type="email" inputmode="email" placeholder=" " autocomplete="email"><label for="cmpEmail">Email</label></div></div>
     <div class="cmp-code" id="cmpCodeRow" hidden><p id="cmpCodeText">We sent a 6-digit code to your email.</p><label class="sr" for="cmpCode">6-digit code</label><input id="cmpCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
   </div>
-  <form class="pop-f" id="cmpF" novalidate><label class="sr" for="cmpUrl">Competitor website</label><input id="cmpUrl" type="text" inputmode="url" autocomplete="off" placeholder="competitor.com"><button class="btn" type="submit" id="cmpBtn">Compare now <span class="arr" aria-hidden="true">&#8594;</span></button></form>
+  <form class="pop-f" id="cmpF" novalidate><label class="sr" for="cmpUrl">Competitor website</label><input id="cmpUrl" type="text" inputmode="url" autocomplete="off" placeholder="competitor.com"><button class="btn" type="submit" id="cmpBtn">Compare free <span class="arr" aria-hidden="true">&#8594;</span></button></form>
   <div class="err" id="cmpErr" role="alert"></div>
   <p class="pop-s" id="cmpS">We send a 6-digit code to your email first. Never sold or shared.</p>
 </dialog>
@@ -1045,7 +1095,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   <section class="trust center">
     <div class="wrap">
       <h2>3,000+ SEO projects delivered</h2>
-      <div class="plats" aria-label="Platforms we audit"><span>WordPress</span><span>Shopify</span><span>Wix</span><span>Squarespace</span><span>Webflow</span><span>Custom sites</span></div>
+      <div class="plats" aria-label="Platforms we audit"><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg></i>WordPress</span><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></i>Shopify</span><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 9v11"/></svg></i>Wix</span><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="9" y="9" width="11" height="11" rx="2.5"/></svg></i>Squarespace</span><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 12 4-9 4 9 4-12"/></svg></i>Webflow</span><span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></i>Custom sites</span></div>
     </div>
   </section>
 
@@ -1541,7 +1591,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString(),t0:Date.now(),vs:vsNow};
     track(vsNow?'compare_start':'audit_start',{url:url,vs:vsNow?vsNow.url:''},true);
     $('results').classList.remove('on');$('preview').innerHTML='';$('preview').hidden=false;$('report').innerHTML='';$('unlock').classList.remove('on');$('ubar').classList.remove('on');
-    $('pdfForm').hidden=false;$('pmDone').hidden=true;$('rvPages').hidden=false;$('rvPages').innerHTML='';tsr=null;$('pmBtn').disabled=true;$('pmBtn').innerHTML='Finishing your report...';
+    $('pdfForm').hidden=false;$('pmDone').hidden=true;$('rvPages').hidden=false;$('rvPages').innerHTML='';$('rvPages').classList.remove('go');tsr=null;$('preview').parentNode.insertBefore($('unlock'),$('report'));$('pmBtn').disabled=true;$('pmBtn').innerHTML='Finishing your report...';
     startShot(url);
     var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
     focusAudit(url);
@@ -1566,8 +1616,10 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       setTimeout(function(){
         stopLoader();$('runBtn').disabled=false;
         if(!run.prev&&!run.deep){heroBack();showErr($('err'),(res[0]&&res[0].err)||run.deepErr||'The audit could not finish just now. Please try again in a minute.');return}
-        $('audit').classList.add('away');renderPreview();showResults(!run.prev);fetchTeaser();
-        $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my report <span class="arr" aria-hidden="true">&#8594;</span>';
+        $('audit').classList.add('away');renderPreview();showResults(false);fetchTeaser();
+        $('results').querySelector('.wrap').insertBefore($('unlock'),$('preview'));
+        setTimeout(function(){var u=$('unlock');if(u.classList.contains('on'))window.scrollTo({top:u.getBoundingClientRect().top+window.scrollY-84,behavior:'smooth'})},250);
+        $('pmBtn').disabled=false;$('pmBtn').innerHTML='Get it on WhatsApp for free <span class="arr" aria-hidden="true">&#8594;</span>';
         setTimeout(function(){$('audit').querySelector('.wrap').insertBefore($('loader'),$('err'))},800);
       },1300);
     });
@@ -1628,8 +1680,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     if(full)return;var b=brandOf();
     $('ulEyebrow').textContent='Your Season Report';
     $('ulTitle').innerHTML='Your <span class="hl">'+esc(b)+'</span> Season Report is ready';
-    $('ulSub').hidden=false;$('ulSub').textContent=deepDone?'These are real pages from your report. Enter your WhatsApp number to open all of it and download the PDF.':'These are real pages from your report. The last agents are still adding their part, it takes a moment.';
-    if(!tsr&&!$('rvPages').children.length)$('rvPages').innerHTML=new Array(5).join('<div class="rv-sk"><i></i><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i></div>');
+    $('ulSub').hidden=false;$('ulSub').textContent=deepDone?'Built from your real pages and checked by 4 AI agents. Enter your WhatsApp number and get every page and the PDF, free.':'Built from your real pages. The last agents are adding their part, your pages fan out the moment it is ready.';
+    if(!tsr&&!$('rvPages').children.length)paintPages();
     $('ubarText').textContent=b+' Season Report ready';
     $('unlock').classList.add('on');
     $('ubar').classList.add('on');
@@ -1650,15 +1702,37 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   /* real pages of the visitor's report: the server sends it with the details swapped for filler, and the pages are blurred past the cover */
   var tsr=null,PW=794,PH=1039;
   function fetchTeaser(){var id=run.id;api({action:'offer_teaser',auditId:id,url:run.url,tester:TESTER}).then(function(r){if(run.id!==id||full||!r||!r.success||!r.report)return;tsr=r.report;paintPages()}).catch(function(){})}
+  var RVI={score:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    fix:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
+    cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+    page:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>',
+    ai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
+    pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>'};
+  /* badges: real findings from this visitor's own audit, the kind an owner wonders how we know; the why and the fix wait in the report */
+  function rvChips(t){var i=(t&&t.instant)||{},d=(t&&t.deep)||{},se=d.trends&&d.trends.season,c=[],v=i.score!=null?Math.round(i.score):null,top=null,n=0;
+    (i.categories||[]).forEach(function(x){(x.issues||[]).forEach(function(z){n++;if(!top||(z.severity==='critical'&&top.severity!=='critical'))top=z})});
+    function cut(x,m){x=String(x||'');return x.length>m?x.slice(0,m-1).replace(/\s+\S*$/,'')+'...':x}
+    if(se&&se.busy)c.push(['cal',esc(cut(se.busy,22)),'when your buyers search most. Is your site ready by then?']);
+    if(d.indexed!=null&&d.submitted&&d.indexed<d.submitted)c.push(['page','About '+d.indexed+' of '+d.submitted,'pages in your sitemap that Google shows. See which are missing']);
+    if(d.perplexity===0)c.push(['ai','Not in Perplexity','when buyers ask AI about you. Find out why']);else if(d.perplexity>0)c.push(['ai',d.perplexity+' AI mention'+(d.perplexity===1?'':'s'),'in Perplexity answers. See what AI says about you']);
+    if(top)c.push(['fix',top.severity==='critical'?'Critical issue':'Top issue',esc(cut(top.issue,58))]);
+    var tr=d.trends&&d.trends.items&&d.trends.items[0];if(tr&&tr.title)c.push(['score','Industry shift',esc(cut(tr.title,58))]);
+    if(v!=null&&v<100)c.push(['score',(100-v)+' points','you are losing today. Each fix shows the points it wins back']);
+    return c.slice(0,4)}
   function paintPages(){
-    var box=$('rvPages');if(!tsr||full)return;
-    var html=reportHtml(tsr,'',true),m=document.createElement('div');m.style.cssText='position:absolute;left:-9999px;top:0;width:718px;visibility:hidden';m.innerHTML=html;document.body.appendChild(m);
-    var H=m.offsetHeight,cv=m.querySelector('.cover'),cvEnd=cv?cv.offsetTop+cv.offsetHeight:300;m.parentNode.removeChild(m);
-    var n=Math.max(1,Math.ceil(H/PH)),show=Math.min(4,n),out='';
+    var box=$('rvPages');if(full)return;
+    var html='',n=5,cvEnd=300;
+    if(tsr){html=reportHtml(tsr,'',true);var m=document.createElement('div');m.style.cssText='position:absolute;left:-9999px;top:0;width:718px;visibility:hidden';m.innerHTML=html;document.body.appendChild(m);
+      var H=m.offsetHeight,cv=m.querySelector('.cover');if(cv)cvEnd=cv.offsetTop+cv.offsetHeight;m.parentNode.removeChild(m);n=Math.max(1,Math.ceil(H/PH))}
+    var show=tsr?Math.min(5,n):5,out='',sk='<div class="rv-sk"><i></i><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i><i></i><i style="width:70%"></i></div>';
     for(var k=0;k<show;k++){var t=k===0?Math.min(92,Math.round((38+cvEnd+40)/1123*100)):0;
-      out+='<div class="rv-pg"><div class="rv-pp"><div class="rv-win"><div style="top:-'+(k*PH)+'px">'+html+'</div></div></div><div class="rv-blur" style="--t:'+t+'%"></div>'+(k>0?'<span class="rv-lk">'+LOCK+' Page '+(k+1)+'</span>':'')+(k===show-1&&n>show?'<span class="rv-more">+'+(n-show)+' more pages</span>':'')+'</div>'}
-    box.innerHTML=out;fitPages()}
-  function fitPages(){$$('.rv-pg').forEach(function(pg){pg.style.setProperty('--s',(pg.clientWidth/PW).toFixed(4))})}
+      out+='<div class="rv-pg p'+k+'" style="--dl:'+(k?(.1+k*.09).toFixed(2):0)+'s"><div class="rv-pf'+(k===0?' cover':'')+'">'+(tsr?'<div class="rv-pp"><div class="rv-win"><div style="top:-'+(k*PH)+'px">'+html+'</div></div></div><div class="rv-blur" style="--t:'+t+'%"></div>'+(k>0?'<span class="rv-lk">'+LOCK+'</span>':''):sk)+''+'</div></div>'}
+    out+=tsr?'<div class="rv-chips">'+rvChips(tsr).map(function(c,i){return '<div class="rv-chip c'+i+'" style="--dl:'+(.75+i*.16).toFixed(2)+'s"><i>'+RVI[c[0]]+'</i><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span></div>'}).join('')+'</div>':'<div class="rv-build"><i></i>Building your report</div>';
+    box.innerHTML=out;fitPages();
+    if(tsr&&rvSeen&&!box.classList.contains('go'))requestAnimationFrame(function(){requestAnimationFrame(function(){box.classList.add('go')})})}
+  var rvSeen=false;
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){rvSeen=true;if(tsr&&!full)$('rvPages').classList.add('go')}})},{threshold:.3}).observe($('rvPages'));else rvSeen=true;
+  function fitPages(){$$('#rvPages .rv-pg').forEach(function(pg){pg.style.setProperty('--k',(pg.clientWidth/PW).toFixed(4))})}
   var fitT=null;window.addEventListener('resize',function(){clearTimeout(fitT);fitT=setTimeout(fitPages,120)});
   $('rvPages').addEventListener('click',function(){var w=$('pmWa');w.focus({preventScroll:true});w.scrollIntoView({behavior:'smooth',block:'center'})});
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){$('ubar').style.visibility=e.isIntersecting?'hidden':'visible'})}).observe($('unlock'))}
@@ -1693,6 +1767,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       setMe({wa:1,business:brandOf()});
       full=r.report;lastLink=r.link||'';
       $('pmLink').textContent=lastLink;$('pmLink').href=lastLink||'#';
+      $('pmWaBtn').href='https://wa.me/'+wa.replace(/\D/g,'')+'?text='+encodeURIComponent('My '+brandOf()+' Season Report from SEO Season: '+lastLink);
       $('pdfForm').hidden=true;$('rvPages').hidden=true;$('ulSub').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');
       $('ulEyebrow').textContent='Unlocked';$('ulTitle').innerHTML='Your <span class="hl">'+esc(brandOf())+'</span> Season Report is open';
       renderReport();makePdf();
@@ -1895,7 +1970,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('cmpH').innerHTML=lim?'Keep going <span class="hl">for free</span>':'Compare with <span class="hl">a competitor</span>';
     $('cmpP').textContent=lim?'You have used today’s 3 free audits from this connection. Sign in to run up to 10 a day.':'See their Season Score next to yours, and who leads in each part of SEO.';
     $('cmpL').hidden=lim;$('cmpWhy').textContent=lim?(GCID?'Sign in to keep going.':'Add your name and email to keep going.'):(GCID?'Sign in to compare. It also raises your free audits to 10 a day.':'Add your name and email to compare. It also raises your free audits to 10 a day.');
-    $('cmpUrl').value=lim?retryUrl:'';$('cmpUrl').placeholder=lim?'yourbusiness.com':'competitor.com';$('cmpBtn').innerHTML=(lim?'Run the audit':'Compare now')+' <span class="arr" aria-hidden="true">&#8594;</span>';
+    $('cmpUrl').value=lim?retryUrl:'';$('cmpUrl').placeholder=lim?'yourbusiness.com':'competitor.com';$('cmpBtn').innerHTML=(lim?'Run the audit':'Compare free')+' <span class="arr" aria-hidden="true">&#8594;</span>';
     if(ME&&ME.name&&!$('cmpName').value)$('cmpName').value=ME.name;$('cmpCodeRow').hidden=true;gateUi();
     d.showModal();track(lim?'signin_shown':'compare_open',{url:run.url||'',mode:cmpMode});if(!$('cmpGate').hidden)gRender();setTimeout(function(){($('cmpGate').hidden?$('cmpUrl'):$('cmpName')).focus()},60)}
   (function(){var d=$('cmpDlg');if(!d)return;d.addEventListener('click',function(e){var r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})})();
