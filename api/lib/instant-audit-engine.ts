@@ -35,6 +35,7 @@
 import { fetchPageRaw, fetchViaReader } from "./workspace/shared.js";
 import { cleanText, issueContradicts, factCount, guessBrand, type SiteFacts, type Correction } from "./audit-verifier.js";
 import { db } from "./db.js";
+import { readSitemap, normUrl, type SitemapRead } from "./sitemap-read.js";
 
 export interface InstantAuditOpts {
   url: string;
@@ -105,7 +106,18 @@ export interface AuditResult {
   brandName?: string;
   /* every AI sentence checked against the crawled HTML: how many facts, and what was removed */
   verification?: { factsChecked: number; corrections: Correction[] };
+  /* what the score is based on: the sitemap, and which pages were checked */
+  coverage?: AuditCoverage;
   error?: string;
+}
+
+export interface AuditCoverage {
+  sitemap: { found: boolean; source: string; total: number; complete: boolean; byType: Record<string, number>; withDate: number; updated12m: number; newest: string; oldest: string; topDate: string; topDateShare: number };
+  pagesChecked: number;
+  checkedInSitemap: number;
+  typesInSitemap: string[];
+  typesChecked: string[];
+  typesMissing: string[];
 }
 
 /* ─────────────────── deep-audit facet interfaces ────────────────────
@@ -573,7 +585,7 @@ function deterministicIssues(s: Signals): AuditIssue[] {
   if (!s.sitemapXml) {
     out.push({
       category: "Technical SEO",
-      issue: "No XML sitemap found at /sitemap.xml",
+      issue: "No XML sitemap found",
       severity: "medium",
       explanation:
         "A sitemap helps Google discover every page efficiently, which matters most for sites where pages are not all linked from the homepage.",
@@ -964,13 +976,12 @@ function normTitle(t: string): string {
   return (t || "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function extractCandidateUrls(
+function extractCandidateTyped(
   homeHtml: string,
   origin: string,
   domain: string,
-  homeUrl: string,
-  maxPages: number
-): string[] {
+  homeUrl: string
+): { url: string; type: string }[] {
   const found: { url: string; type: string }[] = [];
   const seen = new Set<string>();
   const homePath = (() => {
@@ -1015,17 +1026,60 @@ function extractCandidateUrls(
 
   const priority: Record<string, number> = { product: 0, category: 1, home: 2, blog: 3, faq: 4, about: 5, contact: 6, other: 7 };
   found.sort((a, b) => (priority[a.type] ?? 9) - (priority[b.type] ?? 9));
-  return found.slice(0, Math.max(1, maxPages)).map((f) => f.url);
+  return found;
 }
 
-async function auditOnePage(url: string): Promise<PageAudit | null> {
+/* Which pages to check: the /home probe, then one page of every type the site has
+   (taken from the home page links first, then from the sitemap), then the rest.
+   Without a sitemap this is the original home-page-links order. */
+export function pickCandidates(
+  homeHtml: string,
+  origin: string,
+  domain: string,
+  homeUrl: string,
+  maxPages: number,
+  sm: SitemapRead
+): { urls: string[]; fromSitemap: Set<string> } {
+  const linked = extractCandidateTyped(homeHtml, origin, domain, homeUrl);
+  const max = Math.max(1, maxPages);
+  if (!sm.found) return { urls: linked.slice(0, max).map((f) => f.url), fromSitemap: new Set() };
+  const homeN = normUrl(homeUrl);
+  const smTyped = sm.urls
+    .filter((u) => { try { return new URL(u.loc).hostname.replace(/^www\./, "") === domain; } catch { return false; } })
+    .map((u) => ({ url: u.loc.split("#")[0], type: classifyPageType(u.loc, ""), lastmod: u.lastmod || "" }))
+    .filter((x) => normUrl(x.url) !== homeN && x.type !== "home")
+    .sort((a, b) => b.lastmod.localeCompare(a.lastmod)); /* most recently updated first */
+  const chosen: string[] = [];
+  const keys = new Set<string>();
+  const fromSitemap = new Set<string>();
+  const add = (url: string, viaSitemap: boolean) => {
+    const k = normUrl(url);
+    if (keys.has(k) || chosen.length >= max) return;
+    keys.add(k);
+    chosen.push(url);
+    if (viaSitemap) fromSitemap.add(k);
+  };
+  const probe = linked.find((x) => x.type === "home");
+  if (probe) add(probe.url, false);
+  for (const t of ["product", "category", "other", "blog", "faq", "about", "contact"]) {
+    const l = linked.find((x) => x.type === t && !keys.has(normUrl(x.url)));
+    if (l) { add(l.url, false); continue; }
+    const m = smTyped.find((x) => x.type === t && !keys.has(normUrl(x.url)));
+    if (m) add(m.url, true);
+  }
+  for (const x of linked) add(x.url, false);
+  for (const x of smTyped) add(x.url, true);
+  return { urls: chosen, fromSitemap };
+}
+
+async function auditOnePage(url: string, onFail?: (status: number, blocked: boolean) => void): Promise<PageAudit | null> {
   let page: { ok: boolean; status: number; html: string; finalUrl: string; xRobotsTag: string; blocked: boolean };
   try {
     page = await fetchPageRaw(url, 10000);
   } catch {
     return null;
   }
-  if (!page.ok || !page.html) return null;
+  if (!page.ok || !page.html) { onFail?.(page.status, page.blocked); return null; }
 
   const rawHtml = page.html;
   const { js } = detectPlatform(rawHtml, metaContent(rawHtml, "generator"));
@@ -1391,10 +1445,12 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
   } catch {
     origin = candidates[0];
   }
-  const [robotsTxt, sitemapXml] = await Promise.all([
+  const [robotsTxt, sitemapAtRoot, sm] = await Promise.all([
     resourceExists(origin + "/robots.txt"),
     resourceExists(origin + "/sitemap.xml"),
+    readSitemap(origin),
   ]);
+  const sitemapXml = sitemapAtRoot || sm.found;
 
   const s = buildSignals(
     rawHtml,
@@ -1435,9 +1491,12 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     imgTotal: s.imgTotal,
   };
   let crawledPages: PageAudit[] = [];
+  let pickedFromSitemap = new Set<string>();
+  const failedPages: { url: string; status: number; blocked: boolean }[] = [];
   if (maxPages > 0) {
-    const candidateUrls = extractCandidateUrls(rawHtml, origin, domain, homeUrl, maxPages);
-    const settled = await Promise.allSettled(candidateUrls.map((u) => auditOnePage(u)));
+    const pick = pickCandidates(rawHtml, origin, domain, homeUrl, maxPages, sm);
+    pickedFromSitemap = pick.fromSitemap;
+    const settled = await Promise.allSettled(pick.urls.map((u) => auditOnePage(u, (status, blocked) => failedPages.push({ url: u, status, blocked }))));
     crawledPages = settled
       .map((r) => (r.status === "fulfilled" ? r.value : null))
       .filter((p): p is PageAudit => Boolean(p));
@@ -1446,6 +1505,7 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
 
   /* ── site-level intelligence a single page cannot see ── */
   const siteFindings = detectSiteFindings(s, homeUrl, pages);
+  const coverage = sitemapCoverage(sm, pages, homeUrl, domain, failedPages, pickedFromSitemap, siteFindings);
   const content = assessContent(pages);
   const profile = buildBusinessProfile(s, pages);
   const derivedKeyword = (opts.keyword || profile.primaryKeywords.slice(0, 2).join(" ") || "").trim();
@@ -1588,6 +1648,91 @@ export async function runInstantAudit(opts: InstantAuditOpts): Promise<AuditResu
     opportunities,
     brandName: guessBrand({ siteName: (s.ogTags || {})["og:site_name"], title: s.title, host }),
     verification: { factsChecked: factCount(facts), corrections },
+    coverage,
+  };
+}
+
+/* What the score is based on, read from the sitemap, plus the sitemap problems
+   we can prove from the pages we checked. Adds findings to the list it is given. */
+export function sitemapCoverage(
+  sm: SitemapRead,
+  pages: PageAudit[],
+  homeUrl: string,
+  domain: string,
+  failed: { url: string; status: number; blocked: boolean }[],
+  fromSitemap: Set<string>,
+  findings: SiteFinding[]
+): AuditCoverage {
+  const own = sm.urls.filter((u) => { try { return new URL(u.loc).hostname.replace(/^www\./, "") === domain; } catch { return false; } });
+  const smSet = new Set(own.map((u) => normUrl(u.loc)));
+  const byType: Record<string, number> = {};
+  own.forEach((u) => { const t = classifyPageType(u.loc, ""); byType[t] = (byType[t] || 0) + 1; });
+  const now = Date.now(), yr = 365 * 864e5;
+  const dates = own.map((u) => Date.parse(u.lastmod)).filter((d) => !isNaN(d) && d <= now + 864e5);
+  const iso = (d: number) => new Date(d).toISOString().slice(0, 10);
+  const dayCount: Record<string, number> = {};
+  dates.forEach((d) => { const k = iso(d); dayCount[k] = (dayCount[k] || 0) + 1; });
+  const topDate = Object.keys(dayCount).sort((a, b) => dayCount[b] - dayCount[a])[0] || "";
+  const checkedInSitemap = pages.filter((p) => smSet.has(normUrl(p.url))).length;
+  const typesInSitemap = Object.keys(byType).filter((t) => t !== "home");
+  const typesChecked = [...new Set(pages.map((p) => p.pageType))];
+  const typesMissing = typesInSitemap.filter((t) => !typesChecked.includes(t));
+
+  if (sm.found) {
+    /* pages the sitemap asks Google to crawl that return an error */
+    const broken = failed.filter((f) => smSet.has(normUrl(f.url)) && !f.blocked && (f.status === 404 || f.status === 410 || f.status >= 500));
+    if (broken.length) {
+      const n = broken.length;
+      findings.push({
+        kind: "sitemap_broken",
+        severity: "high",
+        title: `${n} ${n === 1 ? "page" : "pages"} in your sitemap ${n === 1 ? "does" : "do"} not load`,
+        detail: `Your sitemap asks Google to crawl ${n === 1 ? "this page" : "these pages"}, but ${n === 1 ? "it returns" : "they return"} an error (${[...new Set(broken.map((b) => "HTTP " + b.status))].join(", ")}).`,
+        affectedUrls: broken.map((b) => b.url).slice(0, 6),
+        fix: "Restore each page, or redirect it to the right live page, and remove dead URLs from your sitemap.",
+        category: "Technical SEO",
+      });
+    }
+    /* noindex pages that the sitemap still lists: a mixed signal, added to the noindex finding */
+    const ni = findings.find((f) => f.kind === "noindex_pages");
+    if (ni) {
+      const both = pages.filter((p) => !p.indexable && smSet.has(normUrl(p.url))).length;
+      if (both) ni.detail += ` ${both} of ${both === 1 ? "them is" : "them are"} also listed in your sitemap, which asks Google to index ${both === 1 ? "it" : "them"}: a mixed signal.`;
+    }
+    /* live, indexable pages linked from the home page that the sitemap leaves out (only when we read the whole sitemap) */
+    if (sm.complete && sm.total <= own.length) {
+      const homeN = normUrl(homeUrl);
+      const missing = pages.filter((p) => {
+        const k = normUrl(p.url);
+        if (k === homeN || p.pageType === "home" || fromSitemap.has(k) || smSet.has(k) || !p.indexable) return false;
+        return !p.canonical || normUrl(p.canonical) === k;
+      });
+      if (missing.length) {
+        const n = missing.length;
+        findings.push({
+          kind: "sitemap_missing",
+          severity: "low",
+          title: `${n} ${n === 1 ? "page" : "pages"} linked from your home page ${n === 1 ? "is" : "are"} missing from your sitemap`,
+          detail: `Your sitemap is the list of pages you ask Google to find and index. ${n === 1 ? "This page is" : "These pages are"} linked from your home page but not in that list.`,
+          affectedUrls: missing.map((p) => p.url).slice(0, 6),
+          fix: "Add the missing pages to your sitemap. Most platforms do this on their own once a page is published and allowed in search.",
+          category: "Technical SEO",
+        });
+      }
+    }
+  }
+  return {
+    sitemap: {
+      found: sm.found, source: sm.source, total: sm.found ? Math.max(sm.total, own.length) : 0, complete: sm.complete, byType,
+      withDate: dates.length, updated12m: dates.filter((d) => now - d <= yr).length,
+      newest: dates.length ? iso(Math.max(...dates)) : "", oldest: dates.length ? iso(Math.min(...dates)) : "",
+      topDate, topDateShare: dates.length ? Math.round((dayCount[topDate] / dates.length) * 100) / 100 : 0,
+    },
+    pagesChecked: pages.length,
+    checkedInSitemap,
+    typesInSitemap,
+    typesChecked,
+    typesMissing,
   };
 }
 

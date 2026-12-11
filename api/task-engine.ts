@@ -1273,6 +1273,7 @@ Return ONLY raw JSON:
           opportunities: (r.opportunities || []).slice(0, 8),
           facts: { platform: sv.platform || r.platform || "", https: sv.https, indexable: sv.indexable, title: sv.title, titleLen: sv.titleLen, meta: sv.metaDescription, metaLen: sv.metaLen, canonical: sv.canonical, h1: sv.h1Count, h1Text: sv.h1Text, schema: sv.schemaTypes || [], og: sv.ogComplete, twitter: sv.twitterComplete, viewport: sv.viewport, lang: sv.lang, hreflang: (sv.hreflang || []).length, imgs: sv.imgTotal, alt: sv.altCoveragePct, links: sv.internalLinkCount, words: sv.wordCount, robots: sv.robotsTxt, sitemap: sv.sitemapXml, verified: sv.verificationTags || [] },
           verification: { factsChecked: r.verification?.factsChecked || 0, removed: corr.length },
+          coverage: r.coverage || null,
         };
         if (auditId) await writeKey("offer_run_" + auditId, { at: new Date().toISOString(), instant: full });
         /* the preview: enough to prove we read THIS site, never the fixes */
@@ -1310,6 +1311,7 @@ Return ONLY raw JSON:
           hooks: hooks.slice(0, 4),
           keywords: (full.profile?.keywords || []).slice(0, 3),
           verification: full.verification,
+          coverage: full.coverage ? { found: full.coverage.sitemap.found, total: full.coverage.sitemap.total, complete: full.coverage.sitemap.complete, checked: full.coverage.pagesChecked, inSitemap: full.coverage.checkedInSitemap, types: full.coverage.typesInSitemap, missing: full.coverage.typesMissing, withDate: full.coverage.sitemap.withDate, updated12m: full.coverage.sitemap.updated12m } : null,
         });
       } catch (e: any) { return ok(res, { success: false, error: "The audit could not finish just now. Please try again in a minute." }); }
     }

@@ -29,7 +29,7 @@
 {"@type":"Organization","@id":"https://seoseason.com/#org","name":"SEO Season","url":"https://seoseason.com/","logo":"https://seoseason.com/offer/img/icon-512.png"},
 {"@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"Is the SEO audit really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The instant audit and the full audit request cost nothing and need no card. We earn only if you later choose us to fix the issues, and there is no obligation to do that."}},
-{"@type":"Question","name":"What is the Season Score?","acceptedAnswer":{"@type":"Answer","text":"It is your audit’s overall score from 0 to 100, given a name so it is easy to remember and compare. The score is the average of four areas we measure on your pages: technical SEO, on-page SEO, content quality and user experience. Each starts at 100 and loses points for every issue we find, more for serious ones. Bands: Winter (0 to 49), Spring (50 to 69), Summer (70 to 84) and Peak Season (85 to 100). Your report shows how many points you need to reach the next band and lists the fixes in order of impact."}},
+{"@type":"Question","name":"What is the Season Score?","acceptedAnswer":{"@type":"Answer","text":"It is your audit’s overall score from 0 to 100, plus how ready your website will be by your busy season. Today’s score is the average of four areas we measure on your pages: technical SEO, on-page SEO, content quality and user experience. Each starts at 100 and loses points for every issue we find, more for serious ones. Bands: Winter (0 to 49), Spring (50 to 69), Summer (70 to 84) and Peak Season (85 to 100). Your report then finds when your industry gets busy and shows the score Google can see by then, counting only fixes that Google can pick up in time, based on Google’s own published timing. Each fix gets its points and a last safe date."}},
 {"@type":"Question","name":"What does the free audit check?","acceptedAnswer":{"@type":"Answer","text":"It reads your page live and checks technical SEO, on-page SEO, content quality, user experience and accessibility, then gives you a score, the issues in order of impact and the fix for each one. Four AI agents then check your pages in Google, your sitemap, expertise and trust signals, AI search readiness and mentions in AI answers."}},
 {"@type":"Question","name":"How long does it take?","acceptedAnswer":{"@type":"Answer","text":"Your first results show in about 60 seconds. The deep audit by four AI agents takes about 2 to 3 minutes. If you ask for the full audit and fix plan, a person on our team reviews your site and replies within 2 working days."}},
 {"@type":"Question","name":"Which websites can you audit?","acceptedAnswer":{"@type":"Answer","text":"Any public website, including WordPress, Shopify, Wix, Squarespace, Webflow and custom built sites."}},
@@ -91,6 +91,7 @@ h2 .lite{font-weight:400;opacity:.78}
 .auditbox input:focus{box-shadow:0 0 0 3px rgba(0,157,255,.55)}
 .hint{margin-top:14px;font-size:14px;color:var(--mute)}
 .sbadge{margin:8px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#C9D3DE;font-size:15px}
+.pv-cov{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:#AFC1DA;max-width:640px}
 .sbadge span{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-weight:800;font-size:13.5px;color:#06101F;background:var(--c)}
 .sscale{margin:14px 0 4px;max-width:560px}
 .ssb{position:relative;display:flex;height:30px}
@@ -144,6 +145,19 @@ h2 .lite{font-weight:400;opacity:.78}
 .ssx-fx div{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:7px 12px;border-top:1px solid rgba(255,255,255,.07);font-size:13px}
 .ssx-fx em{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:#F5A524;color:#06101F}
 .ssx-fx b{font-weight:600;color:#E6EDF6}.ssx-fx strong{color:#2BD48F;font-size:14px}
+.ssx-when{display:inline-flex;gap:4px;margin-top:10px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.ssx-when span{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;color:#AFC1DA;transition:background .4s,color .4s}
+.ssx-when span.on{background:var(--sc,#F5A524);color:#06101F}
+.ssx-fx i{font-style:normal;font-size:12px;font-weight:700;color:#FFD38A;white-space:nowrap}
+.ssx-fx div{grid-template-columns:20px 1fr auto 40px!important}.ssx-fx strong{text-align:right}
+.ssx-eq2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr) auto minmax(0,1fr);gap:14px;align-items:stretch;margin-top:16px}
+.ssx-eq2>div{border-radius:18px;padding:14px 16px;background:rgba(10,18,54,.7);border:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;justify-content:center;gap:4px}
+.ssx-eq2 small{color:#AFC1DA;font-size:12.5px}.ssx-eq2 b{font-size:17px;line-height:1.25}
+.ssx-step{margin:18px 0 0;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#FFD38A}
+.ssx-step+.ssx-eq2{margin-top:10px}
+.ssx-eq2>div.ssx-res{background:linear-gradient(150deg,rgba(245,165,36,.18),rgba(43,212,143,.14));border-color:rgba(245,165,36,.45)}
+.ssx-eq2>span{display:grid;place-items:center;font-size:28px;font-weight:300;color:#8C9BB0}
+@media(max-width:1020px){.ssx-eq2{grid-template-columns:1fr;gap:8px}.ssx-eq2>span{font-size:22px}}
 .ssx-cal{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(245,165,36,.1);border:1px dashed rgba(245,165,36,.5);text-align:left}
 .ssx-cal span{font-size:18px}.ssx-cal p{margin:0;font-size:13px;color:#F2E4C8;line-height:1.4}.ssx-cal b{color:#fff}
 .ssx-formula{margin-top:56px;border-radius:24px;padding:24px 26px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
@@ -782,12 +796,12 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </div>
     <div class="err" id="err" role="alert"></div>
 
-    <div class="report tr" aria-label="Example report preview">
-      <span class="tag">Example report</span>
+    <div class="report tr" aria-label="Example Season Report preview">
+      <span class="tag">Example Season Report</span>
       <div class="tr-g">
         <div class="tr-s" aria-hidden="true"><div class="pgx" style="--d:0s"><div class="pp pc"><div class="pc-b"><img src="img/logo-mark.svg" width="12" height="12" alt="" loading="lazy">SEO Season</div><div class="pc-k">SEO and AI search audit</div><div class="pc-n">Your Business</div><div class="pc-r"><span class="pring"><b>86</b></span><span class="pc-sn">&#9733; Peak Season</span></div><div class="pc-v">Every finding fact-checked on your live site</div></div></div><div class="pgx" style="--d:-16s"><div class="pp"><div class="ph">Executive summary</div><div class="pl"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i></div><div class="psc"><span><b>88</b><i style="--w:88%;--c:#16925F"></i></span><span><b>84</b><i style="--w:84%;--c:#1F6BFF"></i></span><span><b>79</b><i style="--w:79%;--c:#1F6BFF"></i></span><span><b>90</b><i style="--w:90%;--c:#16925F"></i></span><span><b>92</b><i style="--w:92%;--c:#16925F"></i></span><span><b>81</b><i style="--w:81%;--c:#1F6BFF"></i></span><span><b>77</b><i style="--w:77%;--c:#E0A21A"></i></span><span><b>83</b><i style="--w:83%;--c:#1F6BFF"></i></span><span><b>89</b><i style="--w:89%;--c:#16925F"></i></span><span><b>74</b><i style="--w:74%;--c:#E0A21A"></i></span></div></div></div><div class="pgx" style="--d:-12s"><div class="pp"><div class="ph">Findings and fixes</div><div class="pf"><em class="h">High</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div><div class="pf"><em class="h">High</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div><div class="pf"><em class="m">Medium</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div></div></div><div class="pgx" style="--d:-8s"><div class="pp"><div class="ph">Pages checked one by one</div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div></div></div><div class="pgx" style="--d:-4s"><div class="pp"><div class="ph">Your 30-day action plan</div><div class="pw"><b>Week 1</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pw"><b>Week 2</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pw"><b>Weeks 3 to 4</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pcta"><b>Ready to get it fixed?</b><span></span></div></div></div></div>
         <div class="tr-t">
-          <div class="tr-f"><span class="tr-pdf">PDF</span><b>Your-Business-SEO-audit.pdf</b></div>
+          <div class="tr-f"><span class="tr-pdf">PDF</span><b>Your-Business-Season-Report.pdf</b></div>
           <div class="tr-c" aria-hidden="true"><span style="--d:0s">The cover, made for your brand</span><span style="--d:-16s">Your score and 10 category scores</span><span style="--d:-12s">Every issue, with the exact fix</span><span style="--d:-8s">Each page checked on its own</span><span style="--d:-4s">A 30-day plan, week by week</span></div>
           <ul class="tr-l"><li style="--d:0s"><em>01</em>The cover, made for your brand</li><li style="--d:-16s"><em>02</em>Your score and 10 category scores</li><li style="--d:-12s"><em>03</em>Every issue, with the exact fix</li><li style="--d:-8s"><em>04</em>Each page checked on its own</li><li style="--d:-4s"><em>05</em>A 30-day plan, week by week</li></ul>
           <div class="tr-m">+ 5 more sections inside, built from your own site</div>
@@ -803,7 +817,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     <div id="preview"></div>
     <div class="unlock" id="unlock">
       <div class="ul-l">
-        <span class="eyebrow left" id="ulEyebrow">Your full report is ready</span>
+        <span class="eyebrow left" id="ulEyebrow">Your Season Report is ready</span>
         <h2 id="ulTitle">Unlock the full report</h2>
         <ul class="ul-list" id="ulList"></ul>
         <div class="ul-proof"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span> Made by the team behind 3,000+ SEO projects, rated 4.9 by 2,085 clients</div>
@@ -848,7 +862,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   <form class="pop-f" data-pop="exit"><label class="sr" for="popExitUrl">Your website</label><input id="popExitUrl" type="text" inputmode="url" autocomplete="url" placeholder="yourbusiness.com" required><button class="btn" type="submit">Get my free audit <span class="arr" aria-hidden="true">&#8594;</span></button></form>
   <p class="pop-s">Prefer a person? <a href="#full" class="pop-link">Ask our team to review your site</a></p>
 </dialog>
-<div class="ubar" id="ubar" aria-hidden="true"><span id="ubarText">Your full report is ready</span><a class="btn" href="#unlock">Unlock</a></div>
+<div class="ubar" id="ubar" aria-hidden="true"><span id="ubarText">Your Season Report is ready</span><a class="btn" href="#unlock">Unlock</a></div>
 
 
 <div class="light">
@@ -963,18 +977,19 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     <div class="ssx-top">
       <div class="ssx-intro">
         <span class="ssx-badge">&#9733; Included in every audit</span>
-        <h2 id="ssx-h">The <span class="ssx-g">Season Score</span></h2>
-        <p class="ssx-lede">One honest number for where your website stands today, with a season name your whole team will remember.</p>
+        <h2 id="ssx-h">Your <span class="ssx-g">Season Score</span></h2>
+        <p class="ssx-lede">It tells you two things: how your website scores today, and how ready it will be when your busy season starts.</p>
         <p class="ssx-get">What you get</p>
         <ul class="ssx-pillars">
-          <li><b>Your score and your season</b><span>One number out of 100 for your main pages, and the season it puts you in.</span></li>
-          <li><b>Your busy season and a be-ready date</b><span>We research when your industry gets busy in your market, show the source, and set the date to be ready by.</span></li>
-          <li><b>Fixes ranked by points</b><span>Each fix shows the exact points it adds back, so you know where to spend time and budget first.</span></li>
+          <li><b>Your score and your season</b><span>One number out of 100 for your main pages, picked from your sitemap to cover every kind of page, and the season it puts you in.</span></li>
+          <li><b>How ready you will be by your busy season</b><span>We research when your industry gets busy in your market, with a source, and show the score Google can see by then.</span></li>
+          <li><b>Every fix with points and a deadline</b><span>Each fix shows the points it adds, how long Google takes to see it, and the last safe date to make it. So you know where time and budget go first.</span></li>
         </ul>
-        <p class="ssx-trust">Open formula, published below. Read from your live pages.</p>
+        <p class="ssx-trust">Open formula and Google&rsquo;s own timing, published below. Every report says exactly which pages the score is based on.</p>
       </div>
       <div class="ssx-card-x" id="ssxDemo" aria-hidden="true">
         <div class="ssx-cardhead"><span>Season Score</span><em>Example</em></div>
+        <div class="ssx-when" id="ssxWhen"><span class="on">Today</span><span>Ready by 1 May</span></div>
         <div class="ssx-dial">
           <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="tr"/><circle cx="60" cy="60" r="52" class="pr" id="ssxRing" style="stroke-dashoffset:75"/></svg>
           <div class="ssx-dn"><b id="ssxN">77</b><small>out of 100</small></div>
@@ -988,8 +1003,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
           <div class="ssx-sb" style="--c:#F5A524"><em>&#9728;</em><b>Summer</b><small>70 to 84</small></div>
           <div class="ssx-sb" style="--c:#16C784"><em>&#9733;</em><b>Peak</b><small>85 to 100</small></div>
         </div>
-        <div class="ssx-fx"><p><span>Fix first</span><span>Points</span></p><div><em>1</em><b>Add missing page titles</b><strong>+7.5</strong></div><div><em>2</em><b>Fix the broken service page</b><strong>+4.5</strong></div></div>
-        <div class="ssx-cal"><span>&#128197;</span><p><b>Example:</b> busy season April to August. <b>Be ready by 1 March.</b></p></div>
+        <div class="ssx-fx"><p><span>Fix first</span><span>Apply by &nbsp; Points</span></p><div><em>1</em><b>Deepen thin service pages</b><i>1 Jan</i><strong>+4.5</strong></div><div><em>2</em><b>Fix page titles</b><i>1 Apr</i><strong>+7.5</strong></div></div>
+        <div class="ssx-cal"><span>&#128197;</span><p><b>Example:</b> busy season May to August. Content shows slowest, so it starts first. <b>Ready by 1 May: 89.</b></p></div>
       </div>
     </div>
 
@@ -1003,6 +1018,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <div class="ssx-ar ssx-res"><small>Average of the 4 areas</small><b>Your Season Score</b></div>
       </div>
       <p class="ssx-fn">Technical SEO starts at 90 when the page cannot be indexed or is not on HTTPS. No area goes below 6. Every issue that costs points is listed in your report, with the points its fix adds back.</p>
+      <p class="ssx-step">Then timing</p>
+      <div class="ssx-eq2"><div><small>Start from</small><b>Today&rsquo;s score</b></div><span>+</span><div><small>Add points only from fixes</small><b>Google can see before your busy season starts</b></div><span>=</span><div class="ssx-res"><small>Your ready score</small><b>How ready you are when customers come</b></div></div>
     </div>
 
     <div class="ssx-why">
@@ -1017,17 +1034,17 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </div>
 
     <div class="ssx-busy">
-      <div class="ssx-busy-h"><h3 class="ssx-h3" style="margin:0">Reach Summer before your busy season</h3><p>Changes do not show in Google the day you make them.</p></div>
+      <div class="ssx-busy-h"><h3 class="ssx-h3" style="margin:0">Timing counts: when Google sees each fix</h3><p>A fix only helps your season once Google has seen it.</p></div>
       <ol class="ssx-tl">
-        <li><b>Fix the issues</b><span>Top down, most points first.</span></li>
-        <li><b>Google crawls the change</b><span>&ldquo;A few days to a few weeks.&rdquo; <a href="https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl" target="_blank" rel="noopener nofollow">Google</a></span></li>
-        <li><b>Known pages refresh</b><span>About every 30 days is typical. <a href="https://www.searchenginejournal.com/google-crawling-indexing-recovery-timing-ranges/591829/" target="_blank" rel="noopener nofollow">Gary Illyes, Google</a></span></li>
-        <li class="pk"><b>Your busy season</b><span>Your report names it for your industry and gives a be-ready date.</span></li>
+        <li><b>Titles, tags and schema</b><span>Known pages are refreshed about every 30 days. <a href="https://www.searchenginejournal.com/google-crawling-indexing-recovery-timing-ranges/591829/" target="_blank" rel="noopener nofollow">Gary Illyes, Google</a></span></li>
+        <li><b>Speed and page experience</b><span>Core Web Vitals use the last 28 days of visitor data. <a href="https://support.google.com/webmasters/answer/9205520" target="_blank" rel="noopener nofollow">Google</a></span></li>
+        <li><b>Content improvements</b><span>A few days to several months. <a href="https://developers.google.com/search/docs/appearance/core-updates" target="_blank" rel="noopener nofollow">Google</a></span></li>
+        <li class="pk"><b>Your busy season</b><span>Your report gives each fix its last safe date, and your score by then.</span></li>
       </ol>
     </div>
 
     <div class="ssx-end">
-      <div><b>What season is your website in?</b><p>Find out in about 60 seconds. Then run it again each quarter, or on a competitor&rsquo;s site, and compare.</p></div>
+      <div><b>How ready will your website be for your busy season?</b><p>Find out in about 60 seconds. Run it again each quarter, or on a competitor&rsquo;s site, and compare.</p></div>
       <a class="btn" href="#audit">Get my Season Score <span class="arr" aria-hidden="true">&#8594;</span></a>
     </div>
   </div>
@@ -1066,7 +1083,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       <h2 style="margin-top:10px">Good questions, <span class="lite">straight answers</span></h2>
       <div class="faq">
         <details><summary>Is the SEO audit really free?</summary><p>Yes. The instant audit and the full audit request cost nothing and need no card. We earn only if you later choose us to fix the issues, and there is no obligation to do that.</p></details>
-        <details><summary>What is the Season Score?</summary><p>It is your audit’s overall score from 0 to 100, given a name so it is easy to remember and compare. The score is the average of four areas we measure on your pages: technical SEO, on-page SEO, content quality and user experience. Each starts at 100 and loses points for every issue we find, more for serious ones. Bands: Winter (0 to 49), Spring (50 to 69), Summer (70 to 84) and Peak Season (85 to 100). Your report shows how many points you need to reach the next band and lists the fixes in order of impact.</p></details>
+        <details><summary>What is the Season Score?</summary><p>It is your audit’s overall score from 0 to 100, plus how ready your website will be by your busy season. Today’s score is the average of four areas we measure on your pages: technical SEO, on-page SEO, content quality and user experience. Each starts at 100 and loses points for every issue we find, more for serious ones. Bands: Winter (0 to 49), Spring (50 to 69), Summer (70 to 84) and Peak Season (85 to 100). Your report then finds when your industry gets busy and shows the score Google can see by then, counting only fixes that Google can pick up in time, based on Google’s own published timing. Each fix gets its points and a last safe date.</p></details>
         <details><summary>What does the free audit check?</summary><p>It reads your page live and checks technical SEO, on-page SEO, content quality, user experience and accessibility, then gives you a score, the issues in order of impact and the fix for each one. Four AI agents then check your pages in Google, your sitemap, expertise and trust signals, AI search readiness and mentions in AI answers.</p></details>
         <details><summary>How long does it take?</summary><p>Your first results show in about 60 seconds. The deep audit by four AI agents takes about 2 to 3 minutes. If you ask for the full audit and fix plan, a person on our team reviews your site and replies within 2 working days.</p></details>
         <details><summary>Can I download the report as a PDF?</summary><p>Yes. Add your name and WhatsApp number and you get the PDF plus a private SEO Season link to open the report again or share it with your developer.</p></details>
@@ -1369,7 +1386,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       var v=Math.max(0,Math.min(100,Math.round(p.score||0))),c=p.counts||{};
       h+='<div class="pv-head"><div class="ring" style="--v:'+v+';--c:'+color(v)+'"><b>'+v+'</b><small>OUT OF 100</small></div><div>'+
         '<span class="eyebrow left">SEO audit preview for '+esc(b)+'</span><h2>'+esc(b)+' scored '+v+' out of 100</h2><p class="pv-sum">'+esc(p.summary)+'</p>'+
-        (function(){var se=season(v);return '<p class="sbadge" style="--c:'+se.col+'"><span>'+se.ic+' '+se.name+'</span>Season Score band. '+(se.next?se.need+' point'+(se.need===1?'':'s')+' to '+se.next+'.':'Top band.')+' <a class="cmp" href="#season-score">What is this?</a></p>'})()+'<a class="cmp" href="#audit" id="cmpLink">Check a competitor\u2019s score &#8594;</a>'+
+        (function(){var se=season(v);return '<p class="sbadge" style="--c:'+se.col+'"><span>'+se.ic+' '+se.name+'</span>Season Score band. '+(se.next?se.need+' point'+(se.need===1?'':'s')+' to '+se.next+'.':'Top band.')+' <a class="cmp" href="#season-score">What is this?</a></p>'})()+(p.coverage?'<p class="pv-cov">'+esc(covText(p.coverage))+'</p>':'')+'<a class="cmp" href="#audit" id="cmpLink">Check a competitor\u2019s score &#8594;</a>'+
         '<div class="cats" style="margin-top:16px">'+(p.categories||[]).map(function(x){var s=Math.round(x.score||0);return '<div class="cat"><span>'+esc(x.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div></div></div>';
       h+='<div class="chips">'+
         (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b><em> critical</em></span>':'')+
@@ -1405,18 +1422,19 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     if(full)return;
     var p=run.prev||{},c=p.counts||{},b=brandOf();
     $('ulEyebrow').textContent='Prepared for '+b;
-    $('ulTitle').innerHTML='Unlock the full <span class="hl">'+esc(b)+'</span> SEO report';
+    $('ulTitle').innerHTML='Unlock the <span class="hl">'+esc(b)+'</span> Season Report';
     var li=[];
-    if(c.issues)li.push('<b>'+c.issues+' issue'+(c.issues>1?'s':'')+'</b>, each with the exact fix, ranked by the points it adds to your score, so you know where to spend time and budget first');
+    if(c.issues)li.push('<b>'+c.issues+' issue'+(c.issues>1?'s':'')+'</b>, each with the exact fix, the points it adds and how long Google takes to see it');
     if(c.pages>1)li.push('<b>'+c.pages+' pages</b> checked one by one: titles, schema, alt text, indexing');
+    if(p.coverage&&p.coverage.found)li.push('<b>Your sitemap</b> read in full: '+(p.coverage.complete?'':'at least ')+p.coverage.total+' pages, what kinds they are and how recently they were updated');
     if(c.findings)li.push('<b>'+c.findings+' site-wide problem'+(c.findings>1?'s':'')+'</b> with every affected URL listed');
     if(c.opportunities)li.push('<b>'+c.opportunities+' growth opportunit'+(c.opportunities>1?'ies':'y')+'</b>, ranked by impact and effort');
-    var dc=run.deep&&run.deep.counts||{};if(dc.season&&run.deep.season)li.push('<b>Your industry\u2019s busy season</b> ('+esc(run.deep.season.busy)+'), researched with a source, and the date to be ready by');if(dc.trends)li.push('<b>'+dc.trends+' current trend'+(dc.trends>1?'s':'')+'</b>'+(run.deep.industry?' in '+esc(String(run.deep.industry).toLowerCase()):' in your industry')+' that change how customers find you, researched live with sources');
+    var dc=run.deep&&run.deep.counts||{};if(dc.season&&run.deep.season)li.push('<b>Your industry\u2019s busy season</b> ('+esc(run.deep.season.busy)+'), researched with a source, and how ready your website will be by then');if(dc.trends)li.push('<b>'+dc.trends+' current trend'+(dc.trends>1?'s':'')+'</b>'+(run.deep.industry?' in '+esc(String(run.deep.industry).toLowerCase()):' in your industry')+' that change how customers find you, researched live with sources');
     if(run.deep)li.push('<b>All 6 AI agent scores</b>, the full verdict and what to change first for Google and AI answers');
     li.push('A <b>30-day action plan</b> and a branded PDF you can hand to your developer');
     $('ulList').innerHTML=li.map(function(x){return '<li><span>'+x+'</span></li>'}).join('');
     if(!$('pmBiz').value&&b)$('pmBiz').value=b;
-    $('ubarText').textContent='Full '+b+' report ready';
+    $('ubarText').textContent=b+' Season Report ready';
     $('unlock').classList.add('on');
     $('ubar').classList.add('on');
   }
@@ -1456,10 +1474,10 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       full=r.report;lastLink=r.link;
       $('pmLink').value=r.link;
       $('pmWaBtn').href='https://wa.me/'+dg+'?text='+encodeURIComponent('My SEO Season audit report for '+(full.preparedFor.business||host(run.url))+': '+r.link);
-      $('pmDoneTitle').innerHTML='Your '+esc(full.preparedFor.business||'')+' report is <span class="hl">ready.</span>';
+      $('pmDoneTitle').innerHTML='Your '+esc(full.preparedFor.business||'')+' Season Report is <span class="hl">ready.</span>';
       $('pmDoneText').textContent='Your PDF is downloading. Here is your private SEO Season link'+(em?', and we have also emailed it to you':'')+':';
       $('pdfForm').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');
-      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(full.preparedFor.business||host(run.url))+'</span> report is unlocked';$('ulList').hidden=true;
+      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(full.preparedFor.business||host(run.url))+'</span> Season Report is unlocked';$('ulList').hidden=true;
       renderReport();makePdf();
       setTimeout(function(){var u=$('unlock');var y=u.getBoundingClientRect().top+window.scrollY-88;window.scrollTo({top:y,behavior:'smooth'})},400);
     }).catch(function(){$('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmErr'),'Connection problem. Please try again.')});
@@ -1475,11 +1493,20 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var w3=(i&&i.opportunities||[]).slice().sort(function(a,b){var o={high:0,medium:1,low:2};var f=function(x){return o.hasOwnProperty(x)?o[x]:3};return f(a.impact)-f(b.impact)}).slice(0,4).map(function(x){return x.title});
     return [['Week 1','Fix what blocks results',w1],['Week 2','Tidy your key pages',w2],['Weeks 3 to 4','Grow',w3]].filter(function(x){return x[2].length});
   }
+  /* what the score is based on: the sitemap and the pages checked, said plainly */
+  var TNAME={product:'product',category:'category',other:'service and other',blog:'blog and guide',faq:'FAQ',about:'about',contact:'contact'};
+  function andList(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+  function covText(cv){if(!cv)return '';var n=cv.checked||0;
+    if(cv.found){var t='Based on '+n+' page'+(n===1?'':'s')+': your home page plus pages picked to cover each kind of page in your sitemap, which lists '+(cv.complete?'':'at least ')+cv.total+' page'+(cv.total===1?'':'s')+'.';
+      var m=(cv.missing||[]).map(function(x){return TNAME[x]||x});
+      return t+(m.length?' Not checked in this free audit: your '+andList(m)+' pages.':' Every kind of page in your sitemap was checked.')}
+    return 'Based on your home page and '+Math.max(0,n-1)+' page'+(n-1===1?'':'s')+' linked from it. We could not find a sitemap, so pages beyond these were not checked.'}
+  function covFromFull(cv,pages){if(!cv||!cv.sitemap)return null;return {found:cv.sitemap.found,total:cv.sitemap.total,complete:cv.sitemap.complete,checked:cv.pagesChecked||pages,missing:cv.typesMissing||[]}}
   function reportHtml(rep,link,forPdf){
     var i=rep.instant,d=rep.deep,pf=rep.preparedFor||{},b=pf.business||(i&&i.brand)||host(rep.url),hs=host(rep.url),date=nice(rep.at);
     var V=function(x){return x===true?'<b class="g">Yes</b>':x===false?'<b class="r">No</b>':'<b>Not checked</b>'};
     var css='<style>.rpt{font-family:"DM Sans",Arial,sans-serif;color:#0B1530;font-size:13.5px;line-height:1.6;background:#fff;'+(forPdf?'width:718px;':'')+'}.rpt *{box-sizing:border-box}.rpt h2{font:400 30px/1.05 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;margin:0 0 12px;color:#0B1530}.rpt h3{font:800 15px/1.3 "DM Sans",sans-serif;margin:18px 0 8px}.rpt .pad{padding:'+(forPdf?'0':'30px 34px')+'}.rpt .sec{margin-top:28px}'+
-      '.rpt .ssb span:not(.on) em{color:#3E4D63}.rpt .ssn{text-align:left}.rpt .ssn b{color:#0B1530}.rpt .ptab{border:1px solid #E3E9F2;border-radius:12px;overflow:hidden;margin-top:8px}.rpt .ph{display:flex;justify-content:space-between;padding:8px 14px;background:#F4F7FB;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6880}.rpt .prow{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #EEF2F7}.rpt .prow.pnow{background:#FFF9EE}.rpt .prow em{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:#E7EEFA;color:#0B1530}.rpt .prow.pnow em{background:#F5A524;color:#06101F}.rpt .prow b{display:block;font-size:13.5px;color:#0B1530}.rpt .prow span{font-size:11.5px;color:#5A6880;text-transform:capitalize}.rpt .prow strong{font-size:15px;color:#16925F}.rpt .lead b{color:#0B1530}.rpt .splan{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 10px}.rpt .splan>div{border:1px solid #E3E9F2;border-radius:12px;padding:14px;display:grid;gap:3px}.rpt .splan .rb{background:#FFF7E8;border-color:#F5C77A}.rpt .splan small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6880}.rpt .splan b{font:400 26px/1 "Bebas Neue",Impact,sans-serif;color:#0B1530;line-height:1}.rpt .splan span{font-size:12.5px;color:#3E4D63}.rpt .sw{font-size:13.5px;color:#27364D}.rpt .trow{border-left:3px solid #1F6BFF}.rpt .tsrc{font-size:12px;font-weight:700;color:#1D5FD0;text-decoration:none;word-break:break-all}.rpt .sscale{margin:6px 0 14px}.rpt .ssb{position:relative;display:flex;height:30px;border-radius:8px;overflow:visible}.rpt .ssb span{position:relative;background:var(--c);opacity:.28;display:flex;align-items:flex-end}.rpt .ssb span:first-child{border-radius:8px 0 0 8px}.rpt .ssb span:last-child{border-radius:0 8px 8px 0}.rpt .ssb span.on{opacity:1}.rpt .ssb em{position:absolute;left:6px;top:7px;font-style:normal;font-size:10px;font-weight:800;color:#0B1530;white-space:nowrap}.rpt .ssm{position:absolute;top:-5px;width:4px;height:40px;margin-left:-2px;border-radius:3px;background:#0B1530;box-shadow:0 0 0 2px #fff}.rpt .ssn{margin:8px 0 0;font-size:13px;color:#3E4D63}.rpt .sline{font-size:15px}.rpt .cseason{font-weight:800;font-size:15px}'+
+      '.rpt .ssb span:not(.on) em{color:#3E4D63}.rpt .ssn{text-align:left}.rpt .ssn b{color:#0B1530}.rpt .ptab{border:1px solid #E3E9F2;border-radius:12px;overflow:hidden;margin-top:8px}.rpt .ph{display:flex;justify-content:space-between;padding:8px 14px;background:#F4F7FB;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6880}.rpt .prow{display:grid;grid-template-columns:26px 1fr auto 46px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #EEF2F7}.rpt .prow.pnow{background:#FFF9EE}.rpt .prow em{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:#E7EEFA;color:#0B1530}.rpt .prow.pnow em{background:#F5A524;color:#06101F}.rpt .prow b{display:block;font-size:13.5px;color:#0B1530}.rpt .prow span{font-size:11.5px;color:#5A6880}.rpt .prow strong{font-size:15px;color:#16925F;text-align:right}.rpt .prow i{font-style:normal;font-size:12px;font-weight:700;color:#0B1530;white-space:nowrap}.rpt .prow.plate{background:#FAFAFA}.rpt .prow.plate b,.rpt .prow.plate strong{color:#8794A8}.rpt .prow.plate i{color:#B54708}.rpt .meth a{color:#0056D7}.rpt .lead b{color:#0B1530}.rpt .cov{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#F4F7FB;font-size:13px;line-height:1.5;color:#27364D}.rpt .smg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:6px 0 10px}.rpt .smg>div{border:1px solid #E3E9F2;border-radius:12px;padding:12px;display:grid;gap:4px}.rpt .smg small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#5A6880}.rpt .smg b{font:400 22px/1.05 "Bebas Neue",Impact,sans-serif;color:#0B1530}.rpt .smt{margin-bottom:6px}.rpt .splan{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 10px}.rpt .splan.s3{grid-template-columns:repeat(3,minmax(0,1fr))}.rpt .splan>div{border:1px solid #E3E9F2;border-radius:12px;padding:14px;display:grid;gap:3px}.rpt .splan .rb{background:#FFF7E8;border-color:#F5C77A}.rpt .splan small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5A6880}.rpt .splan b{font:400 26px/1 "Bebas Neue",Impact,sans-serif;color:#0B1530;line-height:1}.rpt .splan span{font-size:12.5px;color:#3E4D63}.rpt .sw{font-size:13.5px;color:#27364D}.rpt .trow{border-left:3px solid #1F6BFF}.rpt .tsrc{font-size:12px;font-weight:700;color:#1D5FD0;text-decoration:none;word-break:break-all}.rpt .sscale{margin:6px 0 14px}.rpt .ssb{position:relative;display:flex;height:30px;border-radius:8px;overflow:visible}.rpt .ssb span{position:relative;background:var(--c);opacity:.28;display:flex;align-items:flex-end}.rpt .ssb span:first-child{border-radius:8px 0 0 8px}.rpt .ssb span:last-child{border-radius:0 8px 8px 0}.rpt .ssb span.on{opacity:1}.rpt .ssb em{position:absolute;left:6px;top:7px;font-style:normal;font-size:10px;font-weight:800;color:#0B1530;white-space:nowrap}.rpt .ssm{position:absolute;top:-5px;width:4px;height:40px;margin-left:-2px;border-radius:3px;background:#0B1530;box-shadow:0 0 0 2px #fff}.rpt .ssn{margin:8px 0 0;font-size:13px;color:#3E4D63}.rpt .sline{font-size:15px}.rpt .cseason{font-weight:800;font-size:15px}'+
       '.rpt .cover{background:#020515;color:#fff;border-radius:16px;padding:40px 36px;position:relative;overflow:hidden}.rpt .cover:before{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(31,91,255,.55),transparent 65%)}.rpt .cover *{position:relative}.rpt .brandrow{display:flex;align-items:center;gap:10px;font-size:19px}.rpt .brandrow img{width:34px;height:34px}.rpt .cvk{margin-top:46px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#7FD6FF}.rpt .ct{font:400 54px/1 "Bebas Neue",sans-serif;letter-spacing:1.5px;margin:8px 0 6px}.rpt .cu{color:#A9B4C2;font-size:15px}.rpt .cgrid{display:flex;gap:26px;align-items:center;margin-top:34px}.rpt .cring{flex:none;width:130px;height:130px;border-radius:50%;border:11px solid;display:flex;flex-direction:column;align-items:center;justify-content:center}.rpt .cring b{font:400 52px/1 "Bebas Neue",sans-serif}.rpt .cring small{font-size:9px;letter-spacing:.1em;color:#A9B4C2}.rpt .cmeta{font-size:14px;color:#DCE7F3}.rpt .cmeta b{color:#fff}.rpt .cver{margin-top:28px;padding:10px 14px;border-radius:10px;background:rgba(43,212,143,.12);border:1px solid rgba(43,212,143,.35);color:#BDF5DD;font-size:12.5px;display:inline-block}'+
       '.rpt .kpis{display:flex;flex-wrap:wrap;gap:10px}.rpt .kpi{flex:1 1 150px;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;page-break-inside:avoid}.rpt .kpi .k{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5A6880}.rpt .tg{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;font-size:8.5px;letter-spacing:.04em;vertical-align:1px}.rpt .tg.m{background:#E6F7EF;color:#16925F}.rpt .tg.e{background:#EAF1FF;color:#0056D7}.rpt .kpi .v{font:400 30px/1.1 "Bebas Neue",sans-serif}.rpt .bar{height:6px;background:#EEF2F7;border-radius:6px;overflow:hidden;margin-top:4px}.rpt .bar i{display:block;height:100%;border-radius:6px}'+
       '.rpt .rcat{border:1px solid #E3E9F2;border-radius:14px;padding:16px 18px;margin-top:14px}.rpt .rcat .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.rpt .rcat .hd b{font-size:16px}.rpt .rcat .hd span{font:400 26px/1 "Bebas Neue",sans-serif}.rpt .rcat p.n{color:#3E4D63;margin:8px 0 4px}'+
@@ -1487,37 +1514,65 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       '.rpt table{width:100%;border-collapse:collapse;font-size:12.5px}.rpt th{text-align:left;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#5A6880;padding:7px 6px;border-bottom:2px solid #E3E9F2}.rpt td{padding:7px 6px;border-bottom:1px solid #EEF2F7;vertical-align:top}.rpt .tw{overflow-x:auto}.rpt .g{color:#16925F}.rpt .r{color:#D92D50}'+
       '.rpt .box{border:1px solid #E3E9F2;border-radius:12px;padding:14px 16px;margin-top:10px;page-break-inside:avoid}.rpt .box h4{margin:0 0 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}.rpt ul{margin:0;padding-left:18px}.rpt li{margin:3px 0}.rpt .two{display:flex;flex-wrap:wrap;gap:10px}.rpt .two>.box{flex:1 1 300px}'+
       '.rpt .wk{display:flex;gap:14px;border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid}.rpt .wk .w{flex:none;width:110px;font:400 22px/1.1 "Bebas Neue",sans-serif;color:#0056D7}.rpt .wk .w small{display:block;font:600 11px "DM Sans",sans-serif;color:#5A6880}'+
-      '.rpt .pcard,.rpt .orow{border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid;break-inside:avoid}.rpt .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 10px}.rpt .ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rpt .ph b{text-transform:capitalize}.rpt .ph span{color:#5A6880;font-size:12px;word-break:break-all}.rpt .pt{margin:4px 0 8px;color:#27364D}.rpt .pt em{font-style:normal;color:#5A6880;font-size:12px}.rpt .pk{display:flex;flex-wrap:wrap;gap:6px}.rpt .pk span{padding:3px 8px;border-radius:8px;background:#F4F7FB;font-size:12px;color:#3E4D63}.rpt .crow{display:flex;gap:12px;padding:8px 2px;border-bottom:1px solid #EEF2F7;page-break-inside:avoid;break-inside:avoid}.rpt .crow>span:first-child{flex:0 0 40%;color:#3E4D63}.rpt .crow>span:last-child{flex:1;min-width:0;word-break:break-word}.rpt .orow p{margin:4px 0 8px;color:#3E4D63}.rpt .orow>div{display:flex;flex-wrap:wrap;gap:6px}.rpt .obadge{padding:3px 9px;border-radius:999px;border:1px solid;font-size:11.5px;font-weight:700;text-transform:capitalize}.rpt .keep,.rpt .ctaw{page-break-inside:avoid;break-inside:avoid}.rpt .keep{padding-top:16px;margin-top:-16px}.rpt .keep>h2{margin-top:0}.rpt .ctaw{padding-top:10px}.rpt .wide{min-width:600px}@media(max-width:640px){.rpt.scr .crow{flex-direction:column;gap:2px}.rpt.scr .crow>span:first-child{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5A6880}.rpt.scr .pgrid{grid-template-columns:1fr}.rpt.scr .pad{padding:16px 14px}.rpt.scr .cover{padding:26px 18px}.rpt.scr .ct{font-size:40px}.rpt.scr .cgrid{flex-wrap:wrap;gap:16px;margin-top:24px}.rpt.scr .cring{width:110px;height:110px}.rpt.scr .wk{flex-direction:column;gap:4px}.rpt.scr .wk .w{width:auto}.rpt.scr .rcat{padding:14px}.rpt.scr h2{font-size:26px}.rpt.scr .kpi{flex:1 1 130px}.rpt.scr .two>.box{flex:1 1 100%}}.rpt .cta{margin-top:26px;padding:22px 24px;border-radius:14px;background:#020515;color:#fff;page-break-inside:avoid}.rpt .cta h3{color:#fff;font:400 28px/1.05 "Bebas Neue",sans-serif;letter-spacing:1px;margin:0 0 8px}.rpt .cta p{color:#C9D3DE;margin:6px 0}.rpt .cta a{color:#7FD6FF;font-weight:700;word-break:break-all}.rpt .meth{font-size:11.5px;color:#5A6880;margin-top:14px}</style>';
+      '.rpt .pcard,.rpt .orow{border:1px solid #E3E9F2;border-radius:12px;padding:12px 14px;margin-top:10px;page-break-inside:avoid;break-inside:avoid}.rpt .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 10px}.rpt .ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rpt .ph b{text-transform:capitalize}.rpt .ph span{color:#5A6880;font-size:12px;word-break:break-all}.rpt .pt{margin:4px 0 8px;color:#27364D}.rpt .pt em{font-style:normal;color:#5A6880;font-size:12px}.rpt .pk{display:flex;flex-wrap:wrap;gap:6px}.rpt .pk span{padding:3px 8px;border-radius:8px;background:#F4F7FB;font-size:12px;color:#3E4D63}.rpt .crow{display:flex;gap:12px;padding:8px 2px;border-bottom:1px solid #EEF2F7;page-break-inside:avoid;break-inside:avoid}.rpt .crow>span:first-child{flex:0 0 40%;color:#3E4D63}.rpt .crow>span:last-child{flex:1;min-width:0;word-break:break-word}.rpt .orow p{margin:4px 0 8px;color:#3E4D63}.rpt .orow>div{display:flex;flex-wrap:wrap;gap:6px}.rpt .obadge{padding:3px 9px;border-radius:999px;border:1px solid;font-size:11.5px;font-weight:700;text-transform:capitalize}.rpt .keep,.rpt .ctaw{page-break-inside:avoid;break-inside:avoid}.rpt .keep{padding-top:16px;margin-top:-16px}.rpt .keep>h2{margin-top:0}.rpt .ctaw{padding-top:10px}.rpt .wide{min-width:600px}@media(max-width:640px){.rpt.scr .smg{grid-template-columns:1fr 1fr}.rpt.scr .splan.s3{grid-template-columns:1fr}.rpt.scr .prow{grid-template-columns:26px 1fr 46px}.rpt.scr .prow i{grid-column:2;grid-row:2}.rpt.scr .prow strong{grid-column:3;grid-row:1}.rpt.scr .crow{flex-direction:column;gap:2px}.rpt.scr .crow>span:first-child{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#5A6880}.rpt.scr .pgrid{grid-template-columns:1fr}.rpt.scr .pad{padding:16px 14px}.rpt.scr .cover{padding:26px 18px}.rpt.scr .ct{font-size:40px}.rpt.scr .cgrid{flex-wrap:wrap;gap:16px;margin-top:24px}.rpt.scr .cring{width:110px;height:110px}.rpt.scr .wk{flex-direction:column;gap:4px}.rpt.scr .wk .w{width:auto}.rpt.scr .rcat{padding:14px}.rpt.scr h2{font-size:26px}.rpt.scr .kpi{flex:1 1 130px}.rpt.scr .two>.box{flex:1 1 100%}}.rpt .cta{margin-top:26px;padding:22px 24px;border-radius:14px;background:#020515;color:#fff;page-break-inside:avoid}.rpt .cta h3{color:#fff;font:400 28px/1.05 "Bebas Neue",sans-serif;letter-spacing:1px;margin:0 0 8px}.rpt .cta p{color:#C9D3DE;margin:6px 0}.rpt .cta a{color:#7FD6FF;font-weight:700;word-break:break-all}.rpt .meth{font-size:11.5px;color:#5A6880;margin-top:14px}</style>';
     var logo='<img src="'+LOGO_PNG+'" alt="">';
     var h=css+'<div class="rpt'+(forPdf?'':' scr')+'"><div class="pad">';
     /* cover */
     var sc=i?Math.round(i.score||0):(d&&d.tech!=null?Math.round(d.tech):0);
-    h+='<div class="cover"><div class="brandrow">'+logo+'<span><b style="font-weight:800">SEO</b> Season</span></div><div class="cvk">SEO and AI search audit</div><div class="ct">'+esc(b)+'</div><div class="cu">'+esc(hs)+'</div>'+
+    h+='<div class="cover"><div class="brandrow">'+logo+'<span><b style="font-weight:800">SEO</b> Season</span></div><div class="cvk">Season Report &middot; SEO and AI search audit</div><div class="ct">'+esc(b)+'</div><div class="cu">'+esc(hs)+'</div>'+
       '<div class="cgrid"><div class="cring" style="border-color:'+color(sc)+'"><b>'+sc+'</b><small>OUT OF 100</small></div><div class="cmeta"><span class="cseason" style="color:'+season(sc).col+'">'+season(sc).ic+' Season Score band: '+season(sc).name+'</span><br>Prepared for <b>'+esc(pf.name||'')+'</b>'+(pf.business?', <b>'+esc(pf.business)+'</b>':'')+'<br>'+esc(date)+'<br>'+(i?esc((i.pages||[]).length||1)+' pages crawled':'')+(d?(i?' &middot; ':'')+'4 AI agents':'')+'</div></div>'+
       (i&&i.verification&&i.verification.factsChecked?'<div class="cver">&#10003; Every finding fact-checked against the live '+esc(hs)+' HTML ('+i.verification.factsChecked+' checks'+((i.verification.removed||0)+(d&&d.corrections||0)?', '+((i.verification.removed||0)+(d&&d.corrections||0))+' AI statements corrected':'')+')</div>':'')+'</div>';
     /* summary + scorecard */
-    h+='<div class="sec"><h2>Executive summary</h2>'+'<div class="keep"><p class="sline"><b>Overall score '+sc+' / 100.</b> Season Score band: <b>'+season(sc).name+'</b>, '+esc(season(sc).mean.charAt(0).toLowerCase()+season(sc).mean.slice(1))+'</p>'+seasonScale(sc)+'</div>'+(i?'<p>'+esc(i.executiveSummary)+'</p>':'')+(d&&d.verdict?'<p><b>AI agents verdict:</b> '+esc(d.verdict)+'</p>':'')+'<div class="kpis">';
+    h+='<div class="sec"><h2>Executive summary</h2>'+'<div class="keep"><p class="sline"><b>Overall score '+sc+' / 100.</b> Season Score band: <b>'+season(sc).name+'</b>, '+esc(season(sc).mean.charAt(0).toLowerCase()+season(sc).mean.slice(1))+'</p>'+seasonScale(sc)+(i&&i.coverage?'<p class="cov"><b>What this score is based on.</b> '+esc(covText(covFromFull(i.coverage,(i.pages||[]).length)))+'</p>':'')+'</div>'+(i?'<p>'+esc(i.executiveSummary)+'</p>':'')+(d&&d.verdict?'<p><b>AI agents verdict:</b> '+esc(d.verdict)+'</p>':'')+'<div class="kpis">';
     (i&&i.categories||[]).forEach(function(c){var v=Math.round(c.score||0);h+='<div class="kpi"><div class="k">'+esc(c.name)+' <span class="tg m">Measured</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
     if(d)DT.forEach(function(t){if(d[t[0]]==null)return;var v=Math.round(d[t[0]]);h+='<div class="kpi"><div class="k">'+t[1]+' <span class="tg e">AI-scored</span></div><div class="v">'+v+' / 100</div><div class="bar"><i style="width:'+v+'%;background:'+dcolor(v)+'"></i></div></div>'});
     h+='</div><p class="meth" style="margin-top:8px"><b>Overall score</b> is the average of the four measured areas: technical SEO, on-page SEO, content quality and user experience. Each starts at 100 and loses points for every issue found, more for serious ones. Its Season Score band: Winter 0 to 49, Spring 50 to 69, Summer 70 to 84, Peak Season 85 to 100. <b>Measured:</b> read directly from your pages. <b>AI-scored:</b> rated by our agents from your content. Everything reflects '+esc(hs)+' as it was on '+esc(date)+'.</p></div>';
-    /* season plan: exact points each fix adds back, from the published formula */
+    /* season plan: today's score, and how ready the site will be by its busy season.
+       A fix counts toward readiness only if Google can see it before the season starts,
+       using Google's own published timing for that kind of change. */
     h+=(function(){
-    var fixes=[],W={critical:30,high:18,medium:10,low:4};
-    var cats=(i&&i.categories||[]).map(function(c){var pen=0;(c.issues||[]).forEach(function(x){pen+=W[x.severity]||0});var sc0=Math.round(c.score||0),raw=sc0>6?sc0:(c.name==='Technical SEO'?90:100)-pen;return {name:c.name,raw:raw,issues:c.issues||[]}});
-    var catSc=function(c){return Math.max(6,Math.min(100,c.raw))};
-    cats.forEach(function(c,ci){c.issues.forEach(function(x){if(W[x.severity])fixes.push({ci:ci,x:x,w:W[x.severity]})})});
-    var plan=[],nc=cats.length;
-    if(nc&&fixes.length){var left=fixes.slice();while(left.length&&plan.length<8){var bi=0,bg=-1;left.forEach(function(f,k){var c=cats[f.ci],now=catSc(c);c.raw+=f.w;var g=catSc(c)-now;c.raw-=f.w;if(g>bg){bg=g;bi=k}});var f=left.splice(bi,1)[0],c=cats[f.ci];c.raw+=f.w;var after=Math.round(cats.reduce(function(t,q){return t+catSc(q)},0)/nc);plan.push({x:f.x,area:c.name,gain:(bg/nc),to:after})}}
-    if(plan.length){var tgt=sc<70?70:(sc<85?85:0),hit=0;if(tgt)for(var q=0;q<plan.length;q++){if(plan[q].to>=tgt){hit=q+1;break}}
-      var se2=d&&d.trends&&d.trends.season,ready=null,inSeason=false;
-      if(se2){var rd=new Date(d.trends.at||Date.now()),mm=se2.start-2,yy=rd.getFullYear();if(mm<0){mm+=12;yy-=1}ready=new Date(yy,mm,1);if(ready<rd)ready.setFullYear(ready.getFullYear()+1);var cm=rd.getMonth()+1;inSeason=se2.start<=se2.end?(cm>=se2.start&&cm<=se2.end):(cm>=se2.start||cm<=se2.end)}
-      var goal=tgt?(hit?'<b>'+hit+' fix'+(hit>1?'es':'')+'</b> below take you from '+sc+' to '+plan[hit-1].to+', into '+season(tgt).name+'.':'The fixes below add the most points first.'):'You are in Peak Season. The fixes below keep you there.';
-      var prow=plan.map(function(f,k){var g=f.gain,gs=(Math.round(g*10)/10).toString();return '<div class="prow'+(hit&&k<hit?' pnow':'')+'"><em>'+(k+1)+'</em><div><b>'+esc(tidy(f.x.issue||f.x.title||''))+'</b><span>'+esc(f.area)+' &middot; '+esc(f.x.severity)+'</span></div><strong>+'+gs+'</strong></div>'}).join('');
-      return '<div class="sec"><div class="keep"><h2>Your season plan</h2><p class="lead">'+goal+(ready&&!inSeason?' Aim to finish by <b>'+esc(ready.toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'}))+'</b>.':'')+'</p>'+
-        (se2?'<div class="splan"><div><small>Your busy season</small><b>'+esc(se2.busy)+'</b><span>'+esc(d.trends.industry?d.trends.industry.charAt(0).toUpperCase()+d.trends.industry.slice(1):'')+(d.trends.market?', '+esc(d.trends.market):'')+'</span></div><div class="rb"><small>'+(inSeason?'Your busy season is on now':'Be ready by')+'</small><b>'+(inSeason?'Start with fix 1 today':esc(ready.toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'})))+'</b><span>Season Score now '+sc+' ('+season(sc).name+')</span></div></div><p class="sw">'+esc(se2.why)+' <a class="tsrc" href="'+esc(se2.source)+'" target="_blank" rel="noopener nofollow">Source: '+esc(se2.host)+'</a></p>':'')+
-        '</div><div class="ptab"><div class="ph"><span>Fix, in this order</span><span>Points added</span></div>'+prow+'</div><p class="meth">Points are exact under the Season Score formula: each fix gives back the points its issue took off its area, divided across the 4 areas. Spend time and budget top down: the first fixes move your score the most.'+(se2?' The be-ready date is one month before your busy season starts, because Google can take a few days to a few weeks to crawl a change.':'')+'</p></div>'}
-
-    return ''})();
+    var W={critical:30,high:18,medium:10,low:4},DAY=864e5;
+    var GI='https://www.searchenginejournal.com/google-crawling-indexing-recovery-timing-ranges/591829/',GC='https://developers.google.com/search/docs/appearance/core-updates',GV='https://support.google.com/webmasters/answer/9205520';
+    var T={page:{d:30,l:'About 30 days'},canon:{d:21,l:'1 to 3 weeks'},map:{d:14,l:'Up to 14 days'},move:{d:90,l:'1 to 3 months'},content:{d:120,l:'Days to several months'},speed:{d:28,l:'28 days of visitor data'}};
+    function kind(x,area){var t=String(x.issue||x.title||'').toLowerCase();
+      if(/https/.test(t))return 'move';
+      if(/canonical|homepage versions|duplicate homepage/.test(t))return 'canon';
+      if(/sitemap/.test(t))return 'map';
+      if(/alt[- ]text|\bh1\b|heading|title|meta description|schema|structured data|noindex|\btag\b/.test(t))return 'page';
+      if(/core web vitals|speed|\blcp\b|\bcls\b|\binp\b|slow|page weight|load time/.test(t))return 'speed';
+      if(/thin|content|informational|guide|depth|words|faq|expertise|e-e-a-t|trust|review|blog|case stud|comparison/.test(t))return 'content';
+      return area==='User Experience'?'speed':(area==='Content Quality'?'content':'page')}
+    var cats=(i&&i.categories||[]).map(function(c){var pen=0;(c.issues||[]).forEach(function(x){pen+=W[x.severity]||0});var s0=Math.round(c.score||0),raw=s0>6?s0:(c.name==='Technical SEO'?90:100)-pen;return {name:c.name,raw:raw,issues:c.issues||[]}});
+    var nc=cats.length;if(!nc)return '';
+    function cs(c){return Math.max(6,Math.min(100,c.raw))}
+    function mean(){return cats.reduce(function(t,q){return t+cs(q)},0)/nc}
+    var fixes=[];cats.forEach(function(c,ci){c.issues.forEach(function(x){if(W[x.severity]){var k=kind(x,c.name);fixes.push({ci:ci,x:x,w:W[x.severity],k:k,days:T[k].d,area:c.name})}})});
+    if(!fixes.length)return '';
+    var base=new Date(rep.at||Date.now());base.setHours(0,0,0,0);
+    function fs(dt){return dt.toLocaleDateString('en-US',{day:'numeric',month:'short'})}
+    function fl(dt){return dt.toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'})}
+    var se2=d&&d.trends&&d.trends.season,start=null,inSeason=false;
+    if(se2){start=new Date(base.getFullYear(),se2.start-1,1);if(start<=base)start.setFullYear(start.getFullYear()+1);var cm=base.getMonth()+1;inSeason=se2.start<=se2.end?(cm>=se2.start&&cm<=se2.end):(cm>=se2.start||cm<=se2.end)}
+    fixes.forEach(function(f){if(start){f.by=new Date(start.getTime()-f.days*DAY);f.ok=f.by>=base}else f.ok=true});
+    /* order: fixes that can still make the season first, earliest deadline first (slowest to show starts first), then by points */
+    fixes.sort(function(a,b){if(start){if(a.ok!==b.ok)return a.ok?-1:1;if(a.ok&&+a.by!==+b.by)return a.by-b.by}return (b.w-a.w)||(a.days-b.days)});
+    function proj(pred){var sv=cats.map(function(c){return c.raw});fixes.forEach(function(f){if(pred(f))cats[f.ci].raw+=f.w});var v=Math.round(mean());cats.forEach(function(c,j){c.raw=sv[j]});return v}
+    var sv=cats.map(function(c){return c.raw}),rows=fixes.slice(0,10);rows.forEach(function(f){var c=cats[f.ci],b4=cs(c);c.raw+=f.w;f.g=(cs(c)-b4)/nc});cats.forEach(function(c,j){c.raw=sv[j]});
+    var lead,cards;
+    if(start){
+      var ready=proj(function(f){return f.ok}),later=new Date(base.getTime()+30*DAY),late=proj(function(f){return f.by>=later}),nLate=fixes.filter(function(f){return !f.ok}).length;
+      lead='Today your website scores <b>'+sc+'</b> ('+season(sc).name+'). If each fix below is live by its date, Google can see a score of <b>'+ready+'</b> ('+season(ready).name+') when your busy season starts on <b>'+fl(start)+'</b>.'+(late<ready?' Start a month later and the most you can reach in time is <b>'+late+'</b>.':'')+(nLate?' '+nLate+' fix'+(nLate>1?'es take':' takes')+' longer to show in Google than the time left, so '+(nLate>1?'they count':'it counts')+' from the season after.':'')+(inSeason?' Your busy season is on now, so this plan gets you ready for the next one.':'');
+      cards='<div class="splan s3"><div><small>Today</small><b>'+sc+' &middot; '+esc(season(sc).name)+'</b><span>Season Score now</span></div><div class="rb"><small>Ready by '+esc(fs(start))+'</small><b>'+ready+' &middot; '+esc(season(ready).name)+'</b><span>If each fix is live by its date</span></div><div><small>Your busy season</small><b>'+esc(se2.busy)+'</b><span>'+esc(d.trends.industry?d.trends.industry.charAt(0).toUpperCase()+d.trends.industry.slice(1):'')+(d.trends.market?', '+esc(d.trends.market):'')+'</span></div></div><p class="sw">'+esc(se2.why)+' <a class="tsrc" href="'+esc(se2.source)+'" target="_blank" rel="noopener nofollow">Source: '+esc(se2.host)+'</a></p>';
+    }else{
+      var r30=proj(function(f){return f.days<=30}),rAll=proj(function(){return true});
+      lead='Today your website scores <b>'+sc+'</b> ('+season(sc).name+'). If every fix below is live this week, Google can see about <b>'+r30+'</b> within 30 days and <b>'+rAll+'</b> once the slower content changes are picked up.';
+      cards='<div class="splan s3"><div><small>Today</small><b>'+sc+' &middot; '+esc(season(sc).name)+'</b><span>Season Score now</span></div><div class="rb"><small>In 30 days</small><b>'+r30+' &middot; '+esc(season(r30).name)+'</b><span>If every fix is live this week</span></div><div><small>In about 4 months</small><b>'+rAll+' &middot; '+esc(season(rAll).name)+'</b><span>Once content changes are picked up</span></div></div>';
+    }
+    var prow=rows.map(function(f,k){var gs=(Math.round(f.g*10)/10).toString();return '<div class="prow'+(f.ok?'':' plate')+'"><em>'+(k+1)+'</em><div><b>'+esc(tidy(f.x.issue||f.x.title||''))+'</b><span>'+esc(f.area)+' &middot; '+esc(String(f.x.severity).charAt(0).toUpperCase()+String(f.x.severity).slice(1))+' &middot; shows in Google: '+esc(T[f.k].l.toLowerCase())+'</span></div><i>'+(start?(f.ok?'by '+esc(fs(f.by)):'next season'):esc(T[f.k].l))+'</i><strong>+'+gs+'</strong></div>'}).join('');
+    return '<div class="sec"><div class="keep"><h2>Your season plan</h2><p class="lead">'+lead+'</p>'+cards+'</div>'+
+      '<div class="ptab"><div class="ph"><span>Fix, in this order</span><span>'+(start?'Apply by':'Shows in Google')+' &nbsp; Points</span></div>'+prow+'</div>'+
+      '<p class="meth">How this works: today&rsquo;s score uses the open Season Score formula, and each fix gives back exactly the points its issue took off. A fix only counts toward your ready score if Google can see it before your busy season starts. How long Google takes depends on the kind of change: known pages are refreshed about every 30 days, canonical changes take 1 to 3 weeks and site moves 1 to 3 months (<a href="'+GI+'" target="_blank" rel="noopener nofollow">Gary Illyes, Google</a>); content improvements can take a few days to several months (<a href="'+GC+'" target="_blank" rel="noopener nofollow">Google Search Central</a>); Core Web Vitals use the last 28 days of visitor data (<a href="'+GV+'" target="_blank" rel="noopener nofollow">Google Search Console Help</a>). We use Google&rsquo;s typical figure, or the safer end of its range for content. These are when Google is likely to see a fix, not a promise of rankings.</p></div>'
+    })();
     if(d&&(d.win||d.gap))h+='<div class="two">'+(d.win?'<div class="box"><h4 class="g">Biggest strength</h4>'+esc(d.win)+'</div>':'')+(d.gap?'<div class="box"><h4 class="r">Most urgent gap</h4>'+esc(d.gap)+'</div>':'')+'</div>';
     /* categories */
     if(i){
@@ -1532,6 +1587,14 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       if((i.findings||[]).length){h+='<div class="sec"><h2>Site-wide problems</h2>'+i.findings.map(function(f){var k=sevC[f.severity]||'#5A6880';return '<div class="iss" style="border-left-color:'+k+'"><h4>'+esc(f.title)+'<span style="background:'+k+'">'+esc(f.severity)+'</span></h4><p>'+esc(f.detail)+'</p>'+(f.fix?'<p><b>Fix:</b> '+esc(f.fix)+'</p>':'')+((f.urls||[]).length?'<p class="note">Affected: '+f.urls.map(esc).join(', ')+'</p>':'')+'</div>'}).join('')+'</div>'}
       if((i.pages||[]).length){var pc=i.pages.map(function(p){var path=p.url.replace(/^https?:\/\/[^/]+/,'')||'/';return '<div class="pcard"><div class="ph"><b>'+esc(p.type)+' page</b><span>'+esc(path.slice(0,48))+'</span></div><div class="pt">'+esc((p.title||'No title').slice(0,80))+' <em>('+(p.titleLen||0)+' chars)</em></div><div class="pk"><span>Words <b>'+(p.words||0)+'</b></span><span>H1 <b>'+(p.h1||0)+'</b></span><span>Meta '+V(p.meta)+'</span><span>Alt <b>'+(p.imgs?p.alt+'%':'n/a')+'</b></span><span>Indexable '+V(p.indexable)+'</span><span>Schema '+((p.schema||[]).length?'<b>'+esc(p.schema.slice(0,3).join(', '))+'</b>':'<b class="r">None</b>')+'</span></div></div>'});
         h+='<div class="sec"><div class="keep"><h2>Pages checked one by one</h2>'+pc[0]+'</div><div class="'+(forPdf?'pflow':'pgrid')+'">'+pc.slice(1).join('')+'</div></div>'}
+      if(i.coverage&&i.coverage.sitemap&&i.coverage.sitemap.found){var sm=i.coverage.sitemap,bt=sm.byType||{},wd=sm.withDate||0,sh='';
+        var dd=function(x){try{return new Date(x+'T00:00:00').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'})}catch(e){return x}};
+        var src=String(sm.source||'').replace(/^https?:\/\/[^/]+/,'')||'/sitemap.xml';
+        var chips=Object.keys(bt).sort(function(a,b){return bt[b]-bt[a]}).map(function(k){return '<span>'+esc(k==='home'?'home':(TNAME[k]||k))+' <b>'+bt[k]+'</b></span>'}).join('');
+        h+='<div class="sec"><div class="keep"><h2>Your sitemap at a glance</h2><div class="smg"><div><small>Pages listed</small><b>'+(sm.complete?'':'at least ')+sm.total+'</b></div><div><small>Updated in the last 12 months</small><b>'+(wd?sm.updated12m+' of '+wd:'No dates')+'</b></div><div><small>Newest update</small><b>'+(sm.newest?esc(dd(sm.newest)):'Not given')+'</b></div><div><small>Oldest update</small><b>'+(sm.oldest?esc(dd(sm.oldest)):'Not given')+'</b></div></div>'+
+          '<div class="pk smt">'+chips+'</div>'+
+          (function(){if(wd<10||!(sm.topDateShare>=0.9)||!sm.topDate)return '';var age=Math.abs(Date.now()-Date.parse(sm.topDate+'T00:00:00'))/864e5;if(age>3)return '';return '<p class="sw"><b>Worth fixing:</b> almost every page in your sitemap carries the same recent date ('+esc(dd(sm.topDate))+'), so the dates look set when the sitemap is made, not when each page changed. Google says that when these dates do not match real changes, it eventually stops believing them (<a href="https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping" target="_blank" rel="noopener nofollow">Google Search Central</a>). Set each date to when that page really changed.</p>'})()+
+          '<p class="meth">Read from your sitemap ('+esc(src)+'). Kinds of page are worked out from each address, so treat them as a guide. Dates are the last-changed dates your sitemap gives'+(wd<sm.total?'; '+(sm.total-wd)+' page'+(sm.total-wd===1?' has':'s have')+' no date':'')+'. Google uses these dates only when they are consistently and verifiably accurate (<a href="https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap" target="_blank" rel="noopener nofollow">Google Search Central</a>), so keep them true to real page changes.</p></div></div>'}
       var f=i.facts||{};
       var ckr=
         [['Platform',esc(f.platform||'Not identified')],['HTTPS',V(f.https)],['Indexable by Google',V(f.indexable)],['Title tag',f.title?esc(f.title.slice(0,70))+' ('+f.titleLen+' chars)':'<b class="r">Missing</b>'],['Meta description',f.meta?esc(f.meta.slice(0,90))+' ('+f.metaLen+' chars)':'<b class="r">Missing</b>'],['Canonical tag',f.canonical?'<b class="g">Set</b>':'<b class="r">Missing</b>'],['H1 headings',esc(f.h1)+(f.h1Text?' ("'+esc(f.h1Text.slice(0,60))+'")':'')],['Structured data',(f.schema||[]).length?esc(f.schema.join(', ')):'<b class="r">None</b>'],['Open Graph and Twitter cards',V(f.og)+' / '+V(f.twitter)],['Mobile viewport',V(f.viewport)],['Language',f.lang?esc(f.lang):'<b class="r">Not set</b>'],['Images with alt text',f.imgs?f.alt+'% of '+f.imgs:'No images'],['Internal links',esc(f.links)],['Words on the page',esc(f.words)],['robots.txt and sitemap',V(f.robots)+' / '+V(f.sitemap)],['Search engine verification tag in the page',(f.verified||[]).length?'<b class="g">'+esc(f.verified.join(', '))+'</b>':'Not in the page (the site may be verified another way, such as DNS)']]
@@ -1583,7 +1646,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   }
   function renderReport(){
     if(!full)return;fixMode();$('preview').hidden=true;$('ubar').classList.remove('on');
-    $('report').innerHTML='<div class="rep-tools"><b>Your full report</b><button class="btn" id="pdfBtn" type="button">Download PDF <span class="arr" aria-hidden="true">&#8595;</span></button></div><div class="paper">'+reportHtml(full,lastLink||(savedId?location.origin+'/offer?r='+savedId:''),false)+'</div>';
+    $('report').innerHTML='<div class="rep-tools"><b>Your Season Report</b><button class="btn" id="pdfBtn" type="button">Download PDF <span class="arr" aria-hidden="true">&#8595;</span></button></div><div class="paper">'+reportHtml(full,lastLink||(savedId?location.origin+'/offer?r='+savedId:''),false)+'</div>';
     $('pdfBtn').addEventListener('click',function(){makePdf()});
   }
 
@@ -1596,9 +1659,9 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var link=lastLink||(savedId?location.origin+'/offer?r='+savedId:'');
     return loadLib().then(function(){
       var b=(full.preparedFor&&full.preparedFor.business)||host(full.url);
-      var name='SEO-Season-audit-'+b.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'-'+new Date(full.at||Date.now()).toISOString().slice(0,10)+'.pdf';
+      var name='SEO-Season-Report-'+b.replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')+'-'+new Date(full.at||Date.now()).toISOString().slice(0,10)+'.pdf';
       var box=document.createElement('div');box.innerHTML=reportHtml(full,link,true);var y=window.scrollY;window.scrollTo(0,0);
-      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.iss','.box','.kpi','.wk','.ctaw','tr','.cover','h2','h3','p','li','.rcat .hd','.pcard','.orow','.crow','.keep','.prow','.splan']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
+      return window.html2pdf().set({margin:[10,10,12,10],filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['.iss','.box','.kpi','.wk','.ctaw','tr','.cover','h2','h3','p','li','.rcat .hd','.pcard','.orow','.crow','.keep','.prow','.splan','.smg','.cov']}}).from(box).save().then(function(){window.scrollTo(0,y)},function(e){window.scrollTo(0,y);throw e});
     }).catch(function(){showErr($('pmErr'),'The PDF could not be built in this browser. Your report link still works.')}).finally(function(){if(btn){btn.innerHTML=old;btn.disabled=false}});
   }
 
@@ -1654,8 +1717,8 @@ var RG=document.getElementById('ssxRing');function ring(v,c){if(!RG)return;RG.st
 var MN=['Many issues, including serious ones.','Several important issues to fix.','A handful of issues left to fix.','Few issues found.'],ME=document.getElementById('ssxMean'),M=document.getElementById('ssxM'),L=document.getElementById('ssxS'),cards=[].slice.call(document.querySelectorAll('#ssxCards .ssx-sb'));
 function band(v){var k=0;S.forEach(function(x,j){if(v>=x[0])k=j});return k}
 function show(v){var k=band(v);N.textContent=v;M.style.left=v+'%';L.textContent=S[k][3]+' '+S[k][1];L.parentNode.style.setProperty('--sc',S[k][2]);ring(v,S[k][2]);cards.forEach(function(c,j){c.classList.toggle('on',j===k)});if(ME)ME.textContent=MN[k]}
-var seq=[34,58,77,91],i=2,cur=77,run=null,vis=false,reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function step(){var to=seq[i=(i+1)%seq.length],from=cur,t0=performance.now();M.style.left=to+'%';ring(to,S[band(to)][2]);(function f(t){var p=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-p,3),v=Math.round(from+(to-from)*e);N.textContent=v;var k=band(v);L.textContent=S[k][3]+' '+S[k][1];L.parentNode.style.setProperty('--sc',S[k][2]);cards.forEach(function(c,j){c.classList.toggle('on',j===k)});if(ME)ME.textContent=MN[k];if(p<1)requestAnimationFrame(f);else cur=to})(t0)}
+var seq=[77,89],i=0,cur=77,WH=[].slice.call(document.querySelectorAll('#ssxWhen span')),run=null,vis=false,reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function step(){var to=seq[i=(i+1)%seq.length],from=cur,t0=performance.now();WH.forEach(function(w,j){w.classList.toggle('on',j===i)});M.style.left=to+'%';ring(to,S[band(to)][2]);(function f(t){var p=Math.min(1,(t-t0)/1400),e=1-Math.pow(1-p,3),v=Math.round(from+(to-from)*e);N.textContent=v;var k=band(v);L.textContent=S[k][3]+' '+S[k][1];L.parentNode.style.setProperty('--sc',S[k][2]);cards.forEach(function(c,j){c.classList.toggle('on',j===k)});if(ME)ME.textContent=MN[k];if(p<1)requestAnimationFrame(f);else cur=to})(t0)}
 show(77);
 if(!reduce&&'IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){vis=e.isIntersecting;if(vis&&!run)run=setInterval(step,3000);if(!vis&&run){clearInterval(run);run=null}})},{threshold:.3}).observe(document.getElementById('ssxDemo'))}
 }
