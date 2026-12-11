@@ -392,6 +392,10 @@ const PUBLIC_ACTIONS: ReadonlySet<string> = new Set([
   "offer_lead",
   "offer_report_get",
   "offer_request",
+  "offer_track",          /* visitor timeline: whitelisted events only, capped per call */
+  "offer_signin",         /* email (with code) or Google ID token checked with Google */
+  "offer_code_send",      /* email code: per email, per IP and per 30 s limits */
+  "offer_visitors_get",   /* owner view: refused without the test key */
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
