@@ -44,8 +44,8 @@ body{margin:0;background:var(--night);color:var(--ink);font:400 17px/1.65 "DM Sa
 a{color:inherit}img{max-width:100%;display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 .bebas{font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:1.2px}
-h1,h2,h3{margin:0;font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.02}
-h1{font-size:clamp(46px,7.2vw,86px);letter-spacing:1.5px}
+h1,h2,h3,.h1x{margin:0;font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.02}
+h1,.h1x{font-size:clamp(46px,7.2vw,86px);letter-spacing:1.5px}
 h2{font-size:clamp(38px,5vw,58px);letter-spacing:1px}
 h2 .lite{font-weight:400;opacity:.78}
 .hl{background:linear-gradient(90deg,#3FB6FF,#0068FF);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -60,6 +60,27 @@ h2 .lite{font-weight:400;opacity:.78}
 .btn[disabled]{opacity:.6;cursor:wait;transform:none}
 .stars{color:#FFC233;letter-spacing:2px}
 /* hero */
+/* rotating hero headline: all versions share one grid cell, so the height never jumps */
+.hlr{display:grid;margin:0 auto}
+.hli{grid-area:1/1;align-self:center;visibility:hidden}
+.hli.on,.hli.out{visibility:visible}
+.hli .w{display:inline-block;opacity:0;filter:blur(12px);transform:translateY(.28em) scale(.98);transition:opacity .7s cubic-bezier(.2,.7,.2,1),filter .7s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i)*48ms)}
+.hli.on .w{opacity:1;filter:blur(0);transform:none}
+.hli.out .w{opacity:0;filter:blur(10px);transform:translateY(-.22em);transition-duration:.45s,.45s,.5s;transition-delay:calc(var(--i)*22ms)}
+.hli .hl-u{background-image:linear-gradient(90deg,#3FB6FF 0%,#0068FF 35%,#8FD8FF 50%,#0068FF 65%,#3FB6FF 100%);background-size:220% 100%;background-position:100% 0}
+.hli.on .hl-u{animation:hlShine 2.4s ease .9s 1 both}
+@keyframes hlShine{from{background-position:100% 0}to{background-position:0 0}}
+.hli .hl-u:after{transform:scaleX(0);transform-origin:left;transition:transform .8s cubic-bezier(.16,1,.3,1) .75s}
+.hli.on .hl-u:after{transform:scaleX(1)}
+.hli.out .hl-u:after{transform:scaleX(0);transform-origin:right;transition-delay:0s;transition-duration:.35s}
+.hlp{display:flex;justify-content:center;gap:7px;margin:18px auto 0;height:3px}
+.hlp i{width:22px;height:3px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;position:relative}
+.hlp i:after{content:"";position:absolute;inset:0;border-radius:3px;background:linear-gradient(90deg,#3FB6FF,#0068FF);transform:scaleX(0);transform-origin:left}
+.hlp i.on{width:40px;transition:width .5s ease}.hlp i.on:after{animation:hlBar var(--hlt,5.2s) linear forwards}
+.hlp i.done:after{transform:scaleX(1);opacity:.45}
+.hlp.paused i.on:after{animation-play-state:paused}
+@keyframes hlBar{to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.hli .w{transition:none;filter:none;transform:none}.hli.on .hl-u{animation:none}.hli .hl-u:after{transform:none;transition:none}.hlp{display:none}}
 .hero{position:relative;padding:148px 0 40px;text-align:center;overflow:hidden;background:radial-gradient(70% 60% at 50% 0%,#1238C9 0%,rgba(18,56,201,.35) 35%,transparent 70%),var(--night)}
 .hero:before{content:"";position:absolute;inset:auto -10% -30% -10%;height:60%;background:radial-gradient(60% 70% at 50% 100%,rgba(0,157,255,.28),transparent 70%);pointer-events:none}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:13.5px;color:#DDE6F0;margin-bottom:26px}
@@ -569,7 +590,14 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 <section class="hero" id="audit">
   <div class="wrap">
     <div class="badge"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>Rated 4.9 out of 5 by 2,085 clients</span></div>
-    <h1>Get a professional SEO audit <span class="hl hl-u">for free</span> and find what is holding your site back.</h1>
+    <div class="hlr" id="hlr">
+      <h1 class="hli on">Get a professional SEO audit <span class="hl hl-u">for free</span> and find what is holding your site back.</h1>
+      <p class="h1x hli" aria-hidden="true">See how Google and ChatGPT see your website, <span class="hl hl-u">for free</span>, in about 60 seconds.</p>
+      <p class="h1x hli" aria-hidden="true">Stop guessing why you are not on page one. Get the real reasons <span class="hl hl-u">for free</span>.</p>
+      <p class="h1x hli" aria-hidden="true">Every page checked and every fix explained in plain English, <span class="hl hl-u">for free</span>.</p>
+      <p class="h1x hli" aria-hidden="true">Get your fix list <span class="hl hl-u">for free</span>, ranked by what will move your rankings most.</p>
+    </div>
+    <div class="hlp" id="hlp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <p class="sub">Enter your website. In about 60 seconds you get your score and a plain-English fix list. Then four AI agents check how Google and AI search see you, and you can download it all as a PDF.</p>
     <form class="auditbox" id="auditForm" novalidate>
       <label class="sr" for="url">Your website</label>
@@ -1326,6 +1354,23 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('leadBtn').disabled=true;
     api(d).then(function(r){$('leadBtn').disabled=false;if(r&&r.success){$('leadForm').style.display='none';$('leadOk').classList.add('on')}else{showErr($('leadErr'),(r&&r.error)||'Something went wrong. Please try again.')}}).catch(function(){$('leadBtn').disabled=false;showErr($('leadErr'),'Connection problem. Please try again.')});
   });
+})();
+
+/* hero headline rotation: the first line is the real H1 and shows at once (good for LCP); then each version arrives word by word, sharpening out of a soft blur, and leaves the same way */
+(function(){var box=document.getElementById('hlr'),bar=document.getElementById('hlp');if(!box)return;var it=[].slice.call(box.querySelectorAll('.hli'));if(it.length<2)return;
+var bars=bar?[].slice.call(bar.children):[];
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){if(bar)bar.style.display='none';return}
+function wrapWords(el){var n=0;[].slice.call(el.childNodes).forEach(function(c){if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(t){if(!t)return;if(/^\s+$/.test(t)){f.appendChild(document.createTextNode(t));return}var sp=document.createElement('span');sp.className='w';sp.style.setProperty('--i',n++);sp.textContent=t;f.appendChild(sp)});el.replaceChild(f,c)}else if(c.nodeType===1){c.classList.add('w');c.style.setProperty('--i',n++)}})}
+var HOLD=5200,cur=0,timer=null,left=HOLD,t0=0,paused=false;
+function mark(){bars.forEach(function(b,i){b.classList.toggle('on',i===cur);b.classList.toggle('done',i<cur);if(i===cur){b.style.animation='none';void b.offsetWidth;b.style.animation=''}})}
+function go(){var a=it[cur];cur=(cur+1)%it.length;var b=it[cur];a.classList.remove('on');a.classList.add('out');setTimeout(function(){a.classList.remove('out')},800);setTimeout(function(){b.classList.add('on')},260);mark();arm(HOLD)}
+function arm(ms){clearTimeout(timer);left=ms;t0=Date.now();timer=setTimeout(go,ms)}
+function pause(){if(paused)return;paused=true;clearTimeout(timer);left=Math.max(400,left-(Date.now()-t0));if(bar)bar.classList.add('paused')}
+function resume(){if(!paused)return;paused=false;if(bar)bar.classList.remove('paused');arm(left)}
+if(bar)bar.style.setProperty('--hlt',HOLD+'ms');
+it.forEach(wrapWords);mark();arm(HOLD);
+document.addEventListener('visibilitychange',function(){document.hidden?pause():resume()});
+box.addEventListener('mouseenter',pause);box.addEventListener('mouseleave',resume);
 })();
 </script>
 </body>
