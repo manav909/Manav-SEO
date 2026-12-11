@@ -1303,14 +1303,16 @@ Return ONLY raw JSON:
        Stored as a hash in bd_settings "offer_code_<sha(email)>" for 10 minutes, 5 tries. ── */
     const emailKey = (e: string) => "offer_code_" + createHash("sha256").update(String(e).trim().toLowerCase()).digest("hex").slice(0, 32);
     const codeHash = (e: string, c: string) => createHash("sha256").update(String(e).trim().toLowerCase() + ":" + String(c).trim() + ":ss-offer").digest("hex");
+    let mailWhy = "";
     const resend = async (to: string, subject: string, html: string, text: string): Promise<boolean> => {
       const KEY = process.env.RESEND_API_KEY;
-      if (!KEY) return false;
+      if (!KEY) { mailWhy = "no_key"; return false; }
       try {
         const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({ from: "SEO Season <noreply@seoseason.com>", reply_to: "manav@seoseason.com", to: [to], subject, html, text }) });
+        if (!r.ok) mailWhy = "http_" + r.status + ": " + (await r.text().catch(() => "")).slice(0, 300);
         return r.ok;
-      } catch { return false; }
+      } catch (e: any) { mailWhy = "error: " + String(e?.message || e).slice(0, 200); return false; }
     };
     const checkCode = async (email: string, code: string): Promise<string> => {
       const key = emailKey(email);
@@ -1337,7 +1339,7 @@ Return ONLY raw JSON:
       const biz = String(body.business || "").trim().slice(0, 80);
       const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#14213D;max-width:520px"><p>Hi ${String(body.name || "").trim().slice(0, 60).replace(/[<>&]/g, "") || "there"},</p><p>Your SEO Season code${biz ? " for the " + biz.replace(/[<>&]/g, "") + " Season Report" : ""} is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:10px 0">${code}</p><p>It works for 10 minutes. If you did not ask for it, you can ignore this email.</p><p style="color:#5A6880;font-size:13px">SEO Season, seoseason.com</p></div>`;
       const sent = await resend(email, `${code} is your SEO Season code`, html, `Your SEO Season code is ${code}. It works for 10 minutes. If you did not ask for it, ignore this email.`);
-      if (!sent) return ok(res, { success: false, error: "We could not send the code just now. Please check the email address or try again in a minute." });
+      if (!sent) { await writeKey("offer_mail_status", { ok: false, at: new Date().toISOString(), why: mailWhy }); return ok(res, { success: false, error: "We could not send the code just now. Please check the email address or try again in a minute.", ...(isTester ? { why: mailWhy } : {}) }); }
       await writeKey(key, { hash: codeHash(email, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, day: today, sent: dayN + 1, lastAt: new Date().toISOString(), vid });
       iday.ips = { ...(iday.ips || {}), [fwd]: (iday.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_code_log", iday);
