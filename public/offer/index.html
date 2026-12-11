@@ -1618,10 +1618,27 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var btn=$('pmCode').hidden?$('pmBtn'):$('pmResend'),old=btn.innerHTML;btn.disabled=true;btn.innerHTML='Sending your code...';
     api({action:'offer_code_send',tester:TESTER,vid:VID,email:pend.email,name:pend.name,business:pend.business,purpose:'unlock'}).then(function(r){
       btn.disabled=false;btn.innerHTML=old;
+      if(r&&r.mailDown){unlockDirect();return}
       if(!r||!r.success){showErr($('pmCode').hidden?$('pmErr'):$('pmCodeErr'),(r&&r.error)||'We could not send the code. Please try again.');return}
       $('pmCodeText').innerHTML='We sent a 6-digit code to <b>'+esc(r.sentTo||pend.email)+'</b>.';
       $('pdfForm').hidden=true;$('pmCode').hidden=false;$('pmCodeErr').classList.remove('on');$('pmCodeIn').value='';setTimeout(function(){$('pmCodeIn').focus()},60);
     }).catch(function(){btn.disabled=false;btn.innerHTML=old;showErr($('pmCode').hidden?$('pmErr'):$('pmCodeErr'),'Connection problem. Please try again.')});
+  }
+  /* while email sending is not set up, unlock straight away (the lead is marked not verified on our side) */
+  function unlockDirect(){
+    var btn=$('pmBtn');btn.disabled=true;btn.innerHTML='Preparing your report...';
+    api({action:'offer_lead',tester:TESTER,vid:VID,name:pend.name,business:pend.business,whatsapp:pend.whatsapp,email:pend.email,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
+      btn.disabled=false;btn.innerHTML='Send my code <span class="arr" aria-hidden="true">&#8594;</span>';
+      if(!r||!r.success||!r.report){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
+      setMe({name:pend.name,business:pend.business,wa:1,email:pend.email});
+      full=r.report;lastLink=r.link;
+      $('pmDoneTitle').innerHTML='Your report is <span class="hl">ready.</span>';
+      $('pmDoneText').textContent='It is open below and your PDF is downloading. Keep your private link to open it again any time:';
+      $('pmSentTo').textContent=r.link;$('pmSentTo').nextElementSibling.textContent='Save it, or open it on your phone later.';
+      $('pdfForm').hidden=true;$('pmCode').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');$('ulEyebrow').textContent='Done · your report is open';
+      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(pend.business||host(run.url))+'</span> Season Report is unlocked';$('ulList').hidden=true;if($('ulProg'))$('ulProg').hidden=true;if($('ulVal'))$('ulVal').hidden=true;if($('ulSub'))$('ulSub').hidden=true;
+      renderReport();makePdf();
+    }).catch(function(){btn.disabled=false;btn.innerHTML='Send my code <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmErr'),'Connection problem. Please try again.')});
   }
   $('pmCodeIn').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,6);if(this.value.length===6)$('pmCode').requestSubmit()});
   $('pmResend').addEventListener('click',function(){if(pend)sendCode()});
@@ -1855,7 +1872,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)){showErr($('cmpErr'),'Please add a valid email.');$('cmpEmail').focus();return}
       var bt=$('cmpBtn'),lbl=bt.innerHTML;bt.disabled=true;
       if($('cmpCodeRow').hidden){bt.innerHTML='Sending your code...';
-        api({action:'offer_code_send',email:em,name:nm,purpose:'signin',vid:VID,tester:TESTER}).then(function(r){bt.disabled=false;bt.innerHTML=lbl;if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'We could not send the code. Please try again.');return}
+        api({action:'offer_code_send',email:em,name:nm,purpose:'signin',vid:VID,tester:TESTER}).then(function(r){bt.disabled=false;bt.innerHTML=lbl;if(r&&r.mailDown){api({action:'offer_signin',name:nm,email:em,vid:VID,tester:TESTER}).then(function(r2){if(!r2||!r2.success){showErr($('cmpErr'),(r2&&r2.error)||'Something went wrong. Please try again.');return}setMe({name:nm,email:em});go()});return}if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'We could not send the code. Please try again.');return}
           $('cmpCodeText').innerHTML='We sent a 6-digit code to <b>'+esc(r.sentTo||em)+'</b>. Enter it to continue.';$('cmpCodeRow').hidden=false;bt.innerHTML='Verify and continue <span class="arr" aria-hidden="true">&#8594;</span>';setTimeout(function(){$('cmpCode').focus()},60)}).catch(function(){bt.disabled=false;bt.innerHTML=lbl;showErr($('cmpErr'),'Connection problem. Please try again.')});return}
       var cd=$('cmpCode').value.replace(/\D/g,'');if(cd.length!==6){bt.disabled=false;showErr($('cmpErr'),'Please enter the 6-digit code from the email.');$('cmpCode').focus();return}
       bt.innerHTML='Checking your code...';

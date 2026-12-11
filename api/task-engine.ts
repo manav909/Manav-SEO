@@ -1339,7 +1339,7 @@ Return ONLY raw JSON:
       const biz = String(body.business || "").trim().slice(0, 80);
       const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#14213D;max-width:520px"><p>Hi ${String(body.name || "").trim().slice(0, 60).replace(/[<>&]/g, "") || "there"},</p><p>Your SEO Season code${biz ? " for the " + biz.replace(/[<>&]/g, "") + " Season Report" : ""} is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:10px 0">${code}</p><p>It works for 10 minutes. If you did not ask for it, you can ignore this email.</p><p style="color:#5A6880;font-size:13px">SEO Season, seoseason.com</p></div>`;
       const sent = await resend(email, `${code} is your SEO Season code`, html, `Your SEO Season code is ${code}. It works for 10 minutes. If you did not ask for it, ignore this email.`);
-      if (!sent) { await writeKey("offer_mail_status", { ok: false, at: new Date().toISOString(), why: mailWhy }); return ok(res, { success: false, error: "We could not send the code just now. Please check the email address or try again in a minute.", ...(isTester ? { why: mailWhy } : {}) }); }
+      if (!sent) { await writeKey("offer_mail_status", { ok: false, at: new Date().toISOString(), why: mailWhy }); return ok(res, { success: false, mailDown: mailWhy === "no_key", error: "We could not send the code just now. Please check the email address or try again in a minute.", ...(isTester ? { why: mailWhy } : {}) }); }
       await writeKey(key, { hash: codeHash(email, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, day: today, sent: dayN + 1, lastAt: new Date().toISOString(), vid });
       iday.ips = { ...(iday.ips || {}), [fwd]: (iday.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_code_log", iday);
@@ -1370,9 +1370,9 @@ Return ONLY raw JSON:
       const name = String(body.name || "").trim().slice(0, 120);
       const email = String(body.email || "").trim().slice(0, 160);
       if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "Please add your name and a valid email." });
-      const cerr = await checkCode(email, String(body.code || ""));
-      if (cerr) return ok(res, { success: false, error: cerr, code: true });
-      await visitorUpdate({ identity: { name, email, emailVerified: true }, events: [{ e: "verified", d: { email, purpose: "signin" } }, { e: "signin", d: { method: "email", email } }] });
+      const mailOk = !!process.env.RESEND_API_KEY;
+      if (mailOk) { const cerr = await checkCode(email, String(body.code || "")); if (cerr) return ok(res, { success: false, error: cerr, code: true }); }
+      await visitorUpdate({ identity: { name, email, emailVerified: mailOk }, events: [...(mailOk ? [{ e: "verified", d: { email, purpose: "signin" } }] : []), { e: "signin", d: { method: "email", email, verified: mailOk } }] });
       return ok(res, { success: true, name, email, limit: 10 });
     }
     /* offer_visitors_get: the owner's view of visitors and their timelines (test key only) */
@@ -1498,8 +1498,8 @@ Return ONLY raw JSON:
       const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
       if (!isTester && (day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
       /* the email must be proven with the code we sent to it */
-      const cerr = await checkCode(email, String(body.code || ""));
-      if (cerr) return ok(res, { success: false, error: cerr, code: true });
+      const mailOk = !!process.env.RESEND_API_KEY;
+      if (mailOk) { const cerr = await checkCode(email, String(body.code || "")); if (cerr) return ok(res, { success: false, error: cerr, code: true }); }
       day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_lead_log", day);
       const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
@@ -1511,12 +1511,12 @@ Return ONLY raw JSON:
         business: rep.preparedFor.business,
         score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
         topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
-        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today, emailVerified: true, whatsappVerified: false,
+        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today, emailVerified: mailOk, whatsappVerified: false,
       };
       (lead as any).vid = vid || "";
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
-      await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, emailVerified: true, business: lead.business }, events: [{ e: "verified", d: { email, purpose: "unlock" } }, { e: "unlock", d: { url, reportId: id, score: lead.score } }] });
+      await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, emailVerified: mailOk, business: lead.business }, events: [...(mailOk ? [{ e: "verified", d: { email, purpose: "unlock" } }] : []), { e: "unlock", d: { url, reportId: id, score: lead.score, verified: mailOk } }] });
       try {
         await sendLeadEmail({ toManav: true, toLead: undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
@@ -1524,6 +1524,7 @@ Return ONLY raw JSON:
       const scoreTxt = typeof lead.score === "number" ? String(lead.score) : "";
       const rhtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#14213D;max-width:560px"><p>Hi ${name.replace(/[<>&]/g, "")},</p><p>Your ${bizName ? bizName + " " : ""}Season Report is ready${scoreTxt ? ". Your Season Score today: <b>" + scoreTxt + " out of 100</b>" : ""}.</p><p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#1F6BFF;color:#fff;text-decoration:none;font-weight:bold">Open my Season Report</a></p><p>Inside: every fix with the points it adds and the date to have it live, your score when customers come, and a PDF you can download and hand to your developer.</p><p>This link is private to you: ${link}</p><p>Want us to fix it for you? Just reply to this email.</p><p style="color:#5A6880;font-size:13px">Manav, SEO Season, seoseason.com</p></div>`;
       const mailed = await resend(email, `Your ${bizName ? bizName + " " : ""}Season Report is ready`, rhtml, `Hi ${name}, your ${bizName ? bizName + " " : ""}Season Report is ready. Open it here: ${link}`);
+      if (!mailOk) return ok(res, { success: true, emailed: false, unverified: true, id, link, report: rep });
       return ok(res, { success: true, emailed: mailed, sentTo: email.replace(/^(.)[^@]*(@.*)$/, "$1***$2"), ...(isTester ? { id, link } : {}) });
     }
     /* offer_request */
