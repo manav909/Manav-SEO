@@ -47,6 +47,8 @@ a{color:inherit}img{max-width:100%;display:block}
 .bebas{font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:1.2px}
 h1,h2,h3,.h1x{margin:0;font-family:"Bebas Neue",Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.02}
 h1,.h1x{font-size:clamp(46px,7.2vw,86px);letter-spacing:1.5px}
+/* the hero headline always sits on one line from tablet up, shrinking with the screen */
+@media(min-width:700px){#hlr .hli{white-space:nowrap;font-size:min(70px,calc((100vw - 72px)/16.4))}}
 h2{font-size:clamp(38px,5vw,58px);letter-spacing:1px}
 h2 .lite{font-weight:400;opacity:.78}
 .hl{background:linear-gradient(90deg,#3FB6FF,#0068FF);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -829,11 +831,11 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   <div class="wrap">
     <div class="badge"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span><span class="dsk">Rated </span>4.9 out of 5 <span class="dsk">from 2,085 reviews</span><span class="mob">from 2,085 reviews</span></span></div>
     <div class="hlr" id="hlr">
-      <h1 class="hli on">Get a professional SEO audit <span class="hl hl-u">for free</span> and find what is holding your site back.</h1>
-      <p class="h1x hli" aria-hidden="true">See how Google and ChatGPT see your website, <span class="hl hl-u">for free</span>, in about 60 seconds.</p>
-      <p class="h1x hli" aria-hidden="true">Stop guessing why you are not on page one. Get the real reasons <span class="hl hl-u">for free</span>.</p>
-      <p class="h1x hli" aria-hidden="true">Your main pages checked one by one, every fix in plain English, <span class="hl hl-u">for free</span>.</p>
-      <p class="h1x hli" aria-hidden="true">Get your fix list <span class="hl hl-u">for free</span>, ranked by what will move your rankings most.</p>
+      <h1 class="hli on">Get a professional SEO audit <span class="hl hl-u">for free</span></h1>
+      <p class="h1x hli" aria-hidden="true">See how Google and ChatGPT see you, <span class="hl hl-u">for free</span></p>
+      <p class="h1x hli" aria-hidden="true">Find why you are not on page one, <span class="hl hl-u">for free</span></p>
+      <p class="h1x hli" aria-hidden="true">Every main page checked, every fix, <span class="hl hl-u">for free</span></p>
+      <p class="h1x hli" aria-hidden="true">Get your ranked fix list <span class="hl hl-u">for free</span></p>
     </div>
     <div class="hlp" id="hlp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <p class="sub"><span class="dsk">Enter your website. In about 60 seconds you get your score and a plain-English fix list. Then four AI agents check how Google and AI search see you, and you can download it all as a PDF.</span><span class="mob">Your score and a plain-English fix list in about 60 seconds.</span></p>
