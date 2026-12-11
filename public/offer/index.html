@@ -86,48 +86,61 @@ h2 .lite{font-weight:400;opacity:.78}
 .win i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800}
 .win.g i{background:rgba(43,212,143,.16);color:#2BD48F}.win.b i{background:rgba(92,203,255,.16);color:#7FD6FF}.win.y i{background:rgba(255,181,71,.16);color:#FFC46E}.win.p i{background:rgba(167,139,250,.18);color:#C4B5FD}
 @media(max-width:720px){.rgrid>.wins{width:100%}.rgrid{gap:18px}.rgrid .ring{width:150px;height:150px}.rgrid .ring b{font-size:52px;margin-top:-12px}.rgrid .ring small{bottom:30px}.wins-h{text-align:center}.win{font-size:14px;padding:10px 12px}}
-/* example report: full depth */
-.report.ex{padding:30px}
-.ex-top{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:stretch}
-.ex-cov{border-radius:18px;padding:18px;background:radial-gradient(120% 90% at 85% 0,#13307A 0,#0A1236 60%);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:6px}
-.exc-b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
-.exc-k{margin-top:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
-.exc-n{font-family:"Bebas Neue",sans-serif;font-size:34px;line-height:1}
-.exc-r{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:10px}
-.exc-r .ring{width:104px;height:104px;flex:none}.exc-r .ring:before{inset:9px}.exc-r .ring b{font-size:40px;margin-top:-8px}.exc-r .ring small{bottom:22px;font-size:8.5px}
-.exc-r ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:12.5px;color:#C9D6E6}
-.exc-r li:before{content:"\2713";color:#2BD48F;font-weight:800;margin-right:6px}
-.exh{display:flex;align-items:baseline;gap:10px}
-.exh em{font-style:normal;font-family:"Bebas Neue",sans-serif;font-size:20px;color:#5CCBFF;letter-spacing:.04em}
-.exh b{font-size:16px;line-height:1.3}
-.ex-sum p,.ext p{margin:6px 0 12px;color:var(--mute);font-size:14px;line-height:1.5}
-.exbars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px}
-.exb{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto 6px;gap:4px 10px;font-size:13px;color:#DCE7F3}
-.exb span{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exb em{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:5px;flex:none}
-.exb em.tM{color:#2BD48F;background:rgba(43,212,143,.13)}.exb em.tAI{color:#9DB6FF;background:rgba(120,150,255,.15)}
-.exb i{grid-column:1;display:block;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.exb i b{display:block;height:100%;border-radius:9px}
-.exb strong{grid-column:2;grid-row:1 / span 2;align-self:center;text-align:right;font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:22px}
-.ex-grid{margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.ext{border-radius:16px;padding:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);display:flex;flex-direction:column}
-.ext p{flex:1}
-.mv{border-radius:12px;background:#F7F9FC;color:#1B2A41;padding:10px;font-size:12px;display:grid;gap:7px}
-.mi{display:flex;gap:7px;align-items:flex-start;font-weight:600;line-height:1.35}
-.sv{flex:none;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:6px;color:#fff;margin-top:1px}.sv.h{background:#E46A1F}.sv.m{background:#C99A10}
-.mfix{color:#3E4D63;padding-left:8px;border-left:2px solid #2BD48F}
-.mpg{color:#5A6880}.mpg b{color:#1B2A41}
-.xch{display:flex;flex-wrap:wrap;gap:5px}.xch>span{display:inline-block;padding:3px 7px;border-radius:7px;background:#E9EEF6;color:#3E4D63;line-height:1.3}
-.xch b{color:#1B2A41}.mv .xok{color:#16925F}.mv .xno{color:#D23B3B}
-.xch .xg{background:#E3F5EC;color:#16925F;font-weight:700}.xch .xb{background:#E6F0FF;color:#1D5FD0;font-weight:700}.xch .xy{background:#FCF2DC;color:#9A6B07;font-weight:700}
-.mop{font-weight:600}
-.mck>span{display:flex;gap:7px;align-items:flex-start;line-height:1.35}.mck b{font-size:13px;flex:none}
-.mpl{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mpl div{border-radius:8px;background:#E6F0FF;padding:7px;display:grid;gap:2px}.mpl b{color:#1D5FD0;font-size:11.5px}.mpl span{font-size:11px;color:#3E4D63;line-height:1.3}
-.mpdf{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}.pdfi{width:34px;height:42px;border-radius:6px;background:#D23B3B;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:end center;padding-bottom:6px}
-.mpdf b{display:block;word-break:break-all;font-size:12px}.mpdf small{color:#5A6880}
-.ex-note{margin-top:16px;text-align:center;font-size:12.5px;color:var(--mute)}
-@media(max-width:1020px){.ex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.ex-top{grid-template-columns:1fr}.exbars{grid-template-columns:1fr}.report.ex{padding:24px 16px 20px}}
-@media(max-width:560px){.ex-grid{grid-template-columns:1fr}.exc-n{font-size:30px}}
+/* example report: PDF trailer */
+.report.tr{padding:26px 28px}
+.tr-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:26px;align-items:center}
+.tr-s{position:relative;height:300px;perspective:1200px;clip-path:inset(-60px 0 -80px 0)}
+.pgx{position:absolute;left:50%;top:12px;width:192px;height:272px;transform:translateX(-50%);animation:fan 20s cubic-bezier(.6,.05,.25,1) var(--d) infinite;will-change:transform,opacity}
+.pp{width:100%;height:100%;border-radius:8px;background:#fff;color:#1B2A41;padding:14px 13px;box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06);overflow:hidden;display:flex;flex-direction:column;gap:7px;font-size:8px;line-height:1.3}
+.pp .ph{font-family:"Bebas Neue",sans-serif;font-size:15px;letter-spacing:.02em;color:#0A1236;line-height:1}
+.pl{display:grid;gap:3px}.pl i{display:block;height:4px;border-radius:3px;background:#DDE4EE}
+.pc{background:radial-gradient(120% 80% at 90% 0,#1A3FB8 0,#050B24 62%);color:#fff;padding:16px 14px}
+.pc-b{display:flex;align-items:center;gap:5px;font-weight:700;font-size:9px}
+.pc-k{margin-top:18px;font-size:6.5px;letter-spacing:.16em;text-transform:uppercase;color:#9FB2D6}
+.pc-n{font-family:"Bebas Neue",sans-serif;font-size:27px;line-height:.95}
+.pc-r{display:flex;align-items:center;gap:10px;margin-top:auto}
+.pring{flex:none;width:62px;height:62px;border-radius:50%;background:conic-gradient(#2BD48F 86%,rgba(255,255,255,.12) 0);display:grid;place-items:center;position:relative}
+.pring:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#071038}
+.pring b{position:relative;font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:26px}
+.pc-l{flex:1;display:grid;gap:4px}.pc-l i{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.2)}
+.pc-v{font-size:6.5px;color:#BFF5DC;padding:5px 6px;border-radius:5px;border:1px solid rgba(43,212,143,.35);background:rgba(43,212,143,.08)}
+.psc{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px}
+.psc span{border:1px solid #E6ECF4;border-radius:5px;padding:4px 5px;display:grid;gap:3px}
+.psc b{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:13px;line-height:1}
+.psc i{display:block;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--w),#E6ECF4 0)}
+.pf{border:1px solid #E6ECF4;border-left:3px solid #E46A1F;border-radius:5px;padding:5px 6px;display:grid;gap:4px}
+.pf em{justify-self:start;font-style:normal;font-weight:800;font-size:6px;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:#E46A1F;border-radius:3px;padding:1px 4px}
+.pf em.m{background:#C99A10}.pf:nth-child(4){border-left-color:#C99A10}
+.pfx{border-left:2px solid #2BD48F;padding-left:4px}.pfx i{display:block;height:4px;border-radius:3px;background:#CDEFDF}
+.pg{border:1px solid #E6ECF4;border-radius:5px;padding:5px 6px;display:grid;gap:5px}
+.pch{display:flex;gap:3px}.pch u{flex:1;height:7px;border-radius:3px;background:#EEF2F7;text-decoration:none}.pch u.g{background:#D3F0E2}
+.pw{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:start;border-left:2px solid #1F6BFF;padding-left:5px}
+.pw b{font-size:7px;color:#1D5FD0;font-weight:800}
+.pcta{margin-top:auto;border-radius:6px;background:#050B24;color:#fff;padding:7px 8px;display:grid;gap:4px}
+.pcta b{font-size:8.5px}.pcta span{width:50%;height:9px;border-radius:4px;background:#1F6BFF}
+@keyframes fan{
+0%,16%{transform:translateX(-50%) rotate(0) scale(1);opacity:1;z-index:5}
+20%,36%{transform:translateX(-50%) translateX(-58%) rotate(-7deg) scale(.84);opacity:.85;z-index:4}
+40%,54%{transform:translateX(-50%) translateX(-100%) rotate(-12deg) scale(.7);opacity:.4;z-index:3}
+58%{transform:translateX(-50%) translateX(-112%) rotate(-14deg) scale(.66);opacity:0;z-index:1}
+62%{transform:translateX(-50%) translateX(112%) rotate(14deg) scale(.66);opacity:0;z-index:1}
+66%,76%{transform:translateX(-50%) translateX(100%) rotate(12deg) scale(.7);opacity:.4;z-index:3}
+80%,96%{transform:translateX(-50%) translateX(58%) rotate(7deg) scale(.84);opacity:.85;z-index:4}
+100%{transform:translateX(-50%) rotate(0) scale(1);opacity:1;z-index:5}}
+.tr-t{min-width:0}
+.tr-f{display:flex;align-items:center;gap:10px;font-size:14px}.tr-f b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.tr-pdf{flex:none;width:30px;height:36px;border-radius:5px;background:#D23B3B;color:#fff;font-weight:800;font-size:10px;display:grid;place-items:end center;padding-bottom:5px}
+.tr-c{display:none;position:relative;height:22px;margin-top:6px}
+.tr-c span{position:absolute;inset:0;text-align:center;font-weight:700;font-size:15px;color:#fff;opacity:0;animation:cap 20s var(--d) infinite}
+@keyframes cap{0%,17%{opacity:1}20%,97%{opacity:0}100%{opacity:1}}
+.tr-l{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px}
+.tr-l li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;font-size:14.5px;color:#9FB0C8;border:1px solid transparent;animation:hl 20s var(--d) infinite}
+.tr-l em{font-style:normal;font-family:"Bebas Neue",sans-serif;font-size:17px;color:#5CCBFF}
+@keyframes hl{0%,17%{color:#fff;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}20%,97%{color:#9FB0C8;background:transparent;border-color:transparent}100%{color:#fff;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}}
+.tr-m{margin-top:12px;font-size:13px;color:var(--mute);padding-left:12px}
+@media(max-width:760px){.report.tr{padding:22px 14px 18px}.tr-g{grid-template-columns:1fr;gap:6px}.tr-s{height:236px}.pgx{width:150px;height:212px;top:6px}.pp{padding:11px 10px;gap:5px;font-size:6.5px}.pp .ph{font-size:12.5px}.pc-n{font-size:21px}.pring{width:48px;height:48px}.pring b{font-size:20px}.psc b{font-size:11px}
+.tr-t{text-align:center}.tr-f{justify-content:center;font-size:13px}.tr-c{display:block}.tr-l{display:none}.tr-m{padding:0;margin-top:6px}}
+@media(prefers-reduced-motion:reduce){.pgx,.tr-c span,.tr-l li{animation:none}.pgx:nth-child(2){transform:translateX(-50%) translateX(58%) rotate(7deg) scale(.84);z-index:4;opacity:.85}.pgx:nth-child(5){transform:translateX(-50%) translateX(-58%) rotate(-7deg) scale(.84);z-index:4;opacity:.85}.pgx:nth-child(3),.pgx:nth-child(4){opacity:0}.pgx:first-child{z-index:5}.tr-c span:first-child{opacity:1}}
 .cat{display:grid;grid-template-columns:150px 1fr 44px;align-items:center;gap:12px;font-size:15px}
 .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3FB6FF,#0068FF)}
 .cat span:last-child{text-align:right;font-weight:700}
@@ -590,23 +603,17 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     </div>
     <div class="err" id="err" role="alert"></div>
 
-    <div class="report ex" aria-label="Example report">
-      <span class="tag">Example report · everything you get</span>
-      <div class="ex-top">
-        <div class="ex-cov">
-          <div class="exc-b"><img src="img/logo-mark.svg" width="22" height="22" alt="" loading="lazy">SEO Season</div>
-          <div class="exc-k">SEO and AI search audit</div>
-          <div class="exc-n">Your Business</div>
-          <div class="exc-r"><div class="ring" style="--v:86;--c:#2BD48F"><b>86</b><small>OUT OF 100</small></div><ul><li>Every page crawled</li><li>4 AI agents</li><li>Fact-checked on your live site</li></ul></div>
-        </div>
-        <div class="ex-sum">
-          <div class="exh"><em>01</em><b>Executive summary and 10 scores</b></div>
-          <p>Your overall score, a plain-English verdict, and ten category scores. Each one is labelled as measured from your pages or scored by our AI agents.</p>
-          <div class="exbars"><div class="exb"><span>Technical SEO<em class="tM">Measured</em></span><i><b style="width:88%;background:#2BD48F"></b></i><strong>88</strong></div><div class="exb"><span>On-page SEO<em class="tM">Measured</em></span><i><b style="width:84%;background:#5CCBFF"></b></i><strong>84</strong></div><div class="exb"><span>Content quality<em class="tM">Measured</em></span><i><b style="width:79%;background:#5CCBFF"></b></i><strong>79</strong></div><div class="exb"><span>User experience<em class="tM">Measured</em></span><i><b style="width:90%;background:#2BD48F"></b></i><strong>90</strong></div><div class="exb"><span>Technical health<em class="tAI">AI-scored</em></span><i><b style="width:92%;background:#2BD48F"></b></i><strong>92</strong></div><div class="exb"><span>Expertise and trust<em class="tAI">AI-scored</em></span><i><b style="width:81%;background:#5CCBFF"></b></i><strong>81</strong></div><div class="exb"><span>Content authority<em class="tAI">AI-scored</em></span><i><b style="width:77%;background:#FFC46E"></b></i><strong>77</strong></div><div class="exb"><span>AI search readiness<em class="tAI">AI-scored</em></span><i><b style="width:83%;background:#5CCBFF"></b></i><strong>83</strong></div><div class="exb"><span>Algorithm health<em class="tAI">AI-scored</em></span><i><b style="width:89%;background:#2BD48F"></b></i><strong>89</strong></div><div class="exb"><span>AI visibility<em class="tAI">AI-scored</em></span><i><b style="width:74%;background:#FFC46E"></b></i><strong>74</strong></div></div>
+    <div class="report tr" aria-label="Example report preview">
+      <span class="tag">Example report</span>
+      <div class="tr-g">
+        <div class="tr-s" aria-hidden="true"><div class="pgx" style="--d:0s"><div class="pp pc"><div class="pc-b"><img src="img/logo-mark.svg" width="12" height="12" alt="" loading="lazy">SEO Season</div><div class="pc-k">SEO and AI search audit</div><div class="pc-n">Your Business</div><div class="pc-r"><span class="pring"><b>86</b></span><span class="pc-l"><i style="width:90%"></i><i style="width:70%"></i><i style="width:80%"></i></span></div><div class="pc-v">Every finding fact-checked on your live site</div></div></div><div class="pgx" style="--d:-16s"><div class="pp"><div class="ph">Executive summary</div><div class="pl"><i style="width:92%"></i><i style="width:78%"></i><i style="width:85%"></i></div><div class="psc"><span><b>88</b><i style="--w:88%;--c:#16925F"></i></span><span><b>84</b><i style="--w:84%;--c:#1F6BFF"></i></span><span><b>79</b><i style="--w:79%;--c:#1F6BFF"></i></span><span><b>90</b><i style="--w:90%;--c:#16925F"></i></span><span><b>92</b><i style="--w:92%;--c:#16925F"></i></span><span><b>81</b><i style="--w:81%;--c:#1F6BFF"></i></span><span><b>77</b><i style="--w:77%;--c:#E0A21A"></i></span><span><b>83</b><i style="--w:83%;--c:#1F6BFF"></i></span><span><b>89</b><i style="--w:89%;--c:#16925F"></i></span><span><b>74</b><i style="--w:74%;--c:#E0A21A"></i></span></div></div></div><div class="pgx" style="--d:-12s"><div class="pp"><div class="ph">Findings and fixes</div><div class="pf"><em class="h">High</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div><div class="pf"><em class="h">High</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div><div class="pf"><em class="m">Medium</em><div class="pl"><i style="width:88%"></i><i style="width:64%"></i></div><div class="pfx"><i style="width:70%"></i></div></div></div></div><div class="pgx" style="--d:-8s"><div class="pp"><div class="ph">Pages checked one by one</div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div><div class="pg"><div class="pl"><i style="width:55%"></i></div><div class="pch"><u></u><u></u><u class="g"></u><u></u><u class="g"></u></div></div></div></div><div class="pgx" style="--d:-4s"><div class="pp"><div class="ph">Your 30-day action plan</div><div class="pw"><b>Week 1</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pw"><b>Week 2</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pw"><b>Weeks 3 to 4</b><div class="pl"><i style="width:90%"></i><i style="width:72%"></i><i style="width:80%"></i></div></div><div class="pcta"><b>Ready to get it fixed?</b><span></span></div></div></div></div>
+        <div class="tr-t">
+          <div class="tr-f"><span class="tr-pdf">PDF</span><b>Your-Business-SEO-audit.pdf</b></div>
+          <div class="tr-c" aria-hidden="true"><span style="--d:0s">The cover, made for your brand</span><span style="--d:-16s">Your score and 10 category scores</span><span style="--d:-12s">Every issue, with the exact fix</span><span style="--d:-8s">Each page checked on its own</span><span style="--d:-4s">A 30-day plan, week by week</span></div>
+          <ul class="tr-l"><li style="--d:0s"><em>01</em>The cover, made for your brand</li><li style="--d:-16s"><em>02</em>Your score and 10 category scores</li><li style="--d:-12s"><em>03</em>Every issue, with the exact fix</li><li style="--d:-8s"><em>04</em>Each page checked on its own</li><li style="--d:-4s"><em>05</em>A 30-day plan, week by week</li></ul>
+          <div class="tr-m">+ 5 more sections inside, built from your own site</div>
         </div>
       </div>
-      <div class="ex-grid"><div class="ext"><div class="exh"><em>02</em><b>Findings and fixes</b></div><p>Every issue, why it costs you, and the exact fix, sorted by severity.</p><div class="mv"><div class="mi"><span class="sv h">High</span>Homepage title misses your main service</div><div class="mfix">Fix: lead the title with your top service and city</div><div class="mi"><span class="sv m">Medium</span>Duplicate meta descriptions on 3 pages</div></div></div><div class="ext"><div class="exh"><em>03</em><b>Pages checked one by one</b></div><p>Each page crawled and scored on its own, not just the homepage.</p><div class="mv"><div class="mpg"><b>Service page</b> /roof-repair/</div><div class="xch"><span>Words <b>620</b></span><span>H1 <b class="xok">1</b></span><span>Meta <b class="xok">Yes</b></span><span>Alt <b>70%</b></span><span>Schema <b class="xok">Yes</b></span></div></div></div><div class="ext"><div class="exh"><em>04</em><b>Technical checklist</b></div><p>HTTPS, indexing, sitemap, canonical, schema, mobile and more.</p><div class="mv mck"><span><b class="xok">&#10003;</b>HTTPS on every page</span><span><b class="xok">&#10003;</b>Sitemap and robots.txt</span><span><b class="xok">&#10003;</b>Canonical tags set</span><span><b class="xno">&#10007;</b>Open Graph cards missing</span></div></div><div class="ext"><div class="exh"><em>05</em><b>Content, trust and AI search</b></div><p>Expertise and trust signals, and whether AI answers can quote you.</p><div class="mv"><div class="xch"><span>Content depth</span><span>Trust signals</span><span>Brand mentions</span><span>Perplexity answers</span><span>Quotable answers</span></div></div></div><div class="ext"><div class="exh"><em>06</em><b>Opportunities ranked</b></div><p>Growth moves rated by impact and effort, so you know what pays first.</p><div class="mv"><div class="mop">Add a FAQ block to service pages</div><div class="xch"><span class="xg">Impact: high</span><span class="xb">Effort: low</span></div><div class="mop">Publish comparison guides</div><div class="xch"><span class="xg">Impact: high</span><span class="xy">Effort: medium</span></div></div></div><div class="ext"><div class="exh"><em>07</em><b>Your 30-day action plan</b></div><p>A week-by-week order of work your team or developer can follow.</p><div class="mv mpl"><div><b>Week 1</b><span>Fix what blocks results</span></div><div><b>Week 2</b><span>Tidy every page</span></div><div><b>Weeks 3 to 4</b><span>Grow traffic and trust</span></div></div></div><div class="ext"><div class="exh"><em>08</em><b>What already works</b></div><p>Strengths we verified on your live site, so you keep doing them.</p><div class="mv mck"><span><b class="xok">&#10003;</b>Fast, secure server</span><span><b class="xok">&#10003;</b>Clean site structure</span><span><b class="xok">&#10003;</b>Mobile friendly layout</span></div></div><div class="ext"><div class="exh"><em>09</em><b>Client-ready PDF and private link</b></div><p>Branded PDF to share with your team, plus a link that stays live.</p><div class="mv mpdf"><span class="pdfi">PDF</span><div><b>Your-Business-SEO-audit.pdf</b><small>Every section above, ready to share</small></div></div></div></div>
-      <div class="ex-note">Example layout with sample numbers. Your report is built from your own website.</div>
     </div>
   </div>
 </section>
