@@ -1,5 +1,5 @@
 /* Industry trends for the free offer audit.
-   One live web search (Perplexity sonar) per deep audit: what business this is,
+   One live web search (Perplexity sonar, or Claude web search when no Perplexity key) per deep audit: what business this is,
    where it sells, and the 3 current trends in its industry that change how
    customers search for, compare or choose it. Every trend must carry a source
    link from the search itself, or it is dropped. Never throws: on any problem
@@ -30,7 +30,8 @@ function hostOf(u: string): string {
 
 export async function industryTrends(url: string, brand: string): Promise<IndustryTrends | null> {
   const key = process.env.PERPLEXITY_API_KEY;
-  if (!key) { lastTrendsStatus = "no_key"; return null; }
+  const akey = process.env.ANTHROPIC_API_KEY;
+  if (!key && !akey) { lastTrendsStatus = "no_key"; return null; }
   const now = new Date();
   const month = now.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   const prompt =
@@ -41,33 +42,62 @@ export async function industryTrends(url: string, brand: string): Promise<Indust
     `For each trend: a title of at most 8 words, one plain-English sentence (at most 30 words) on what it means for this business, and the URL of the source you found it in. Only include a trend you can back with a source URL from your search. Do not mention the website by name in the trends.\n` +
     `Reply with JSON only, no other text: {"industry":"","market":"","trends":[{"title":"","why":"","source":""}],"season":{"busy":"","start":0,"end":0,"why":"","source":""}}`;
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), key ? TIMEOUT_MS : 75000);
+  const sys = "You are a careful market researcher. You only state what your sources support, and you answer in valid JSON.";
   try {
-    const r = await fetch("https://api.perplexity.ai/chat/completions", {
-      method: "POST",
-      signal: ctl.signal,
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: process.env.PERPLEXITY_TRENDS_MODEL || "sonar",
-        max_tokens: 900,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: "You are a careful market researcher. You only state what your sources support, and you answer in valid JSON." },
-          { role: "user", content: prompt },
-        ],
-      }),
-    });
-    if (!r.ok) { lastTrendsStatus = "http_" + r.status; return null; }
-    const j: any = await r.json();
-    const text = String(j?.choices?.[0]?.message?.content || "");
+    let text = "";
+    let citedUrls: string[] = [];
+    if (key) {
+      /* Perplexity sonar: one search, sources in citations */
+      const r = await fetch("https://api.perplexity.ai/chat/completions", {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: process.env.PERPLEXITY_TRENDS_MODEL || "sonar",
+          max_tokens: 900,
+          temperature: 0.2,
+          messages: [{ role: "system", content: sys }, { role: "user", content: prompt }],
+        }),
+      });
+      if (!r.ok) { lastTrendsStatus = "http_" + r.status; return null; }
+      const j: any = await r.json();
+      text = String(j?.choices?.[0]?.message?.content || "");
+      citedUrls = [
+        ...(Array.isArray(j?.citations) ? j.citations : []),
+        ...(Array.isArray(j?.search_results) ? j.search_results.map((x: any) => x?.url) : []),
+      ];
+    } else {
+      /* Claude with live web search: sources are the pages the search tool actually returned */
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "Content-Type": "application/json", "x-api-key": akey || "", "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({
+          model: process.env.TRENDS_MODEL || "claude-sonnet-4-6",
+          max_tokens: 1400,
+          system: sys,
+          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 4 }],
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+      if (!r.ok) { lastTrendsStatus = "a_http_" + r.status; return null; }
+      const j: any = await r.json();
+      const blocks: any[] = Array.isArray(j?.content) ? j.content : [];
+      for (const bl of blocks) {
+        if (bl?.type === "text") {
+          text += String(bl.text || "");
+          for (const c of (Array.isArray(bl.citations) ? bl.citations : [])) if (c?.url) citedUrls.push(c.url);
+        } else if (bl?.type === "web_search_tool_result" && Array.isArray(bl.content)) {
+          for (const x of bl.content) if (x?.url) citedUrls.push(x.url);
+        }
+      }
+    }
     const m = text.match(/\{[\s\S]*\}/);
     if (!m) { lastTrendsStatus = "no_json"; return null; }
     let p: any;
     try { p = JSON.parse(m[0]); } catch { lastTrendsStatus = "bad_json"; return null; }
-    const cited = new Set<string>([
-      ...(Array.isArray(j?.citations) ? j.citations : []),
-      ...(Array.isArray(j?.search_results) ? j.search_results.map((s: any) => s?.url) : []),
-    ].filter((u: any) => typeof u === "string").map((u: string) => baseDomain(hostOf(u))).filter(Boolean));
+    const cited = new Set<string>(citedUrls.filter((u: any) => typeof u === "string").map((u: string) => baseDomain(hostOf(u))).filter(Boolean));
     const site = hostOf(url);
     const items: Trend[] = (Array.isArray(p?.trends) ? p.trends : [])
       .map((t: any) => {
@@ -76,7 +106,7 @@ export async function industryTrends(url: string, brand: string): Promise<Indust
         return { title: tidy(t?.title, 70), why: tidy(t?.why, 240), source, host };
       })
       /* keep only trends with a real http source that the search itself returned, never the audited site */
-      .filter((t: Trend) => t.title && t.why && /^https?:\/\//.test(t.source) && t.host && baseDomain(t.host) !== baseDomain(site) && (cited.size === 0 || cited.has(baseDomain(t.host))))
+      .filter((t: Trend) => t.title && t.why && /^https?:\/\//.test(t.source) && t.host && baseDomain(t.host) !== baseDomain(site) && cited.size > 0 && cited.has(baseDomain(t.host)))
       .slice(0, 3);
     /* busy season: kept only with a real source the search returned */
     let season: BusySeason | null = null;
@@ -84,7 +114,7 @@ export async function industryTrends(url: string, brand: string): Promise<Indust
     if (ps && typeof ps === "object") {
       const src = String(ps.source || "").trim(), h = hostOf(src);
       const st = Math.round(Number(ps.start)), en = Math.round(Number(ps.end));
-      if (/^https?:\/\//.test(src) && h && baseDomain(h) !== baseDomain(site) && (cited.size === 0 || cited.has(baseDomain(h))) && st >= 1 && st <= 12 && en >= 1 && en <= 12) {
+      if (/^https?:\/\//.test(src) && h && baseDomain(h) !== baseDomain(site) && cited.size > 0 && cited.has(baseDomain(h)) && st >= 1 && st <= 12 && en >= 1 && en <= 12) {
         season = { busy: tidy(ps.busy, 40), start: st, end: en, why: tidy(ps.why, 220), source: src, host: h };
       }
     }

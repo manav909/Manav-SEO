@@ -1296,6 +1296,7 @@ async function offerFinish(auditId: string, r: any, trends: IndustryTrends | nul
     const d = u.day === day ? u : { day, calls: 0, withTrends: 0 };
     d.calls = (d.calls || 0) + 1; if (trends) d.withTrends = (d.withTrends || 0) + 1;
     d.total = (u.total || 0) + 1;
+    d.last = lastTrendsStatus; d.source = process.env.PERPLEXITY_API_KEY ? "perplexity" : "claude_web_search";
     await db().from("bd_settings").upsert({ key: "usage_offer_trends", value: d }, { onConflict: "key" });
   } catch { /* usage counting is best effort */ }
   if (auditId) {
