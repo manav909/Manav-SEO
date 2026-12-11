@@ -1463,7 +1463,7 @@ HOLIDAY_GUIDES.insert(2, {
   ["What is the fastest thing to fix?",
    "Your Christmas Eve and Christmas Day hours on Google. Wrong hours cost visits and bring unhappy reviews, and they take a few minutes to set."],
   ["Can Business Santa do this for me?",
-   "Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, covers holiday hours, Christmas posts and photos on your Google profile and a ChatGPT check, usually done in 3 to 7 days."],
+   "Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it."],
  ],
 })
 
@@ -1524,7 +1524,7 @@ HOLIDAY_GUIDES.insert(1, {
   ["Is it too late to prepare for Black Friday?",
    "No. Hours, an Offer post, photos and a clear offer on your website can all be done in an afternoon. Do them early in the week so Google has time to show the changes."],
   ["Can Business Santa do this for me?",
-   "Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a ChatGPT check, usually done in 3 to 7 days."],
+   "Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it."],
  ],
 })
 for _g in HOLIDAY_GUIDES:
@@ -1592,7 +1592,7 @@ _CM = {
   ["Are Google product listings free?",
    "Free local listings are free: Google shows the in-store products of eligible stores across Search, Maps and the Business Profile at no cost. Local inventory ads are the paid option, and you can use either or both."],
   ["Can Business Santa do this for me?",
-   "Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a ChatGPT check, usually done in 3 to 7 days."],
+   "Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it."],
  ],
 }
 HOLIDAY_GUIDES.insert(next(i for i, _g in enumerate(HOLIDAY_GUIDES) if _g["slug"] == "guides/small-business-saturday-checklist") + 1, _CM)
@@ -1667,7 +1667,7 @@ HOLIDAY_GUIDES.insert(next(i for i, _g in enumerate(HOLIDAY_GUIDES) if _g["slug"
   ["Do service businesses need Christmas promotions?",
    "They help. Plumbers, HVAC companies, roofers, dentists and law firms can offer a winter check, a gift card, a New Year booking price or a free consultation week, posted on Google with dates and terms."],
   ["Can Business Santa set up my Christmas promotion on Google?",
-   "Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a ChatGPT check, usually done in 3 to 7 days."],
+   "Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it."],
  ],
 })
 
@@ -1783,7 +1783,7 @@ HOLIDAY_GUIDES.insert(next(i for i, _g in enumerate(HOLIDAY_GUIDES) if _g["slug"
   ["How do I show my holiday shipping cutoff on Google?",
    "Add an Update or Offer post on your Google Business Profile with the date and a photo, keep it fresh until the date, then replace it with your pickup or gift card message."],
   ["Can Business Santa set this up for me?",
-   "Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a ChatGPT check, usually done in 3 to 7 days."],
+   "Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it."],
  ],
 })
 for _s in ("guides/christmas-promotion-ideas-for-small-business", "guides/last-minute-christmas-marketing", "guides/cyber-monday-small-business"):
@@ -1856,7 +1856,7 @@ _sb["date"] = "2026-11-24"
 _sb["answer"] = ("Small Business Saturday 2026 is Saturday, November 28, the day after Black Friday. "
                  "American Express says 88% of US consumers plan to shop at small businesses this holiday season, the highest level since 2012, so the shoppers are out that weekend: confirm your holiday hours on Google, post your offer on your Google Business Profile with clear dates, add fresh photos of the shop, make online orders and pickup easy to find, and reply to reviews quickly.")
 _sb["top"] = ('<p>The figure comes from the American Express 2026 Shop Small Impact Study, released November 12, 2026. '
-              'Short on time this week? Our one-time <a href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a>, available until December 10, 2026, sets your holiday hours, offer posts and photos for you.</p>')
+              'Short on time this week? Ask for our <a href="#check">free Google and ChatGPT visibility check</a> and we tell you which holiday fixes matter most for your shop.</p>')
 _sb["src"] = tuple(_sb.get("src", ())) + (AMEX_2026,)
 _sb["faq"] = list(_sb["faq"]) + [
  ("How many people shop small on Small Business Saturday?", "American Express's 2026 Shop Small Impact Study found 88% of US consumers plan to shop at small businesses this holiday season, the highest level since 2012. Being easy to find on Google that weekend is how a local shop gets its share."),
@@ -1872,14 +1872,14 @@ HOLIDAY_GUIDES.append({
  "holiday": True,
  "parent": "seo-for-roofers",
  "date": "2026-11-26",
- "nav": "Holiday Google tune-up for roofers",
- "title": "Roofing Company Local SEO: $149 Holiday Google Tune-Up | Business Santa",
- "desc": "Local SEO marketing for roofing companies before winter storms: a one-time $149 Google tune-up of your profile, hours, photos and storm searches. Until Dec 10.",
- "h1": "Holiday Google tune-up for roofing companies:",
- "h1ac": "$149 until December 10",
+ "nav": "Winter Google profile check for roofers",
+ "title": "Roofing Company Local SEO: Winter Google Profile Check | Business Santa",
+ "desc": "Local SEO marketing for roofing companies before winter storms: what we check and fix on your Google profile, hours, photos and storm searches. Free check.",
+ "h1": "Winter Google profile check for roofing companies:",
+ "h1ac": "start free",
  "answer": ("Roofing company local SEO marketing is the work that gets a roofer chosen when a homeowner searches Google or Google Maps for a roof leak, storm damage or a roofer near me. "
-            "Before winter storms and the holidays, the fastest part of our roofing SEO services is a one-time $149 Holiday Google tune-up: we check and fix your Google Business Profile for roofing, set your Thanksgiving, Christmas and New Year hours, add a winter offer post and fresh job photos, and check what ChatGPT says when people ask for a roofer in your town. "
-            "It is available until December 10, 2026, has no contract and is usually done in 3 to 7 days."),
+            "Before winter storms and the holidays, the fastest part of our roofing SEO services is the Google profile: we check your Google Business Profile for roofing, your Christmas and New Year hours, your winter offer post and job photos, and what ChatGPT says when people ask for a roofer in your town. "
+            "It starts with a free check, with no contract."),
  "top": ('<p>Want ongoing work instead? See our <a href="/seo-for-roofers">roofing SEO services</a>. Want the words homeowners type? '
          'See the <a href="/guides/roofing-seo-keywords">roofing SEO keywords list</a>.</p>'),
  "pre": [
@@ -1900,23 +1900,23 @@ HOLIDAY_GUIDES.append({
   ("A ChatGPT check", "We ask ChatGPT for a roofer in your town and show you what it says, plus the first thing to fix so you are easier to name."),
  ],
  "post": [
-  ("Price, timing <span class=\"ac\">and what you need</span>",
-   "<p><b>$149, one time, until December 10, 2026.</b> No contract and no monthly fee. Most tune-ups are done in 3 to 7 days. You add us as a manager on your own Google Business Profile and can remove us at any time; we never ask for your password. "
+  ("How to start <span class=\"ac\">and what you need</span>",
+   "<p><b>Start with a free check.</b> We send you what we found and the first fixes, with no contract. If you want us to make the fixes, you add us as a manager on your own Google Business Profile and can remove us at any time; we never ask for your password. "
    "Every change is made in your own profile, so you can see each one yourself. If you would rather have monthly help after the holidays, our roofing SEO services start with the same free check.</p>"),
  ],
  "src": (GOOGLE_SPECIAL,),
  "also": (("/seo-for-roofers", "Roofing SEO services for roofing companies"), ("/guides/google-business-profile-for-roofers", "Google Business Profile for roofers"), ("/christmas-marketing-for-small-business", "Christmas marketing plan for small businesses")),
  "faq": [
   ("What is local SEO marketing for a roofing company?", "It is the work that gets a roofing company found and chosen on Google, Google Maps and AI answers in the towns it serves: a complete Google Business Profile, a page for each service and town, reviews that name the job, and a website that turns a visit into a call or an inspection request."),
-  ("What do roofing SEO services include?", "A free check, then fixes to your Google Business Profile, service and town pages, reviews, matching listings and the website. The $149 Holiday Google tune-up is the quick profile part of that work, done once before the holidays."),
-  ("Will the tune-up get my roofing company to the top of Google Maps?", "No one can promise a ranking, and Google says so too. The tune-up fixes the things Google and homeowners look at first, so your profile is complete, correct and ready for winter and storm searches."),
+  ("What do roofing SEO services include?", "A free check, then fixes to your Google Business Profile, service and town pages, reviews, matching listings and the website. The winter Google profile check is the quick first part of that work."),
+  ("Will this get my roofing company to the top of Google Maps?", "No one can promise a ranking, and Google says so too. The check and fixes cover the things Google and homeowners look at first, so your profile is complete, correct and ready for winter and storm searches."),
   ("Do you need my Google password?", "No. You add us as a manager on your Google Business Profile, and you can remove us any time."),
-  ("When does the $149 offer end?", "December 10, 2026. Ask for a free check before then and we confirm what the tune-up will fix for your roofing company."),
+  ("What does the free check cost?", "Nothing. Ask for the free check and we tell you what to fix first on your roofing company's Google profile, before the winter storm calls start."),
  ],
 })
 
 # Exact-anchor links to the new roofer tune-up page from the roofing pages (insight-BS-20261126-1, step 3).
-_RT = '<p>Before winter storms: our one-time <a href="/guides/holiday-google-tune-up-for-roofers">$149 Holiday Google tune-up for roofing companies</a>, until December 10, 2026.</p>'
+_RT = '<p>Before winter storms: see our <a href="/guides/holiday-google-tune-up-for-roofers">winter Google profile check for roofing companies</a>, which starts free.</p>'
 _rf["top"] = _rf.get("top", "") + _RT
 _rk["top"] = _rk.get("top", "") + _RT
 for _s in ("guides/winter-roofing-leads", "guides/roofing-leads-after-a-storm"):
@@ -2126,8 +2126,8 @@ _mp.update({'date': '2026-11-30',
  'src_html': '<p class="src">Sources: <a href="https://support.google.com/business/answer/145585?hl=en" rel="noopener">Google Business Profile Help: Find your business on Google</a> (verification, '
              'suspension, new profile and edit times; read November 30, 2026) and <a href="https://support.google.com/business/answer/7091" rel="noopener">How to improve your local ranking on '
              'Google</a>.</p>',
- 'after_src': '<div class="mid"><p>Want it fixed before Christmas? This is Day 3 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>, and our one-time <a '
-              'href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a> (until December 10, 2026) checks and fixes your profile for you.</p><a class="btn" '
+ 'after_src': '<div class="mid"><p>Want it fixed before Christmas? This fix was Day 3 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>. Start with a free check '
+              'and we tell you exactly what is keeping your business off Google Maps.</p><a class="btn" '
               'href="#check">Get my free check</a></div>',
  'faq': [['Why is my business not showing up on Google Maps when I search the name?',
           'Search the exact business name and the city on Google Maps. If it still does not appear, check three things in this order: the profile is verified (Google says only verified businesses '
@@ -2176,8 +2176,7 @@ _sd2["faq"] = [['What is the last day to ship for Christmas 2026?',
  ['How do I show my holiday shipping cutoff on Google?',
   'Add an Update or Offer post on your Google Business Profile with the date and a photo, keep it fresh until the date, then replace it with your pickup or gift card message.'],
  ['Can Business Santa set this up for me?',
-  'Yes. Our one-time $149 Holiday Google tune-up, available until December 10, 2026, sets your holiday hours, adds Christmas offer posts and fresh photos to your Google profile and includes a '
-  'ChatGPT check, usually done in 3 to 7 days.']]
+  'Yes. Start with our free Google and ChatGPT visibility check: we look at your holiday hours, Christmas posts, photos and what ChatGPT says when people ask for a business like yours, then tell you what to fix first and help you fix it.']]
 
 # 1 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 7 days 23 to 29 Nov 2026.
 # (1) insight-scn-scenario-BS-1796044632564-1, experiment BS-E16: /guides/remove-fake-google-reviews had 34 impressions at
@@ -2187,8 +2186,7 @@ _sd2["faq"] = [['What is the last day to ship for Christmas 2026?',
 # Sources read 1 Dec 2026: Google's Keyword blog (16 Apr 2026) and Search Engine Roundtable (20 Oct 2026).
 GOOGLE_PROTECT = ("https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/", "Google Keyword blog: New ways we're protecting businesses on Maps (April 16, 2026)")
 SER_APPEALS = ("https://www.seroundtable.com/google-business-profiles-review-appeals-delays-42331.html", "Search Engine Roundtable: Google Business Profiles review appeals are delayed again (October 20, 2026)")
-_TUNE = ('<div class="mid"><p>Want help before Christmas? Get a free check of your Google profile, or book our one-time '
-         '<a href="/christmas-marketing-for-small-business#offer">$149 Holiday Google tune-up</a> (until December 10, 2026). '
+_TUNE = ('<div class="mid"><p>Want help before Christmas? Get a free check of your Google profile and we tell you what to fix first. '
          'This fix is also part of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>.</p><a class="btn" href="#check">Get my free check</a></div>')
 _fr = _g23("guides/remove-fake-google-reviews")
 _fr["date"] = "2026-12-01"
@@ -2394,7 +2392,9 @@ import datetime as _dt
 if _dt.date.today() <= _dt.date(2026, 12, 10):
     _lw["desc"] = "Law firm SEO for US lawyers and attorneys: Google Maps, practice pages, reviews. One-time $149 holiday Google tune-up until Dec 10. See what we check."
 else:
-    _lw["desc"] = "Law firm SEO for US lawyers and attorneys: Google Maps, practice area pages and reviews within bar rules. Free check, $299 a month, no contract."
+    # 11 Dec 2026: no price anywhere (insight-BS-20261209-2, insight-BS-20261211-3, option A). Only the expired
+    # $149 clause is swapped for the free check; the rest of the 2 Dec snippet stays for the 14 Dec reading.
+    _lw["desc"] = "Law firm SEO for US lawyers and attorneys: Google Maps, practice pages, reviews. Start with a free Google and ChatGPT visibility check. See what we check."
 # (2) Christmas promotion ideas guide is the holiday page closest to page 1: "christmas offers for business" 15.0,
 # "christmas discount ideas" 16.0, "christmas promotions" 17.5, "december sales promotion ideas" 26.0.
 # A dated December section answers the after-Cyber-Monday question, two FAQs for the discount and December queries,
@@ -2842,3 +2842,30 @@ _RK_SVC = '<a href="/seo-for-roofers">roofing SEO services</a>.</p>'
 _rk["top"] = _rk["top"].replace(_RK_SVC, _RK_SVC + '<h2 id="long-questions">Two questions roofers <span class="ac">ask us most</span></h2><h3>How many keywords should you target on a roofer&#x27;s website?</h3><p>There is no magic number. Give each job you want calls for its own page, such as roof repair, roof replacement and storm damage repair, and aim each page at one main search plus its close versions and your town&#x27;s name. More pages for real jobs beats more keywords on one page.</p><h3>How do you choose keywords for a roofing company?</h3><p>Start with the searches you already show for: Google Search Console lists them free, with impressions and position. Keep the ones that describe a job a homeowner would hire you for, group them by job, add your town&#x27;s name, and use those exact words in your titles, headings and Google Business Profile services.</p><p class="src">Answered December 9, 2026, from the searches that show this guide in Google Search Console.</p>', 1)
 _rk["faq"] = [("How many keywords should you target on a roofer's website?", "There is no magic number. Give each job you want calls for its own page, such as roof repair, roof replacement and storm damage repair, and aim each page at one main search plus its close versions and your town's name. More pages for real jobs beats more keywords on one page."),
               ("How do you choose keywords for a roofing company?", "Start with the searches you already show for: Google Search Console lists them free, with impressions and position. Keep the ones that describe a job a homeowner would hire you for, group them by job, add your town's name, and use those exact words in your titles, headings and Google Business Profile services.")] + [f for f in _rk["faq"] if not f[0].startswith(("How many keywords should you target", "How do you choose keywords for a roofing"))]
+
+# 11 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 2 to 8 Dec 2026: "google holiday hours"
+# 10 impressions at 61.8 and "google business holiday hours" 13 at 67.7 (insight-BS-20261211-2). The holiday hours
+# guide is not on the 14 Dec hold list and is not at position 20 or better, so body only: title, H1 and URL unchanged.
+# Steps and rules re-read 11 Dec 2026 on Google Business Profile Help "How to set Special hours" (answer 6303076):
+# pencil Edit, Business information, Hours, Edit next to Special hours; Review or Add a date; Closed box; Save;
+# up to 6 days in a row; one set at most 24 hours; Open with main hours required; confirm official holidays.
+_hh = _g23("guides/holiday-hours-on-google")
+_hh["answer"] = ("To set Christmas Eve, Christmas Day and New Year hours on Google, add them as special hours on your Google Business Profile: select Edit, then Business information, then Hours, then Edit next to Special hours, pick the date and enter your hours or keep Closed checked, and save. "
+                 "Google says to confirm hours for official holidays even when they are the same as usual, so shoppers can see your hours are accurate. Special hours only show when your profile is set to Open with main hours.")
+_hh["pre"] = [
+ ("Christmas and New Year 2026: <span class=\"ac\">the 4 dates to set this week</span>",
+  "<ul><li><b>Thursday, December 24</b>: Christmas Eve</li><li><b>Friday, December 25</b>: Christmas Day</li><li><b>Thursday, December 31</b>: New Year's Eve</li><li><b>Friday, January 1, 2027</b>: New Year's Day</li></ul>"
+  "<ol class=\"steps\"><li><b>Open Special hours</b>On your Business Profile, select the pencil Edit icon, then Business information, then Hours, then the Edit pencil next to Special hours.</li>"
+  "<li><b>Pick the date</b>Select Review to confirm a date Google suggests, or Add a date for one it does not list, such as Christmas Eve short hours.</li>"
+  "<li><b>Open or closed</b>Open that day? Uncheck Closed and type your hours. Closed? Keep Closed checked. Then select Save.</li>"
+  "<li><b>Closed for a week or more?</b>Special hours cover up to 6 days in a row. For 7 days or longer, Google says to mark the business temporarily closed instead.</li></ol>"
+  "<p>Then search your business on Google Maps from your phone a day later and check that each date shows the hours you set. "
+  "Want a second pair of eyes? Our <a href=\"#check\">free Google and ChatGPT visibility check</a> looks at your holiday hours too.</p>"
+  f'<p class="src">Source: <a href="{GOOGLE_SPECIAL[0]}" rel="noopener">{GOOGLE_SPECIAL[1]}</a>, read December 11, 2026.</p>'),
+] + [x for x in _hh.get("pre", ()) if "Apple Maps" in x[0]]
+_hh["faq"] = list(_hh["faq"]) + [
+ ("How do I add holiday hours to my Google Business Profile?",
+  "Select Edit on your Business Profile, then Business information, then Hours, then Edit next to Special hours. Confirm the dates Google suggests or select Add a date, enter your hours or keep Closed checked, and save."),
+ ("Can I set New Year's hours on Google now?",
+  "Yes. You can add special hours for future dates, so set Christmas Eve, Christmas Day, New Year's Eve and New Year's Day in one sitting this week."),
+]

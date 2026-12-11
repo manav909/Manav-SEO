@@ -1,0 +1,59 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "upbeat",
+ "seed": 31,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "CHRISTMAS EVE IS A THURSDAY",
+   "lines": [
+    "Christmas Eve hours",
+    "*on Google?*"
+   ],
+   "reveal": true,
+   "n": "How do I set Christmas Eve hours on Google? Use Special hours."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Special hours",
+   "items": [
+    "Edit, then Business information",
+    "Hours, then Special hours",
+    "Add Dec 24, 25, 31 and Jan 1"
+   ],
+   "n": "Tap Edit, Business information, Hours, then Special hours. Add the twenty fourth, the twenty fifth, the thirty first, and January first."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "GOOGLE BUSINESS PROFILE HELP",
+   "lines": [
+    "Open as usual?",
+    "*Confirm it anyway*"
+   ],
+   "n": "Open as usual? Google says confirm it anyway."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Hours right on Google?",
+   "offer": "Free Google and ChatGPT visibility check",
+   "url": "businesssanta.com",
+   "n": "Want us to check yours? It's free at business santa dot com."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Christmas Eve hours",
+   "on Google?"
+  ],
+  "sub": "4 dates to set this week",
+  "pal": "yellow"
+ }
+}

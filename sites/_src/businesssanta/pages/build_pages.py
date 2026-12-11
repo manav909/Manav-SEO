@@ -231,7 +231,7 @@ def shell(slug, title, desc, body, graph, crumb_name, og_type="website", parent=
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
-{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if TODAY <= "2026-12-10" else f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>')}
+{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-10" else f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>')}
 <header class="hd"><div class="w"><a class="brand" href="/"><img src="/assets/img/logo-96.webp" alt="" width="36" height="36">Business <i>Santa</i></a><a class="btn dk" href="#check">Free check</a></div></header>
 <main class="w">
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">Business Santa</a> › {f'<a href="/{par["slug"]}">{E(par["h1"])}</a> › ' if par else ''}{f'<a href="{crumb_mid[0]}">{E(crumb_mid[1])}</a> › ' if crumb_mid else ''}<span>{E(crumb_name)}</span></nav>
@@ -481,7 +481,7 @@ def build_guides_hub():
 
 def holiday_offer():
     """Christmas 2026 offer, shown on the Christmas plan and the holiday guides until 10 Dec."""
-    if TODAY > "2026-12-10": return ""
+    if __import__('datetime').date.today().isoformat() > "2026-12-10": return ""
     items = ["Holiday hours set on your Google profile for Thanksgiving, Christmas and New Year",
              "Christmas offer posts and fresh photos added to your Google profile",
              "A ChatGPT check: what it says when people ask for a business like yours",
@@ -559,7 +559,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <li><b>Dec 7: show Google the towns you really serve.</b>Roofers, plumbers and other trades that drive to the customer can set up to 20 service areas, within about 2 hours of driving. <a href="/guides/google-business-profile-for-roofers#service-area">How to set your service area on Google</a>.</li>
 <li><b>Dec 8: make the Book button land on your real calendar.</b>Salons, spas and other appointment businesses now choose which booking partners show on Google. Turn off the ones you do not use. <a href="/guides/google-business-profile-for-salons#booking-buttons">How to choose your booking buttons on Google</a>.</li>
 <li><b>Dec 9: open, but Google says closed?</b>Search your business on Google Maps from a phone. If it says closed, reopen it in your profile under Edit profile, then Hours, and post a fresh Update. <a href="/guides/google-business-profile-marked-closed#wrongly-closed">What to do when Google shows you closed</a>.</li>
-<li><b>Dec 10: address right, but the pin in the wrong place?</b>Customers follow the pin, not the address line. In your profile choose Edit profile, then Location, then Adjust, and drag the pin onto your door. <a href="/guides/wrong-location-on-google-maps#wrong-pin">How to move your Google Maps pin</a>. December 10 is also the last day of the <a href="{XH}#offer">$149 Holiday Google tune-up</a>.</li>
+<li><b>Dec 10: address right, but the pin in the wrong place?</b>Customers follow the pin, not the address line. In your profile choose Edit profile, then Location, then Adjust, and drag the pin onto your door. <a href="/guides/wrong-location-on-google-maps#wrong-pin">How to move your Google Maps pin</a>.</li>
 <li><b>Dec 11: last day to order for Christmas? Post it on Google.</b>Shoppers want one date. Add an Update post with your last order date (for USPS Ground Advantage, order by December 16 to ship by December 17) and your pickup hours. <a href="/guides/christmas-promotion-ideas-for-small-business#last-order-date">How to post your last order date</a>.</li>
 <li><b>Dec 12: too late to ship? Offer pickup on Google.</b>After the last ship dates pass, pickup is how a gift still makes Christmas. In your Business Profile, choose Edit profile, then More, find curbside pickup if your category offers it, select Yes and Save. <a href="/guides/last-minute-christmas-marketing#pickup">How to show pickup on Google</a>.</li></ol>
 {form}
@@ -567,7 +567,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Not nominated, but want it before Christmas? The same tune-up is $149 until December 10.</p><a class="btn" href="{XH}#offer">See the Christmas offer</a></div>
+<div class="mid"><p>Not nominated, but want it before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
 {byline()}{js}"""
     ev = {"@type": "Event", "@id": url + "#event", "name": "12 Days of Business Santa", "description": p["desc"], "startDate": "2026-12-01", "endDate": "2026-12-12",
           "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode", "eventStatus": "https://schema.org/EventScheduled",
@@ -623,7 +623,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <div class="mid"><p>Know another small business that deserves a free tune-up? From December 1 to 12 we give one away every day.</p><a class="btn" href="/{NOMINATE['slug']}">Nominate a business</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Want it done before Christmas? The Holiday Google tune-up is $149 until December 10.</p><a class="btn" href="{XH}#offer">See the Christmas offer</a></div>
+<div class="mid"><p>Want it done before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
 {byline()}{js}"""
     return shell(p["slug"], p["title"], p["desc"], body, [faq_ld(url, p["faq"])], "Dear Business Santa")
 
@@ -674,7 +674,7 @@ def build_nice():
 <div class="mid"><p>Know a small business that deserves a free Holiday Google tune-up? From December 1 to 12 we give one away every day.</p><a class="btn" href="/{NOMINATE['slug']}">Nominate a business</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Want your own profile in this shape before Christmas? The Holiday Google tune-up is $149 until December 10.</p><a class="btn" href="{XH}#offer">See the Christmas offer</a></div>
+<div class="mid"><p>Want your own profile in this shape before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
 {byline()}"""
     il = {"@type": "ItemList", "@id": url + "#list", "name": "Business Santa's Nice List, week 1 (" + p["checked"] + ")",
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": {"@type": "LocalBusiness", "name": n, "address": {"@type": "PostalAddress", "addressLocality": c.split(", ")[0], "addressRegion": c.split(", ")[1], "addressCountry": "US"}}} for i, (n, t, c, q, r, v, pos) in enumerate(p["list"])]}
@@ -1025,7 +1025,7 @@ _ROOF_CARD = ('<div class="hroof" data-track="home-roofers"><span class="hroofk"
               '<li>Storm and winter searches like roof leak repair and emergency roof tarping on your pages</li>'
               '<li>The call button rings and the website opens on the job they searched for</li></ol>'
               '<p>Checklist dated November 27, 2026, based on Google Business Profile Help on local ranking. '
-              '<a href="/seo-for-roofers">Roofing SEO services</a> &middot; <a href="/guides/holiday-google-tune-up-for-roofers">$149 Holiday Google tune-up for roofing companies, until December 10, 2026</a></p></div>')
+              '<a href="/seo-for-roofers">Roofing SEO services</a> &middot; <a href="/guides/holiday-google-tune-up-for-roofers">Winter Google profile check for roofing companies, free to start</a></p></div>')
 _ROOF_CSS = (".hroof{margin-top:24px;padding:20px 24px;border-radius:18px;background:#fff;color:#0f172a;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.18)}"
              ".hroofk{display:block;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8a5a00}"
              ".hroofh{display:block;margin:6px 0 10px;font-size:1.15rem;line-height:1.25;font-weight:800}"
