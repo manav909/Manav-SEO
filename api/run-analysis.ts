@@ -1312,9 +1312,10 @@ async function offerFinish(auditId: string, r: any, trends: IndustryTrends | nul
     success: true, preview: true, auditId,
     scores: { tech: full.tech, eeat: full.eeat, authority: full.authority, ai: full.ai, algo: full.algo, vis: full.vis },
     teaser: first(full.verdict),
-    counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length, trends: trends ? trends.items.length : 0 },
+    counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length, trends: trends ? trends.items.length : 0, season: trends && trends.season ? 1 : 0 },
     industry: trends ? trends.industry : '',
     trendsStatus: lastTrendsStatus,
+    season: trends && trends.season ? { busy: trends.season.busy, start: trends.season.start } : null,
     submitted: full.submitted, corrections: corr.length,
   };
 }
