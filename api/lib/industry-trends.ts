@@ -7,6 +7,9 @@
 
 export type Trend = { title: string; why: string; source: string; host: string };
 export type IndustryTrends = { industry: string; market: string; items: Trend[]; at: string };
+/* why the last call returned what it did, for diagnosis (never shown to visitors) */
+export let lastTrendsStatus = "";
+function baseDomain(h: string): string { const p = h.split("."); const two = p.slice(-2).join("."); return /^(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/.test(two) && p.length > 2 ? p.slice(-3).join(".") : two; }
 
 const TIMEOUT_MS = 22000;
 
@@ -26,7 +29,7 @@ function hostOf(u: string): string {
 
 export async function industryTrends(url: string, brand: string): Promise<IndustryTrends | null> {
   const key = process.env.PERPLEXITY_API_KEY;
-  if (!key) return null;
+  if (!key) { lastTrendsStatus = "no_key"; return null; }
   const now = new Date();
   const month = now.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   const prompt =
@@ -52,17 +55,17 @@ export async function industryTrends(url: string, brand: string): Promise<Indust
         ],
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) { lastTrendsStatus = "http_" + r.status; return null; }
     const j: any = await r.json();
     const text = String(j?.choices?.[0]?.message?.content || "");
     const m = text.match(/\{[\s\S]*\}/);
-    if (!m) return null;
+    if (!m) { lastTrendsStatus = "no_json"; return null; }
     let p: any;
-    try { p = JSON.parse(m[0]); } catch { return null; }
+    try { p = JSON.parse(m[0]); } catch { lastTrendsStatus = "bad_json"; return null; }
     const cited = new Set<string>([
       ...(Array.isArray(j?.citations) ? j.citations : []),
       ...(Array.isArray(j?.search_results) ? j.search_results.map((s: any) => s?.url) : []),
-    ].filter((u: any) => typeof u === "string").map((u: string) => hostOf(u)).filter(Boolean));
+    ].filter((u: any) => typeof u === "string").map((u: string) => baseDomain(hostOf(u))).filter(Boolean));
     const site = hostOf(url);
     const items: Trend[] = (Array.isArray(p?.trends) ? p.trends : [])
       .map((t: any) => {
@@ -71,11 +74,13 @@ export async function industryTrends(url: string, brand: string): Promise<Indust
         return { title: tidy(t?.title, 70), why: tidy(t?.why, 240), source, host };
       })
       /* keep only trends with a real http source that the search itself returned, never the audited site */
-      .filter((t: Trend) => t.title && t.why && /^https?:\/\//.test(t.source) && t.host && t.host !== site && (cited.size === 0 || cited.has(t.host)))
+      .filter((t: Trend) => t.title && t.why && /^https?:\/\//.test(t.source) && t.host && baseDomain(t.host) !== baseDomain(site) && (cited.size === 0 || cited.has(baseDomain(t.host))))
       .slice(0, 3);
-    if (!items.length) return null;
+    if (!items.length) { lastTrendsStatus = "no_sourced_trends:" + (Array.isArray(p?.trends) ? p.trends.length : 0) + "/" + cited.size; return null; }
+    lastTrendsStatus = "ok";
     return { industry: tidy(p?.industry, 60), market: tidy(p?.market, 60), items, at: now.toISOString() };
-  } catch {
+  } catch (e: any) {
+    lastTrendsStatus = e?.name === "AbortError" ? "timeout" : "error";
     return null;
   } finally {
     clearTimeout(timer);

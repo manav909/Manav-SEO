@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { requireAuth } from "./lib/auth.js";
-import { industryTrends, type IndustryTrends } from "./lib/industry-trends.js";
+import { industryTrends, lastTrendsStatus, type IndustryTrends } from "./lib/industry-trends.js";
 import { cleanText as vClean, sentences as vSentences, addLessons, lessonsText, type SiteFacts, type Correction, type LessonStore } from "./lib/audit-verifier.js";
 
 /* ── Inline Supabase client ── */
@@ -1314,6 +1314,7 @@ async function offerFinish(auditId: string, r: any, trends: IndustryTrends | nul
     teaser: first(full.verdict),
     counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length, trends: trends ? trends.items.length : 0 },
     industry: trends ? trends.industry : '',
+    trendsStatus: lastTrendsStatus,
     submitted: full.submitted, corrections: corr.length,
   };
 }
