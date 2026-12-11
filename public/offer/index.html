@@ -1612,6 +1612,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)){showErr($('pmErr'),'Please add your email. Your report is sent there.');$('pmEmail').focus();return}
     pend={name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em};
+    if(TESTER){unlockDirect();return}/* test link: open the report straight away */
     sendCode();
   });
   function sendCode(){
@@ -1624,13 +1625,19 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       $('pdfForm').hidden=true;$('pmCode').hidden=false;$('pmCodeErr').classList.remove('on');$('pmCodeIn').value='';setTimeout(function(){$('pmCodeIn').focus()},60);
     }).catch(function(){btn.disabled=false;btn.innerHTML=old;showErr($('pmCode').hidden?$('pmErr'):$('pmCodeErr'),'Connection problem. Please try again.')});
   }
-  /* while email sending is not set up, unlock straight away (the lead is marked not verified on our side) */
+  /* test link: the report opens here. Live site while email is down: details saved, the report is emailed once sending works */
   function unlockDirect(){
     var btn=$('pmBtn');btn.disabled=true;btn.innerHTML='Preparing your report...';
     api({action:'offer_lead',tester:TESTER,vid:VID,name:pend.name,business:pend.business,whatsapp:pend.whatsapp,email:pend.email,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
       btn.disabled=false;btn.innerHTML='Send my code <span class="arr" aria-hidden="true">&#8594;</span>';
-      if(!r||!r.success||!r.report){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
+      if(!r||!r.success){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
       setMe({name:pend.name,business:pend.business,wa:1,email:pend.email});
+      if(!r.report){/* live site: locked, it goes to the inbox */
+        $('pmDoneTitle').innerHTML='Your report is <span class="hl">on its way.</span>';
+        $('pmDoneText').textContent='We will email your Season Report and its private link to:';
+        $('pmSentTo').textContent=r.sentTo||pend.email;$('pmSentTo').nextElementSibling.textContent='Check your inbox, and your spam folder just in case.';
+        $('pdfForm').hidden=true;$('pmCode').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');$('ulEyebrow').textContent='Done · watch your inbox';
+        return}
       full=r.report;lastLink=r.link;
       $('pmDoneTitle').innerHTML='Your report is <span class="hl">ready.</span>';
       $('pmDoneText').textContent='It is open below and your PDF is downloading. Keep your private link to open it again any time:';
