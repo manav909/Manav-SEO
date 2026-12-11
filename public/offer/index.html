@@ -927,7 +927,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 @media(max-width:1120px){.rv-stage{--pw:250px}}
 @media(max-width:980px){
  .rv-stage{--pw:min(50vw,250px);height:auto;padding-top:calc(var(--pw) * 1.4144 + 54px);margin-top:26px}
- .rv-pg.p3,.rv-pg.p4{display:none}
+ .rv-pg.p3,.rv-pg.p4{display:none}.rv-pg .rc{display:none}
  .go .rv-pg.p1{transform:translateX(calc(var(--pw) * -.38)) translateY(14px) rotate(-6deg) scale(.88)}
  .go .rv-pg.p2{transform:translateX(calc(var(--pw) * .38)) translateY(14px) rotate(6deg) scale(.88)}
  .rv-chips{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
@@ -935,6 +935,32 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
  .rv-build{bottom:auto;top:calc(var(--pw) * 1.4144 + 10px)}
 }
 @media(prefers-reduced-motion:reduce){.rv-pg,.rv-chip{transition:none}.go .rv-pg.p0 .rv-pf,.go .rv-pf.cover:after,.rv-lk,.go .rv-chip{animation:none}}
+
+/* what we found: summary and real counts side by side */
+.pvi{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;margin-top:32px;padding:28px;border-radius:20px;background:linear-gradient(180deg,rgba(18,32,90,.38),rgba(6,12,40,.5));border:1px solid rgba(127,179,255,.18);text-align:left;align-items:stretch}
+.pvi-l{display:flex;flex-direction:column;justify-content:center}
+.pvi .pv-sum{font-size:16px;line-height:1.72;color:#D5DEEA;margin:12px 0 0}
+.pvi-meta{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid rgba(255,255,255,.08);display:grid;gap:9px}
+.pvi-meta li{text-align:left;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.5;color:#A9B4C2}
+.pvi-meta svg{flex:none;width:17px;height:17px;margin-top:1px;color:#5CCBFF}.pvi-meta li.ok svg{color:#2BD48F}
+.pvi-r{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px}
+.pvt{display:flex;flex-direction:column;justify-content:center;padding:18px;border-radius:16px;background:rgba(2,5,21,.55);border:1px solid rgba(255,255,255,.1)}
+.pvt b{font:400 50px/.95 "Bebas Neue",Impact,sans-serif;color:var(--c)}
+.pvt span{margin-top:8px;font-size:13.5px;line-height:1.35;color:#C9D3DE}
+@media(max-width:860px){.pvi{grid-template-columns:minmax(0,1fr);padding:20px}.pvt{padding:14px}.pvt b{font-size:40px}}
+/* readable excerpts on the locked pages */
+.rc{position:absolute;width:58%;top:36%;z-index:2;padding:9px 10px 7px;border-radius:9px;background:#fff;border:1px solid #DDE5F0;box-shadow:0 12px 28px rgba(10,20,50,.25);text-align:left;font-family:"DM Sans",sans-serif;color:#14213D}
+.rv-pg.p1 .rc{left:4%}.rv-pg.p2 .rc{right:4%}
+.rc-h{display:flex;align-items:center;justify-content:space-between;gap:6px;font:800 9.5px/1.2 "DM Sans",sans-serif;letter-spacing:.11em;text-transform:uppercase;color:#0068FF;margin-bottom:5px}
+.rc-h svg{width:11px;height:11px;color:#8C99AE;flex:none}
+.rc-it{display:flex;align-items:flex-start;gap:6px;font-size:11px;font-weight:600;line-height:1.35;padding:5px 0;border-top:1px solid #EEF2F7}
+.rc-h+.rc-it{border-top:0}
+.rc-url{font:600 10.5px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#33415C;word-break:break-all}
+.rc-sev{flex:none;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 5px;border-radius:4px;background:#EEF2F7;color:#5A6880;margin-top:1px}
+.rc-sev.critical{background:#FFE3E8;color:#C81E45}.rc-sev.high{background:#FFF1DC;color:#9A4F00}.rc-sev.medium{background:#E7F0FF;color:#1D4ED8}.rc-sev.op{background:#EDE7FF;color:#5B3DF5}
+.rc-bar{display:grid;grid-template-columns:minmax(0,1fr) 38px 16px;align-items:center;gap:6px;font-size:10.5px;font-weight:600;padding:3px 0}
+.rc-bar i{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--v),#E8EDF4 0)}
+.rc-bar em{font-style:normal;font-weight:800;text-align:right}
 </style>
 </head>
 <body>
@@ -1646,16 +1672,15 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         '<div class="lr-grid">'+(p.categories||[]).slice(0,4).map(function(x){var s=Math.round(x.score||0);return '<div class="lr" data-k="c'+esc(x.name)+'" data-v="'+s+'" style="--c:'+color(s)+'"><i><b>0</b></i><span>'+esc(x.name)+'</span></div>'}).join('')+
         dk.map(function(t){var x=sc0[t[0]];if(x!=null){x=Math.round(x);return '<div class="lr" data-k="d'+t[0]+'" data-v="'+x+'" style="--c:'+color(x)+'"><i><b>0</b></i><span>'+t[1]+'</span></div>'}return '<div class="lr '+(deepDone?'off':'wait')+'"><i><b>'+(deepDone?'&ndash;':'LIVE')+'</b></i><span>'+t[1]+'</span></div>'}).join('')+'</div>'+
         '<a class="btn ghost pv-cmp" href="#audit" id="cmpLink">Compare a competitor <span class="arr" aria-hidden="true">&#8594;</span></a></div></div>'+
-        '<div class="pv-under"><p class="pv-sum">'+esc(p.summary)+'</p>'+(p.coverage?'<p class="pv-cov">'+esc(covText(p.coverage))+'</p>':'')+'@@CHIPS@@</div>';
-      var chipsH='<div class="chips">'+
-        (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b><em> critical</em></span>':'')+
-        (c.high?'<span class="chip2" style="--c:#FFB547"><i></i><b>'+c.high+'</b><em> high impact</em></span>':'')+
-        '<span class="chip2"><i></i><b>'+(c.issues||0)+'</b><em> issues with fixes</em></span>'+
-        '<span class="chip2" style="--c:#2BD48F"><i></i><b>'+(c.pages||1)+'</b><em> pages checked one by one</em></span>'+
-        (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b><em> growth opportunities</em></span>':'')+
-        (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b><em> strengths</em></span>':'')+'</div>';
-      if(p.verification&&p.verification.factsChecked)chipsH+='<div class="vbadge"><span aria-hidden="true">&#10003;</span><span>Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</span></div>';
-      h=h.replace('@@CHIPS@@',chipsH);
+        '<div class="pvi"><div class="pvi-l"><span class="eyebrow left">What we found</span><p class="pv-sum">'+esc(p.summary)+'</p><ul class="pvi-meta">'+(p.coverage?'<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg><span>'+esc(covText(p.coverage))+'</span></li>':'')+'@@VB@@</ul></div><div class="pvi-r">@@TILES@@</div></div>';
+      var tl=[];
+      tl.push(['#7FD6FF',(c.issues||0),'issues found, each with its exact fix']);
+      if(c.critical)tl.push(['#FF5C7A',c.critical,'critical, fix these first']);else if(c.high)tl.push(['#FFB547',c.high,'high impact on your ranking']);
+      if(c.opportunities)tl.push(['#B794F6',c.opportunities,'growth opportunities for you']);
+      if(c.strengths)tl.push(['#2BD48F',c.strengths,'strengths to build on']);
+      if(tl.length<4&&c.quickWins)tl.push(['#5CCBFF',c.quickWins,'quick wins you can do yourself']);
+      h=h.replace('@@TILES@@',tl.slice(0,4).map(function(t){return '<div class="pvt" style="--c:'+t[0]+'"><b>'+t[1]+'</b><span>'+t[2]+'</span></div>'}).join(''));
+      h=h.replace('@@VB@@',p.verification&&p.verification.factsChecked?'<li class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</span></li>':'');
       if((p.hooks||[]).length)h+='<div class="pv-sec"><h3 class="bebas">Inside your full report</h3><div class="hooks">'+p.hooks.map(function(x){return '<div class="hook"><span class="lk">'+LOCK+'</span><p>'+esc(x)+'</p></div>'}).join('')+'</div></div>';
       var shown=(p.shown||[])[0];
       h+='<div class="pv-sec"><h3 class="bebas">What we found on '+esc(host(run.url))+'</h3>';
@@ -1712,7 +1737,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>'};
   /* badges: real findings from this visitor's own audit, the kind an owner wonders how we know; the why and the fix wait in the report */
   function rvChips(t){var i=(t&&t.instant)||{},d=(t&&t.deep)||{},se=d.trends&&d.trends.season,c=[],v=i.score!=null?Math.round(i.score):null,top=null,n=0;
-    (i.categories||[]).forEach(function(x){(x.issues||[]).forEach(function(z){n++;if(!top||(z.severity==='critical'&&top.severity!=='critical'))top=z})});
+    (i.categories||[]).forEach(function(x){(x.issues||[]).forEach(function(z){n++;if((z.severity==='critical'||z.severity==='high')&&(!top||(z.severity==='critical'&&top.severity!=='critical')))top=z})});
     function cut(x,m){x=String(x||'');return x.length>m?x.slice(0,m-1).replace(/\s+\S*$/,'')+'...':x}
     if(se&&se.busy)c.push(['cal',esc(cut(se.busy,22)),'when your buyers search most. Is your site ready by then?']);
     if(d.indexed!=null&&d.submitted&&d.indexed<d.submitted)c.push(['page','About '+d.indexed+' of '+d.submitted,'pages in your sitemap that Google shows. See which are missing']);
@@ -1721,6 +1746,13 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var tr=d.trends&&d.trends.items&&d.trends.items[0];if(tr&&tr.title)c.push(['score','Industry shift',esc(cut(tr.title,58))]);
     if(v!=null&&v<100)c.push(['score',(100-v)+' points','you are losing today. Each fix shows the points it wins back']);
     return c.slice(0,4)}
+  function rvCut(x,m){x=String(x||'');return x.length>m?x.slice(0,m-1).replace(/\s+\S*$/,'')+'...':x}
+  function rvCall(k,t){var i=(t&&t.instant)||{},o='',LK=LOCK,R={critical:0,high:1,medium:2,low:3};
+    if(k===1&&(i.categories||[]).length)o='<b class="rc-h">Your scorecard'+LK+'</b>'+i.categories.slice(0,4).map(function(c){var v=Math.round(c.score||0);return '<div class="rc-bar"><span>'+esc(c.name)+'</span><i style="--v:'+v+'%;--c:'+color(v)+'"></i><em>'+v+'</em></div>'}).join('');
+    if(k===2){var all=[];(i.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(z){if(R[z.severity]<=2)all.push(z)})});all.sort(function(a,b){return R[a.severity]-R[b.severity]});if(all.length)o='<b class="rc-h">Findings and fixes'+LK+'</b>'+all.slice(0,3).map(function(z){return '<div class="rc-it"><span class="rc-sev '+esc(z.severity)+'">'+esc(z.severity)+'</span>'+esc(rvCut(z.issue,44))+'</div>'}).join('')}
+    if(false&&k===3&&(i.pages||[]).length)o='<b class="rc-h">Checked one by one'+LK+'</b>'+i.pages.slice(0,4).map(function(pg){var u=String(pg.url||'').replace(/^https?:\/\/[^\/]+/,'')||'/';return '<div class="rc-it rc-url">'+esc(rvCut(u,40))+'</div>'}).join('');
+    if(false&&k===4&&(i.opportunities||[]).length)o='<b class="rc-h">Growth opportunities'+LK+'</b>'+i.opportunities.slice(0,3).map(function(z){return '<div class="rc-it"><span class="rc-sev op">'+esc(z.impact||'idea')+'</span>'+esc(rvCut(z.title,48))+'</div>'}).join('');
+    return o?'<div class="rc">'+o+'</div>':''}
   function paintPages(){
     var box=$('rvPages');if(full)return;
     var html='',n=5,cvEnd=300;
@@ -1728,7 +1760,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       var H=m.offsetHeight,cv=m.querySelector('.cover');if(cv)cvEnd=cv.offsetTop+cv.offsetHeight;m.parentNode.removeChild(m);n=Math.max(1,Math.ceil(H/PH))}
     var show=tsr?Math.min(5,n):5,out='',sk='<div class="rv-sk"><i></i><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i><i></i><i style="width:70%"></i></div>';
     for(var k=0;k<show;k++){var t=k===0?Math.min(92,Math.round((38+cvEnd+40)/1123*100)):0;
-      out+='<div class="rv-pg p'+k+'" style="--dl:'+(k?(.1+k*.09).toFixed(2):0)+'s"><div class="rv-pf'+(k===0?' cover':'')+'">'+(tsr?'<div class="rv-pp"><div class="rv-win"><div style="top:-'+(k*PH)+'px">'+html+'</div></div></div><div class="rv-blur" style="--t:'+t+'%"></div>'+(k>0?'<span class="rv-lk">'+LOCK+'</span>':''):sk)+''+'</div></div>'}
+      out+='<div class="rv-pg p'+k+'" style="--dl:'+(k?(.1+k*.09).toFixed(2):0)+'s"><div class="rv-pf'+(k===0?' cover':'')+'">'+(tsr?'<div class="rv-pp"><div class="rv-win"><div style="top:-'+(k*PH)+'px">'+html+'</div></div></div><div class="rv-blur" style="--t:'+t+'%"></div>'+(k>0?(rvCall(k,tsr)||'<span class="rv-lk">'+LOCK+'</span>'):''):sk)+''+'</div></div>'}
     out+=tsr?'<div class="rv-chips">'+rvChips(tsr).map(function(c,i){return '<div class="rv-chip c'+i+'" style="--dl:'+(.75+i*.16).toFixed(2)+'s"><i>'+RVI[c[0]]+'</i><span><b>'+c[1]+'</b><small>'+c[2]+'</small></span></div>'}).join('')+'</div>':'<div class="rv-build"><i></i>Building your report</div>';
     box.innerHTML=out;fitPages();
     if(tsr&&rvSeen&&!box.classList.contains('go'))requestAnimationFrame(function(){requestAnimationFrame(function(){box.classList.add('go')})})}
