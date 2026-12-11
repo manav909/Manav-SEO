@@ -397,6 +397,7 @@ const PUBLIC_ACTIONS: ReadonlySet<string> = new Set([
   "offer_code_send",      /* email code: per email, per IP and per 30 s limits */
   "offer_visitors_get",   /* owner view: refused without the test key */
   "offer_send_pending",   /* owner: send reports that waited for email (test key only) */
+  "offer_teaser",         /* the visitor's report with its details hidden, for the page previews */
 ]);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -1229,7 +1230,7 @@ Return ONLY raw JSON:
      bd_settings "offer_audit_log". offer_request: the visitor asks for the full
      audit and fix plan; the lead is stored in bd_settings "offer_leads" (last 500)
      and emailed to Manav with a copy to the visitor. */
-  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get" || action === "offer_track" || action === "offer_signin" || action === "offer_visitors_get" || action === "offer_code_send" || action === "offer_send_pending") {
+  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get" || action === "offer_track" || action === "offer_signin" || action === "offer_visitors_get" || action === "offer_code_send" || action === "offer_send_pending" || action === "offer_teaser") {
     const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
     const today = new Date().toISOString().slice(0, 10);
     /* owner test key: only its SHA-256 is kept here (the repo is public); a match skips the daily limits and marks leads as tests */
@@ -1377,6 +1378,25 @@ Return ONLY raw JSON:
       return ok(res, { success: true, name, email, limit: 10 });
     }
     /* offer_visitors_get: the owner's view of visitors and their timelines (test key only) */
+    if (action === "offer_teaser") {
+      const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+      const run = auditId ? await readKey("offer_run_" + auditId) : null;
+      const deepRun = auditId ? await readKey("offer_deep_" + auditId) : null;
+      if (!run?.instant && !deepRun?.deep) return ok(res, { success: false });
+      const rep = { instant: run?.instant || null, deep: deepRun?.deep || null, url: cleanUrl(body.url) || run?.url || "", kw: "", at: run?.at || new Date().toISOString(), preparedFor: { name: "", business: run?.instant?.brand || "" } };
+      /* keep what the visitor already sees (names, scores, issue titles, points, dates); swap every other sentence for filler of the same shape */
+      const KEEP = new Set(["issue", "title", "name", "severity", "brand", "url", "type", "at", "impact", "effort", "host", "source", "industry", "market", "busy", "summary", "executiveSummary", "keyword", "platform", "lang", "label", "category"]);
+      const POOL = ["a", "to", "the", "page", "about", "search", "visitor", "content", "structure", "important", "information", "recommended", "optimization"];
+      const word = (n: number) => { const w = POOL.find((x) => x.length >= Math.min(n, 13)) || "optimization"; return w.slice(0, Math.max(1, n)); };
+      const fill = (t: string) => t.replace(/[A-Za-z0-9]+/g, (w) => word(w.length));
+      const walk = (v: any, key: string): any => {
+        if (typeof v === "string") return KEEP.has(key) || v.length <= 24 ? v : fill(v);
+        if (Array.isArray(v)) return v.map((x) => walk(x, key));
+        if (v && typeof v === "object") { const o: any = {}; for (const [k, x] of Object.entries(v)) o[k] = walk(x, k); return o; }
+        return v;
+      };
+      return ok(res, { success: true, report: walk(rep, "") });
+    }
     if (action === "offer_send_pending") {
       if (!isTester) return ok(res, { success: false, error: "Not allowed." });
       if (!process.env.RESEND_API_KEY) return ok(res, { success: false, error: "Email is not set up yet." });
@@ -1489,7 +1509,8 @@ Return ONLY raw JSON:
       const email = String(body.email || "").trim().slice(0, 160);
       const url = cleanUrl(body.url);
       let digits = wa.replace(/\D/g, "");
-      if (!name || !url) return ok(res, { success: false, error: "Please add your name and your WhatsApp number with country code." });
+      if (!url) return ok(res, { success: false, error: "This audit has expired. Please run it again at the top of the page." });
+      if (!digits) return ok(res, { success: false, error: "Please add your WhatsApp number with the country code." });
       /* real number check: valid for its country, a mobile-capable line, and not an obvious fake (same digit repeated, 1234567890) */
       try {
         const { parsePhoneNumberFromString } = await import("libphonenumber-js/mobile");
@@ -1503,8 +1524,8 @@ Return ONLY raw JSON:
       } catch {
         if (digits.length < 8 || digits.length > 15) return ok(res, { success: false, error: "Please add your WhatsApp number with country code." });
       }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "Please add your email. Your report is sent there." });
-      const business = String(body.business || "").trim().slice(0, 120);
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "That email does not look right." });
+      let business = String(body.business || "").trim().slice(0, 120);
       const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
       const run = auditId ? await readKey("offer_run_" + auditId) : null;
       const deepRun = auditId ? await readKey("offer_deep_" + auditId) : null;
@@ -1513,10 +1534,11 @@ Return ONLY raw JSON:
       const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
       if (!isTester && (day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
       /* the email must be proven with the code we sent to it */
-      /* the test link opens the report straight away; real visitors must prove the email */
+      /* a WhatsApp number opens the report. An email is optional; it counts as verified only with the code we sent to it */
       const mailOk = !!process.env.RESEND_API_KEY;
-      const verified = mailOk && !isTester;
+      const verified = mailOk && !!email && !!body.code;
       if (verified) { const cerr = await checkCode(email, String(body.code || "")); if (cerr) return ok(res, { success: false, error: cerr, code: true }); }
+      if (!business) business = String(run?.instant?.brand || "").slice(0, 120);
       day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_lead_log", day);
       const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
@@ -1528,24 +1550,22 @@ Return ONLY raw JSON:
         business: rep.preparedFor.business,
         score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
         topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
-        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today, emailVerified: verified, whatsappVerified: false, pendingSend: !mailOk && !isTester,
+        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today, emailVerified: verified, whatsappVerified: false, whatsappSend: "pending",
       };
       (lead as any).vid = vid || "";
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
       await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, emailVerified: verified, business: lead.business }, events: [...(verified ? [{ e: "verified", d: { email, purpose: "unlock" } }] : []), { e: "unlock", d: { url, reportId: id, score: lead.score, verified } }] });
       try {
-        await sendLeadEmail({ toManav: true, toLead: undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
+        await sendLeadEmail({ toManav: true, toLead: undefined, leadName: (isTester ? "[TEST] " : "") + (name || rep.preparedFor.business || url) + (name && rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
       const bizName = String(rep.preparedFor.business || "").replace(/[<>&]/g, "");
       const scoreTxt = typeof lead.score === "number" ? String(lead.score) : "";
-      const rhtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#14213D;max-width:560px"><p>Hi ${name.replace(/[<>&]/g, "")},</p><p>Your ${bizName ? bizName + " " : ""}Season Report is ready${scoreTxt ? ". Your Season Score today: <b>" + scoreTxt + " out of 100</b>" : ""}.</p><p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#1F6BFF;color:#fff;text-decoration:none;font-weight:bold">Open my Season Report</a></p><p>Inside: every fix with the points it adds and the date to have it live, your score when customers come, and a PDF you can download and hand to your developer.</p><p>This link is private to you: ${link}</p><p>Want us to fix it for you? Just reply to this email.</p><p style="color:#5A6880;font-size:13px">Manav, SEO Season, seoseason.com</p></div>`;
+      const rhtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#14213D;max-width:560px"><p>Hi${name ? " " + name.replace(/[<>&]/g, "") : ""},</p><p>Your ${bizName ? bizName + " " : ""}Season Report is ready${scoreTxt ? ". Your Season Score today: <b>" + scoreTxt + " out of 100</b>" : ""}.</p><p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#1F6BFF;color:#fff;text-decoration:none;font-weight:bold">Open my Season Report</a></p><p>Inside: every fix with the points it adds and the date to have it live, your score when customers come, and a PDF you can download and hand to your developer.</p><p>This link is private to you: ${link}</p><p>Want us to fix it for you? Just reply to this email.</p><p style="color:#5A6880;font-size:13px">Manav, SEO Season, seoseason.com</p></div>`;
       await writeKey("offer_mailbody_" + id, { to: email, subject: `Your ${bizName ? bizName + " " : ""}Season Report is ready`, html: rhtml, text: `Hi ${name}, your ${bizName ? bizName + " " : ""}Season Report is ready. Open it here: ${link}` });
-      const mailed = mailOk ? await resend(email, `Your ${bizName ? bizName + " " : ""}Season Report is ready`, rhtml, `Hi ${name}, your ${bizName ? bizName + " " : ""}Season Report is ready. Open it here: ${link}`) : false;
+      const mailed = mailOk && email ? await resend(email, `Your ${bizName ? bizName + " " : ""}Season Report is ready`, rhtml, `Hi ${name}, your ${bizName ? bizName + " " : ""}Season Report is ready. Open it here: ${link}`) : false;
       const sentTo = email.replace(/^(.)[^@]*(@.*)$/, "$1***$2");
-      /* test link: the report opens on the page. Live site: the report only ever goes to the inbox */
-      if (isTester) return ok(res, { success: true, emailed: mailed, sentTo, id, link, report: rep, unverified: true });
-      return ok(res, { success: true, emailed: mailed, queued: !mailOk, sentTo });
+      return ok(res, { success: true, emailed: mailed, sentTo: email ? sentTo : "", id, link, report: rep });
     }
     /* offer_request */
     const name = String(body.name || "").trim().slice(0, 120);
