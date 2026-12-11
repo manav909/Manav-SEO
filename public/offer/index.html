@@ -689,7 +689,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .unlock{display:none;grid-template-columns:1.05fr 1fr;gap:34px;margin-top:46px;padding:34px;border-radius:26px;position:relative;overflow:hidden;background:radial-gradient(90% 140% at 100% 0%,rgba(0,104,255,.42),transparent 60%),radial-gradient(70% 120% at 0% 100%,rgba(0,255,209,.12),transparent 60%),linear-gradient(180deg,#0E1640,#070B26);border:1px solid rgba(92,203,255,.35);box-shadow:0 30px 90px rgba(0,0,0,.5)}
 .unlock.on{display:grid}
 .unlock h2{font-size:clamp(34px,4.4vw,52px);margin-top:10px}
-.ul-list[hidden],#preview[hidden],.ul-prog[hidden],.ul-val[hidden]{display:none}
+.ul-list[hidden],#preview[hidden],.ul-prog[hidden],.ul-val[hidden],.ul-sub[hidden]{display:none}
 .ul-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
 .ul-list li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:#DCE7F3}
 .ul-list li:before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#2BD48F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%2304121F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
@@ -704,7 +704,8 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .cmp-gate{margin-top:16px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .cmp-why{margin:0 0 10px;font-size:14.5px;color:#DCE6F2}
 .g-btn:empty{display:none}.g-btn{min-height:44px;margin-bottom:10px}
-.cmp-or[hidden],.cmp-gate[hidden]{display:none!important}
+.cmp-or[hidden],.cmp-gate[hidden],.cmp-code[hidden]{display:none!important}
+.cmp-code p{margin:12px 0 0;font-size:14px;color:#DCE6F2}.cmp-code .code-in{width:100%;border:0;border-radius:14px;background:#fff;color:#0B1530;padding:0 14px;outline:none}
 .cmp-or{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-size:12.5px;color:var(--mute)}.cmp-or:before,.cmp-or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
 .cmp-e .fl input{width:100%;height:54px;padding:18px 14px 0;border:0;border-radius:14px;background:#fff;color:#0B1530;font:500 16px "DM Sans",sans-serif;outline:none}
 .cmp-e .fl input:focus{box-shadow:0 0 0 3px rgba(0,157,255,.55)}
@@ -734,6 +735,14 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 @media(prefers-reduced-motion:reduce){.ul-steps li.nx:before{animation:none}}
 .ul-list b{color:#fff}
 .ul-val{margin:14px 0 0;font-size:15px;color:#C9D3DE}.ul-val b{color:#FFD38A}
+.ul-r{align-self:stretch!important;display:flex;flex-direction:column;justify-content:center}
+.ul-r .ul-prog{margin:0 0 16px}
+.ul-via .via-m{background:#1F6BFF}
+.code-in{letter-spacing:12px;text-align:center;font:700 26px "DM Sans",sans-serif!important;height:62px!important;margin-top:12px}
+.code-act{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0}.code-act button,.code-act a{background:none;border:0;padding:8px 0;color:#7FC4FF;font:700 14px "DM Sans",sans-serif;cursor:pointer;text-decoration:none;border-bottom:1px dashed rgba(127,196,255,.5)}
+.sent-box{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:rgba(43,212,143,.1);border:1px solid rgba(43,212,143,.35)}
+.sent-box>span{font-size:26px;color:#2BD48F}.sent-box b{display:block;font-size:16px;color:#fff}.sent-box small{display:block;color:#A9E8C2;font-size:13px}
+#pmCode[hidden],#pmDone[hidden],#pdfForm[hidden]{display:none}
 .ul-via{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.28)}
 .ul-via .via-l,.ul-via .via-w{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
 .ul-via .via-l{background:#0A1236;border:1px solid rgba(127,179,255,.3)}
@@ -889,30 +898,40 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       </div>
       <div class="ul-r">
         <form id="pdfForm" novalidate>
-          <div class="ul-via" aria-label="Your report link is sent from SEO Season to your WhatsApp">
+          <div class="ul-via" aria-label="Your report link is sent from SEO Season to your email inbox">
             <span class="via-l"><img src="img/logo-mark.svg" width="26" height="26" alt=""></span>
             <span class="via-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="via-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg></span>
-            <p><b>Your report, on your WhatsApp</b><span>Sent by SEO Season, one tap to open</span></p>
+            <span class="via-w via-m"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Zm2.2-.4 6.8 5.3 6.8-5.3a.7.7 0 0 0-.3-.1h-13a.7.7 0 0 0-.3.1ZM19 8l-6.4 5a1 1 0 0 1-1.2 0L5 8v9.5c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V8Z"/></svg></span>
+            <p><b>Your report, sent to your inbox</b><span>Verified with a code, so it reaches only you</span></p>
           </div>
-          <p class="ul-q">Two quick details and your report opens.</p>
+          <p class="ul-q">Your details, then a code to your email. That is all.</p>
           <div class="ul-row">
             <div class="fl"><input id="pmName" autocomplete="given-name" placeholder=" " required><label for="pmName">Your name</label></div>
             <div class="fl"><input id="pmBiz" autocomplete="organization" placeholder=" " required><label for="pmBiz">Business name</label></div>
           </div>
           <div class="fl wa-f"><svg class="wa-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " required aria-describedby="pmWaHint"><label for="pmWa">WhatsApp number</label></div>
           <div class="wahint" id="pmWaHint" aria-live="polite">US numbers can skip the +1.</div>
-          <button class="btn" id="pmBtn" type="submit" disabled>Unlock my report <span class="arr" aria-hidden="true">&#8594;</span></button>
+          <div class="fl"><input id="pmEmail" type="email" inputmode="email" autocomplete="email" placeholder=" " required><label for="pmEmail">Email (your report is sent here)</label></div>
+          <button class="btn" id="pmBtn" type="submit" disabled>Send my code <span class="arr" aria-hidden="true">&#8594;</span></button>
           <div class="err" id="pmErr" role="alert"></div>
-          <div class="privacy"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg> Your private report link comes to your WhatsApp in one tap. No spam, never shared.</div>
+          <div class="privacy"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg> We send a 6-digit code to your email first. No spam, never shared.</div>
+        </form>
+        <form id="pmCode" hidden novalidate>
+          <span class="eyebrow left">Check your email</span>
+          <h3 class="bebas">Enter your <span class="hl">code.</span></h3>
+          <p id="pmCodeText">We sent a 6-digit code to your email.</p>
+          <label class="sr" for="pmCodeIn">6-digit code</label><input id="pmCodeIn" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000">
+          <button class="btn" id="pmCodeBtn" type="submit">Unlock and send my report <span class="arr" aria-hidden="true">&#8594;</span></button>
+          <div class="err" id="pmCodeErr" role="alert"></div>
+          <p class="code-act"><button type="button" id="pmResend">Send a new code</button><button type="button" id="pmBack">Change email</button></p>
+          <p class="privacy">Not there? Look in Promotions or Spam. Codes work for 10 minutes.</p>
         </form>
         <div id="pmDone" hidden>
           <span class="eyebrow left">Unlocked</span>
-          <h3 class="bebas" id="pmDoneTitle">Your report is <span class="hl">ready.</span></h3>
-          <p id="pmDoneText">Your PDF is downloading. Here is your private SEO Season link:</p>
-          <div class="linkbox"><input id="pmLink" readonly aria-label="Your report link"><button id="pmCopy" type="button">Copy</button></div>
-          <a class="btn wa" id="pmWaBtn" href="#" target="_blank" rel="noopener">Save the link to my WhatsApp</a>
-          <button class="btn ghost" id="pmAgain" type="button">Download the PDF again</button>
+          <h3 class="bebas" id="pmDoneTitle">Sent to your <span class="hl">inbox.</span></h3>
+          <p id="pmDoneText">Your Season Report is on its way to your email. Open it and tap Open my Season Report.</p>
+          <div class="sent-box"><span aria-hidden="true">&#9993;</span><div><b id="pmSentTo"></b><small>Arrives within a minute. Look in Promotions or Spam if you do not see it.</small></div></div>
+          <p class="code-act"><a href="#" id="pmTestLink" hidden>Open the report (test mode)</a><button type="button" id="pmAgain">Use a different email</button></p>
         </div>
       </div>
     </div>
@@ -931,10 +950,11 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     <div id="gBtn" class="g-btn"></div>
     <div class="cmp-or" id="cmpOr" hidden><span>or use your email</span></div>
     <div class="ul-row cmp-e"><div class="fl"><input id="cmpName" placeholder=" " autocomplete="given-name"><label for="cmpName">Your name</label></div><div class="fl"><input id="cmpEmail" type="email" inputmode="email" placeholder=" " autocomplete="email"><label for="cmpEmail">Email</label></div></div>
+    <div class="cmp-code" id="cmpCodeRow" hidden><p id="cmpCodeText">We sent a 6-digit code to your email.</p><label class="sr" for="cmpCode">6-digit code</label><input id="cmpCode" class="code-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>
   </div>
   <form class="pop-f" id="cmpF" novalidate><label class="sr" for="cmpUrl">Competitor website</label><input id="cmpUrl" type="text" inputmode="url" autocomplete="off" placeholder="competitor.com"><button class="btn" type="submit" id="cmpBtn">Compare now <span class="arr" aria-hidden="true">&#8594;</span></button></form>
   <div class="err" id="cmpErr" role="alert"></div>
-  <p class="pop-s" id="cmpS">We use your email only for what you ask for. Never sold or shared.</p>
+  <p class="pop-s" id="cmpS">We send a 6-digit code to your email first. Never sold or shared.</p>
 </dialog>
 <dialog class="pop" id="popMid" aria-labelledby="popMidH">
   <form method="dialog" class="pop-x-f"><button class="pop-x" value="close" aria-label="Close">&times;</button></form>
@@ -1455,7 +1475,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString(),t0:Date.now(),vs:vsNow};
     track(vsNow?'compare_start':'audit_start',{url:url,vs:vsNow?vsNow.url:''},true);
     $('results').classList.remove('on');$('preview').innerHTML='';$('preview').hidden=false;$('ulList').hidden=false;$('report').innerHTML='';$('unlock').classList.remove('on');$('ubar').classList.remove('on');
-    $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmBtn').disabled=true;
+    $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmCode').hidden=true;$('pmBtn').disabled=true;
     var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
     startLoader(url,kw);
     var pi=api({action:'offer_audit',url:url,auditId:run.id,tester:TESTER,vid:VID}).then(function(r){
@@ -1551,8 +1571,9 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     if(dc.trends)li.push('<b>What is changing in your industry.</b> '+dc.trends+' current trend'+(dc.trends>1?'s':'')+', each with its source.');
     li.push('<b>Ready to hand over.</b> A branded PDF and a private link your developer can work from.');
     $('ulList').innerHTML=li.map(function(x){return '<li><span>'+x+'</span></li>'}).join('');
-    var pr=$('ulProg');if(!pr){pr=document.createElement('div');pr.id='ulProg';pr.className='ul-prog';$('ulList').parentNode.insertBefore(pr,$('ulList'))}
-    pr.hidden=false;vl0=$('ulVal');if(vl0)vl0.hidden=false;pr.innerHTML='<p class="ul-sub">'+(allBuilt?'You did the hard part. Tell us where to send it and it opens right away.':'The last agents are finishing. You can unlock now and your report opens as soon as they are done.')+'</p><div class="ul-barw"><div class="ul-bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Report progress"><i style="width:'+pct+'%"></i></div><b>'+pct+'%</b></div><ol class="ul-steps">'+steps.map(function(x){return '<li class="'+(x[1]?'ok':'nx')+'">'+esc(x[0])+'</li>'}).join('')+'</ol>';
+    var pr=$('ulProg');if(!pr){pr=document.createElement('div');pr.id='ulProg';pr.className='ul-prog';var ur=document.querySelector('.ul-r');ur.insertBefore(pr,ur.firstChild)}
+    pr.hidden=false;vl0=$('ulVal');if(vl0)vl0.hidden=false;var sb=$('ulSub');if(!sb){sb=document.createElement('p');sb.id='ulSub';sb.className='ul-sub';$('ulList').parentNode.insertBefore(sb,$('ulList'))}sb.hidden=false;sb.textContent=allBuilt?'You did the hard part. Tell us where to send it and it lands in your inbox in a minute.':'The last agents are finishing. You can unlock now and your report is sent as soon as they are done.';
+    pr.innerHTML='<div class="ul-barw"><div class="ul-bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Report progress"><i style="width:'+pct+'%"></i></div><b>'+pct+'%</b></div><ol class="ul-steps">'+steps.map(function(x){return '<li class="'+(x[1]?'ok':'nx')+'">'+esc(x[0])+'</li>'}).join('')+'</ol>';
     var vl=$('ulVal');if(!vl){vl=document.createElement('p');vl.id='ulVal';vl.className='ul-val';$('ulList').parentNode.insertBefore(vl,$('ulList').nextSibling)}
     vl.innerHTML='Our paid SEO audits cost <b>$120 to $160</b>. This one is yours, free.';
     if(!$('pmBiz').value&&b)$('pmBiz').value=b;if(!$('pmName').value&&ME&&ME.name)$('pmName').value=ME.name;
@@ -1578,35 +1599,52 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   $('pmWa').addEventListener('blur',function(){loadLpn().then(function(){var v=usify($('pmWa').value),h=$('pmWaHint');if(!v){h.textContent='';return}var c=phoneCheck(v);if(!c)return;h.textContent=c.ok?'\u2713 '+c.label:c.msg;h.className='wahint '+(c.ok?'ok':'bad')})});
 
   /* ---------- unlock ---------- */
+  var pend=null;/* the details waiting for the code */
   $('pdfForm').addEventListener('submit',function(e){
     e.preventDefault();$('pmErr').classList.remove('on');
     if(!LPN&&!this._waited){var f=this;f._waited=true;loadLpn().then(function(){f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
     this._waited=false;
-    var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em='',dg=wa.replace(/\D/g,'');
-    if(!name){showErr($('pmErr'),'Please add your name.');return}
-    if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');return}
+    var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg;
+    if(!name){showErr($('pmErr'),'Please add your name.');$('pmName').focus();return}
+    if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');$('pmBiz').focus();return}
     wa=usify(wa);dg=wa.replace(/\D/g,'');
-    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +44 7700 900123. US numbers can skip the +1.');return}
+    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +44 7700 900123. US numbers can skip the +1.');$('pmWa').focus();return}
     var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
-    if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
-    $('pmBtn').disabled=true;$('pmBtn').innerHTML='Preparing your report...';
-    api({action:'offer_lead',tester:TESTER,vid:VID,name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
-      $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';
-      if(!r||!r.success){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
-      setMe({name:name,business:biz,wa:1});
-      full=r.report;lastLink=r.link;
-      $('pmLink').value=r.link;
-      $('pmWaBtn').href='https://wa.me/'+dg+'?text='+encodeURIComponent('My SEO Season audit report for '+(full.preparedFor.business||host(run.url))+': '+r.link);
-      $('pmDoneTitle').innerHTML='Your '+esc(full.preparedFor.business||'')+' Season Report is <span class="hl">ready.</span>';
-      $('pmDoneText').textContent='Your PDF is downloading. Here is your private SEO Season link'+(em?', and we have also emailed it to you':'')+':';
-      $('pdfForm').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');
-      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(full.preparedFor.business||host(run.url))+'</span> Season Report is unlocked';$('ulList').hidden=true;if($('ulProg'))$('ulProg').hidden=true;if($('ulVal'))$('ulVal').hidden=true;
-      renderReport();makePdf();
-      setTimeout(function(){var u=$('unlock');var y=u.getBoundingClientRect().top+window.scrollY-88;window.scrollTo({top:y,behavior:'smooth'})},400);
-    }).catch(function(){$('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmErr'),'Connection problem. Please try again.')});
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)){showErr($('pmErr'),'Please add your email. Your report is sent there.');$('pmEmail').focus();return}
+    pend={name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em};
+    sendCode();
   });
-  $('pmCopy').addEventListener('click',function(){track('link_copy',{url:run.url});var i=$('pmLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('pmCopy').textContent='Copied';setTimeout(function(){$('pmCopy').textContent='Copy'},1600)});
-  $('pmAgain').addEventListener('click',function(){makePdf()});
+  function sendCode(){
+    var btn=$('pmCode').hidden?$('pmBtn'):$('pmResend'),old=btn.innerHTML;btn.disabled=true;btn.innerHTML='Sending your code...';
+    api({action:'offer_code_send',tester:TESTER,vid:VID,email:pend.email,name:pend.name,business:pend.business,purpose:'unlock'}).then(function(r){
+      btn.disabled=false;btn.innerHTML=old;
+      if(!r||!r.success){showErr($('pmCode').hidden?$('pmErr'):$('pmCodeErr'),(r&&r.error)||'We could not send the code. Please try again.');return}
+      $('pmCodeText').innerHTML='We sent a 6-digit code to <b>'+esc(r.sentTo||pend.email)+'</b>.';
+      $('pdfForm').hidden=true;$('pmCode').hidden=false;$('pmCodeErr').classList.remove('on');$('pmCodeIn').value='';setTimeout(function(){$('pmCodeIn').focus()},60);
+    }).catch(function(){btn.disabled=false;btn.innerHTML=old;showErr($('pmCode').hidden?$('pmErr'):$('pmCodeErr'),'Connection problem. Please try again.')});
+  }
+  $('pmCodeIn').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,6);if(this.value.length===6)$('pmCode').requestSubmit()});
+  $('pmResend').addEventListener('click',function(){if(pend)sendCode()});
+  $('pmBack').addEventListener('click',function(){$('pmCode').hidden=true;$('pdfForm').hidden=false;setTimeout(function(){$('pmEmail').focus()},60)});
+  $('pmCode').addEventListener('submit',function(e){
+    e.preventDefault();$('pmCodeErr').classList.remove('on');
+    var code=$('pmCodeIn').value.trim();if(!/^\d{6}$/.test(code)){showErr($('pmCodeErr'),'Please enter the 6-digit code from the email.');return}
+    if(!pend)return;
+    var btn=$('pmCodeBtn');btn.disabled=true;btn.innerHTML='Checking your code...';
+    api({action:'offer_lead',tester:TESTER,vid:VID,name:pend.name,business:pend.business,whatsapp:pend.whatsapp,email:pend.email,code:code,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
+      btn.disabled=false;btn.innerHTML='Unlock and send my report <span class="arr" aria-hidden="true">&#8594;</span>';
+      if(!r||!r.success){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmCodeErr'),(r&&r.error)||'Something went wrong. Please try again.');if(r&&r.code)$('pmCodeIn').select();return}
+      setMe({name:pend.name,business:pend.business,wa:1,email:pend.email});
+      $('pmSentTo').textContent=r.sentTo||pend.email;
+      $('pmDoneTitle').innerHTML='Sent to your <span class="hl">inbox.</span>';
+      $('pmDoneText').textContent=r.emailed===false?'Your report is saved, but the email did not go out. Please tap Use a different email or try again in a minute.':'Your '+(pend.business||'')+' Season Report is on its way. Open the email and tap Open my Season Report.';
+      if(r.link){$('pmTestLink').hidden=false;$('pmTestLink').href=r.link}
+      $('pmCode').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');$('ulEyebrow').textContent='Done \u00b7 sent to your inbox';
+      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(pend.business||host(run.url))+'</span> Season Report is on its way';$('ulList').hidden=true;if($('ulProg'))$('ulProg').hidden=true;if($('ulVal'))$('ulVal').hidden=true;if($('ulSub'))$('ulSub').hidden=true;
+      setTimeout(function(){var u=$('unlock');var y=u.getBoundingClientRect().top+window.scrollY-88;window.scrollTo({top:y,behavior:'smooth'})},300);
+    }).catch(function(){btn.disabled=false;btn.innerHTML='Unlock and send my report <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmCodeErr'),'Connection problem. Please try again.')});
+  });
+  $('pmAgain').addEventListener('click',function(){$('pmDone').hidden=true;$('pdfForm').hidden=false;$('pmEmail').value='';setTimeout(function(){$('pmEmail').focus()},60)});
 
   /* ---------- full report: one builder for screen and PDF ---------- */
   function plan(i){
@@ -1804,7 +1842,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     $('cmpP').textContent=lim?'You have used today’s 3 free audits from this connection. Sign in to run up to 10 a day.':'See their Season Score next to yours, and who leads in each part of SEO.';
     $('cmpL').hidden=lim;$('cmpWhy').textContent=lim?(GCID?'Sign in to keep going.':'Add your name and email to keep going.'):(GCID?'Sign in to compare. It also raises your free audits to 10 a day.':'Add your name and email to compare. It also raises your free audits to 10 a day.');
     $('cmpUrl').value=lim?retryUrl:'';$('cmpUrl').placeholder=lim?'yourbusiness.com':'competitor.com';$('cmpBtn').innerHTML=(lim?'Run the audit':'Compare now')+' <span class="arr" aria-hidden="true">&#8594;</span>';
-    if(ME&&ME.name&&!$('cmpName').value)$('cmpName').value=ME.name;gateUi();
+    if(ME&&ME.name&&!$('cmpName').value)$('cmpName').value=ME.name;$('cmpCodeRow').hidden=true;gateUi();
     d.showModal();track(lim?'signin_shown':'compare_open',{url:run.url||'',mode:cmpMode});if(!$('cmpGate').hidden)gRender();setTimeout(function(){($('cmpGate').hidden?$('cmpUrl'):$('cmpName')).focus()},60)}
   (function(){var d=$('cmpDlg');if(!d)return;d.addEventListener('click',function(e){var r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})})();
   $('cmpF').addEventListener('submit',function(e){e.preventDefault();$('cmpErr').classList.remove('on');
@@ -1814,8 +1852,14 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       $('url').value=u;window.scrollTo({top:0,behavior:'smooth'});setTimeout(function(){$('auditForm').requestSubmit()},350)}
     if(!$('cmpGate').hidden){var nm=$('cmpName').value.trim(),em=$('cmpEmail').value.trim();
       if(!nm){showErr($('cmpErr'),'Please add your name.');$('cmpName').focus();return}
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('cmpErr'),'Please add a valid email.');$('cmpEmail').focus();return}
-      $('cmpBtn').disabled=true;api({action:'offer_signin',name:nm,email:em,vid:VID,tester:TESTER}).then(function(r){$('cmpBtn').disabled=false;if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'Something went wrong. Please try again.');return}setMe({name:nm,email:em});go()}).catch(function(){$('cmpBtn').disabled=false;showErr($('cmpErr'),'Connection problem. Please try again.')});return}
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)){showErr($('cmpErr'),'Please add a valid email.');$('cmpEmail').focus();return}
+      var bt=$('cmpBtn'),lbl=bt.innerHTML;bt.disabled=true;
+      if($('cmpCodeRow').hidden){bt.innerHTML='Sending your code...';
+        api({action:'offer_code_send',email:em,name:nm,purpose:'signin',vid:VID,tester:TESTER}).then(function(r){bt.disabled=false;bt.innerHTML=lbl;if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'We could not send the code. Please try again.');return}
+          $('cmpCodeText').innerHTML='We sent a 6-digit code to <b>'+esc(r.sentTo||em)+'</b>. Enter it to continue.';$('cmpCodeRow').hidden=false;bt.innerHTML='Verify and continue <span class="arr" aria-hidden="true">&#8594;</span>';setTimeout(function(){$('cmpCode').focus()},60)}).catch(function(){bt.disabled=false;bt.innerHTML=lbl;showErr($('cmpErr'),'Connection problem. Please try again.')});return}
+      var cd=$('cmpCode').value.replace(/\D/g,'');if(cd.length!==6){bt.disabled=false;showErr($('cmpErr'),'Please enter the 6-digit code from the email.');$('cmpCode').focus();return}
+      bt.innerHTML='Checking your code...';
+      api({action:'offer_signin',name:nm,email:em,code:cd,vid:VID,tester:TESTER}).then(function(r){bt.disabled=false;bt.innerHTML=lbl;if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'Something went wrong. Please try again.');return}setMe({name:nm,email:em});$('cmpCodeRow').hidden=true;go()}).catch(function(){bt.disabled=false;bt.innerHTML=lbl;showErr($('cmpErr'),'Connection problem. Please try again.')});return}
     go()});
   /* side-by-side card at the top of a competitor's preview */
   function vsHtml(me,them){var tb=brandOf(),ts=Math.round(them.score||0),diff=me.score-ts,se1=season(me.score),se2=season(ts);

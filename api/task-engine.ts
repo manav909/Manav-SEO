@@ -1224,7 +1224,7 @@ Return ONLY raw JSON:
      bd_settings "offer_audit_log". offer_request: the visitor asks for the full
      audit and fix plan; the lead is stored in bd_settings "offer_leads" (last 500)
      and emailed to Manav with a copy to the visitor. */
-  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get" || action === "offer_track" || action === "offer_signin" || action === "offer_visitors_get") {
+  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get" || action === "offer_track" || action === "offer_signin" || action === "offer_visitors_get" || action === "offer_code_send") {
     const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
     const today = new Date().toISOString().slice(0, 10);
     /* owner test key: only its SHA-256 is kept here (the repo is public); a match skips the daily limits and marks leads as tests */
@@ -1246,7 +1246,7 @@ Return ONLY raw JSON:
        and a timeline of the actions that matter for a lead. Kept in bd_settings
        "offer_v_<vid>" (full record) and "offer_visitors" (index, newest first). ── */
     const vid = String(body.vid || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
-    const EVENTS = new Set(["visit", "audit_start", "audit_done", "audit_fail", "deep_done", "season_info", "compare_open", "compare_start", "compare_done", "signin_shown", "signin", "unlock_start", "unlock", "unlock_fail", "pdf", "link_copy", "wa_save", "fix_request", "full_request", "popup", "popup_submit", "report_open", "faq", "limit_hit"]);
+    const EVENTS = new Set(["code_sent", "verified", "visit", "audit_start", "audit_done", "audit_fail", "deep_done", "season_info", "compare_open", "compare_start", "compare_done", "signin_shown", "signin", "unlock_start", "unlock", "unlock_fail", "pdf", "link_copy", "wa_save", "fix_request", "full_request", "popup", "popup_submit", "report_open", "faq", "limit_hit"]);
     const STAGE: Record<string, number> = { visit: 1, audit_done: 2, compare_done: 3, signin: 4, unlock: 5, pdf: 5, fix_request: 6, full_request: 6 };
     const STAGE_NAME = ["", "Visited", "Ran an audit", "Compared a competitor", "Signed in", "Unlocked the report", "Asked for the full audit or fixes"];
     const clip = (v: any): any => {
@@ -1295,6 +1295,51 @@ Return ONLY raw JSON:
       await writeKey("offer_visitors", [row, ...(Array.isArray(idx) ? idx : []).filter((r: any) => r?.vid !== vid)].slice(0, 1000));
       return v;
     };
+    /* ── email codes: a 6-digit code to the visitor's inbox proves the email is real.
+       Stored as a hash in bd_settings "offer_code_<sha(email)>" for 10 minutes, 5 tries. ── */
+    const emailKey = (e: string) => "offer_code_" + createHash("sha256").update(String(e).trim().toLowerCase()).digest("hex").slice(0, 32);
+    const codeHash = (e: string, c: string) => createHash("sha256").update(String(e).trim().toLowerCase() + ":" + String(c).trim() + ":ss-offer").digest("hex");
+    const resend = async (to: string, subject: string, html: string, text: string): Promise<boolean> => {
+      const KEY = process.env.RESEND_API_KEY;
+      if (!KEY) return false;
+      try {
+        const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: "SEO Season <noreply@seoseason.com>", reply_to: "manav@seoseason.com", to: [to], subject, html, text }) });
+        return r.ok;
+      } catch { return false; }
+    };
+    const checkCode = async (email: string, code: string): Promise<string> => {
+      const key = emailKey(email);
+      const rec = await readKey(key);
+      if (!rec || !rec.hash) return "Please ask for a code first.";
+      if (Date.now() > Number(rec.exp || 0)) return "That code has expired. Please ask for a new one.";
+      if ((rec.tries || 0) >= 5) return "Too many tries. Please ask for a new code.";
+      if (codeHash(email, code) !== rec.hash) { rec.tries = (rec.tries || 0) + 1; await writeKey(key, rec); return "That code is not right. Please check the email and try again."; }
+      await writeKey(key, { ...rec, hash: "", usedAt: new Date().toISOString() });
+      return "";
+    };
+    if (action === "offer_code_send") {
+      const email = String(body.email || "").trim().slice(0, 160);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return ok(res, { success: false, error: "That email does not look right." });
+      const key = emailKey(email);
+      const prev = (await readKey(key)) || {};
+      const dayN = prev.day === today ? prev.sent || 0 : 0;
+      if (!isTester && dayN >= 5) return ok(res, { success: false, error: "We have sent several codes to this email today. Please use the latest one, or try tomorrow." });
+      if (!isTester && prev.lastAt && Date.now() - Date.parse(prev.lastAt) < 30000) return ok(res, { success: false, error: "A code was just sent. Please wait 30 seconds before asking again." });
+      const iplog = (await readKey("offer_code_log")) || {};
+      const iday = iplog.date === today ? iplog : { date: today, ips: {} as Record<string, number> };
+      if (!isTester && (iday.ips?.[fwd] || 0) >= 12) return ok(res, { success: false, error: "Too many codes from this connection today. Please try tomorrow." });
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const biz = String(body.business || "").trim().slice(0, 80);
+      const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#14213D;max-width:520px"><p>Hi ${String(body.name || "").trim().slice(0, 60).replace(/[<>&]/g, "") || "there"},</p><p>Your SEO Season code${biz ? " for the " + biz.replace(/[<>&]/g, "") + " Season Report" : ""} is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:10px 0">${code}</p><p>It works for 10 minutes. If you did not ask for it, you can ignore this email.</p><p style="color:#5A6880;font-size:13px">SEO Season, seoseason.com</p></div>`;
+      const sent = await resend(email, `${code} is your SEO Season code`, html, `Your SEO Season code is ${code}. It works for 10 minutes. If you did not ask for it, ignore this email.`);
+      if (!sent) return ok(res, { success: false, error: "We could not send the code just now. Please check the email address or try again in a minute." });
+      await writeKey(key, { hash: codeHash(email, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, day: today, sent: dayN + 1, lastAt: new Date().toISOString(), vid });
+      iday.ips = { ...(iday.ips || {}), [fwd]: (iday.ips?.[fwd] || 0) + 1 };
+      await writeKey("offer_code_log", iday);
+      await visitorUpdate({ events: [{ e: "code_sent", d: { email, purpose: String(body.purpose || "").slice(0, 20) } }] });
+      return ok(res, { success: true, sentTo: email.replace(/^(.)[^@]*(@.*)$/, "$1***$2") });
+    }
     if (action === "offer_track") {
       const evs = Array.isArray(body.events) ? body.events.slice(0, 40) : [];
       if (!vid || !evs.length) return ok(res, { success: true, skipped: true });
@@ -1319,7 +1364,9 @@ Return ONLY raw JSON:
       const name = String(body.name || "").trim().slice(0, 120);
       const email = String(body.email || "").trim().slice(0, 160);
       if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "Please add your name and a valid email." });
-      await visitorUpdate({ identity: { name, email }, events: [{ e: "signin", d: { method: "email", email } }] });
+      const cerr = await checkCode(email, String(body.code || ""));
+      if (cerr) return ok(res, { success: false, error: cerr, code: true });
+      await visitorUpdate({ identity: { name, email, emailVerified: true }, events: [{ e: "verified", d: { email, purpose: "signin" } }, { e: "signin", d: { method: "email", email } }] });
       return ok(res, { success: true, name, email, limit: 10 });
     }
     /* offer_visitors_get: the owner's view of visitors and their timelines (test key only) */
@@ -1435,7 +1482,7 @@ Return ONLY raw JSON:
       } catch {
         if (digits.length < 8 || digits.length > 15) return ok(res, { success: false, error: "Please add your WhatsApp number with country code." });
       }
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "That email does not look right. You can also leave it empty." });
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "Please add your email. Your report is sent there." });
       const business = String(body.business || "").trim().slice(0, 120);
       const auditId = String(body.auditId || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
       const run = auditId ? await readKey("offer_run_" + auditId) : null;
@@ -1444,6 +1491,9 @@ Return ONLY raw JSON:
       const log = (await readKey("offer_lead_log")) || {};
       const day = log.date === today ? log : { date: today, ips: {} as Record<string, number> };
       if (!isTester && (day.ips?.[fwd] || 0) >= 10) return ok(res, { success: false, error: "Too many reports from this connection today. Please try tomorrow." });
+      /* the email must be proven with the code we sent to it */
+      const cerr = await checkCode(email, String(body.code || ""));
+      if (cerr) return ok(res, { success: false, error: cerr, code: true });
       day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_lead_log", day);
       const id = Array.from({ length: 10 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join("");
@@ -1455,16 +1505,20 @@ Return ONLY raw JSON:
         business: rep.preparedFor.business,
         score: typeof rep?.instant?.score === "number" ? rep.instant.score : null,
         topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
-        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today,
+        source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today, emailVerified: true, whatsappVerified: false,
       };
       (lead as any).vid = vid || "";
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
-      await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, business: lead.business }, events: [{ e: "unlock", d: { url, reportId: id, score: lead.score } }] });
+      await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, emailVerified: true, business: lead.business }, events: [{ e: "verified", d: { email, purpose: "unlock" } }, { e: "unlock", d: { url, reportId: id, score: lead.score } }] });
       try {
-        await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
+        await sendLeadEmail({ toManav: true, toLead: undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
-      return ok(res, { success: true, id, link, report: rep });
+      const bizName = String(rep.preparedFor.business || "").replace(/[<>&]/g, "");
+      const scoreTxt = typeof lead.score === "number" ? String(lead.score) : "";
+      const rhtml = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#14213D;max-width:560px"><p>Hi ${name.replace(/[<>&]/g, "")},</p><p>Your ${bizName ? bizName + " " : ""}Season Report is ready${scoreTxt ? ". Your Season Score today: <b>" + scoreTxt + " out of 100</b>" : ""}.</p><p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#1F6BFF;color:#fff;text-decoration:none;font-weight:bold">Open my Season Report</a></p><p>Inside: every fix with the points it adds and the date to have it live, your score when customers come, and a PDF you can download and hand to your developer.</p><p>This link is private to you: ${link}</p><p>Want us to fix it for you? Just reply to this email.</p><p style="color:#5A6880;font-size:13px">Manav, SEO Season, seoseason.com</p></div>`;
+      const mailed = await resend(email, `Your ${bizName ? bizName + " " : ""}Season Report is ready`, rhtml, `Hi ${name}, your ${bizName ? bizName + " " : ""}Season Report is ready. Open it here: ${link}`);
+      return ok(res, { success: true, emailed: mailed, sentTo: email.replace(/^(.)[^@]*(@.*)$/, "$1***$2"), ...(isTester ? { id, link } : {}) });
     }
     /* offer_request */
     const name = String(body.name || "").trim().slice(0, 120);
