@@ -34,7 +34,7 @@
 {"@type":"Question","name":"How long does it take?","acceptedAnswer":{"@type":"Answer","text":"Your first results show in about 60 seconds. The deep audit by four AI agents takes about 2 to 3 minutes. If you ask for the full audit and fix plan, a person on our team reviews your site and replies within 2 working days."}},
 {"@type":"Question","name":"Which websites can you audit?","acceptedAnswer":{"@type":"Answer","text":"Any public website, including WordPress, Shopify, Wix, Squarespace, Webflow and custom built sites."}},
 {"@type":"Question","name":"Can I download the report as a PDF?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add your name and WhatsApp number and you get the PDF plus a private SEO Season link to open the report again or share it with your developer."}},
-{"@type":"Question","name":"What happens to my details?","acceptedAnswer":{"@type":"Answer","text":"We use them only to send your audit and to answer your questions. We never sell or share them."}}]}
+{"@type":"Question","name":"What happens to my details?","acceptedAnswer":{"@type":"Answer","text":"We use them only to send your audit and to answer your questions. We also keep a simple record of what you do on this page, like the audits you run and the reports you open, so our team can help you properly. We never sell or share any of it."}}]}
 ]}</script>
 <style>
 @font-face{font-family:"Bebas Neue";src:url(/offer/fonts/bebas-neue.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -91,6 +91,17 @@ h2 .lite{font-weight:400;opacity:.78}
 .auditbox input:focus{box-shadow:0 0 0 3px rgba(0,157,255,.55)}
 .hint{margin-top:14px;font-size:14px;color:var(--mute)}
 .sbadge{margin:8px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#C9D3DE;font-size:15px}
+.pv-head{grid-template-columns:minmax(300px,360px) 1fr!important;align-items:start!important;gap:40px!important}
+.pv-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 22px;border-radius:22px;background:linear-gradient(180deg,rgba(18,32,90,.55),rgba(6,12,40,.6));border:1px solid rgba(127,179,255,.22)}
+.pv-card .sbadge{margin:2px 0 0;justify-content:center}
+.pv-next{margin:0;font-size:14px;color:#C9D3DE;text-align:center}.pv-next .cmp{margin:0 0 0 4px;padding:2px 0}
+.pv-card .cats{margin-top:4px;gap:10px}
+.pv-card .cat{grid-template-columns:118px 1fr 28px!important;font-size:14px;gap:10px;text-align:left}
+.pv-card .pv-cmp{width:100%;margin-top:6px;font-size:13.5px;white-space:nowrap}
+.pv-txt h2{margin-top:8px}
+.pv-txt .pv-sum{font-size:17px;line-height:1.65}
+.pv-txt .chips{margin-top:18px;justify-content:flex-start}.pv-txt .vbadge{margin-top:12px}
+@media(max-width:860px){.pv-head{grid-template-columns:1fr!important;justify-items:stretch!important;text-align:left!important;gap:22px!important}.pv-card{order:2}.pv-txt{order:1}}
 .pv-cov{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:#AFC1DA;max-width:640px}
 .sbadge span{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-weight:800;font-size:13.5px;color:#06101F;background:var(--c)}
 .sscale{margin:14px 0 4px;max-width:560px}
@@ -678,18 +689,72 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
 .unlock{display:none;grid-template-columns:1.05fr 1fr;gap:34px;margin-top:46px;padding:34px;border-radius:26px;position:relative;overflow:hidden;background:radial-gradient(90% 140% at 100% 0%,rgba(0,104,255,.42),transparent 60%),radial-gradient(70% 120% at 0% 100%,rgba(0,255,209,.12),transparent 60%),linear-gradient(180deg,#0E1640,#070B26);border:1px solid rgba(92,203,255,.35);box-shadow:0 30px 90px rgba(0,0,0,.5)}
 .unlock.on{display:grid}
 .unlock h2{font-size:clamp(34px,4.4vw,52px);margin-top:10px}
-.ul-list[hidden],#preview[hidden]{display:none}
+.ul-list[hidden],#preview[hidden],.ul-prog[hidden],.ul-val[hidden]{display:none}
 .ul-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
 .ul-list li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:#DCE7F3}
 .ul-list li:before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:#2BD48F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%2304121F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .ul-list li b{color:#fff}
 .ul-proof{margin-top:22px;font-size:13.5px;color:var(--mute)}
-.ul-r{background:rgba(2,5,21,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px}
+.ul-r{align-self:center;background:rgba(2,5,21,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px}
 .ul-r label{display:block;font-size:13.5px;font-weight:700;margin:12px 0 6px}.ul-r label:first-child{margin-top:0}
 .ul-r input{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:400 16px "DM Sans",sans-serif;outline:none}
 .ul-r input:focus{border-color:#5CCBFF;box-shadow:0 0 0 3px rgba(92,203,255,.2)}
 .ul-r .btn{width:100%;margin-top:18px}
-.wahint{min-height:18px;margin-top:6px;font-size:12.5px}.wahint.ok{color:#2BD48F}.wahint.bad{color:#FF8DA2}
+.wahint{min-height:18px;margin-top:6px;font-size:12.5px}
+.cmp-gate{margin-top:16px;padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.cmp-why{margin:0 0 10px;font-size:14.5px;color:#DCE6F2}
+.g-btn:empty{display:none}.g-btn{min-height:44px;margin-bottom:10px}
+.cmp-or[hidden],.cmp-gate[hidden]{display:none!important}
+.cmp-or{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-size:12.5px;color:var(--mute)}.cmp-or:before,.cmp-or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.cmp-e .fl input{width:100%;height:54px;padding:18px 14px 0;border:0;border-radius:14px;background:#fff;color:#0B1530;font:500 16px "DM Sans",sans-serif;outline:none}
+.cmp-e .fl input:focus{box-shadow:0 0 0 3px rgba(0,157,255,.55)}
+.cmp-e .fl input:focus+label,.cmp-e .fl input:not(:placeholder-shown)+label{color:#0056D7}
+#cmpDlg .err{margin-top:10px}
+.vsx{margin:0 0 26px;padding:20px 22px;border-radius:22px;background:linear-gradient(135deg,rgba(31,107,255,.18),rgba(245,165,36,.12));border:1px solid rgba(127,179,255,.3)}
+.vsx-top{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;text-align:center}
+.vsx-s small{display:block;font-size:12.5px;color:#AFC1DA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vsx-s b{display:block;font:400 54px/1 "Bebas Neue",sans-serif}.vsx-s em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--c)}
+.vsx-v{font:400 26px "Bebas Neue",sans-serif;color:#8C9BB0}
+.vsx-rows{display:grid;gap:8px;margin-top:14px}
+.vsx-r{display:grid;grid-template-columns:44px 1fr 150px 1fr 44px;gap:10px;align-items:center;font-size:13.5px}
+.vsx-r .n{text-align:center;color:#DCE6F2}.vsx-r b{text-align:center}.vsx-r .l{display:flex;justify-content:flex-end}.vsx-r .l i,.vsx-r .r i{display:block;height:7px;border-radius:7px}
+.vsx-r .l i{background:#5CCBFF}.vsx-r .r i{background:#F5A524}
+.vsx-sum{margin:14px 0 0;text-align:center;font-size:15px;color:#fff}
+.vsx-act{display:flex;justify-content:center;margin-top:10px}.vsx-act button{background:none;border:0;color:#7FC4FF;font:700 14px "DM Sans",sans-serif;cursor:pointer;padding:10px;border-bottom:1px dashed rgba(127,196,255,.5)}
+@media(max-width:600px){.vsx{padding:16px 12px}.vsx-s b{font-size:44px}.vsx-r{grid-template-columns:30px 1fr 92px 1fr 30px;font-size:12px;gap:6px}}
+.ul-prog{margin:14px 0 18px}
+.ul-sub{margin:0 0 12px;font-size:16px;color:#DCE6F2}
+.ul-barw{display:flex;align-items:center;gap:12px}.ul-bar{flex:1;height:12px;border-radius:12px;background:rgba(255,255,255,.1)}
+.ul-bar i{display:block;height:100%;border-radius:12px;background:linear-gradient(90deg,#2BD48F,#5CCBFF);box-shadow:0 0 18px rgba(43,212,143,.45)}
+.ul-barw b{font:400 24px/1 "Bebas Neue",sans-serif;color:#2BD48F}
+.ul-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;padding:0;font-size:13px}
+.ul-steps li{display:flex;align-items:center;gap:6px;color:#C9D3DE}
+.ul-steps li.ok:before{content:"\2713";display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#2BD48F;color:#06101F;font-size:10px;font-weight:900}
+.ul-steps li.nx{color:#FFD38A;font-weight:700}.ul-steps li.nx:before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #FFD38A;animation:nxp 1.4s infinite}
+@keyframes nxp{50%{box-shadow:0 0 0 5px rgba(255,211,138,.15)}}
+@media(prefers-reduced-motion:reduce){.ul-steps li.nx:before{animation:none}}
+.ul-list b{color:#fff}
+.ul-val{margin:14px 0 0;font-size:15px;color:#C9D3DE}.ul-val b{color:#FFD38A}
+.ul-via{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.28)}
+.ul-via .via-l,.ul-via .via-w{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.ul-via .via-l{background:#0A1236;border:1px solid rgba(127,179,255,.3)}
+.ul-via .via-w{background:#25D366}.ul-via .via-w svg{width:22px;height:22px}
+.via-dots{display:flex;gap:4px}.via-dots i{width:5px;height:5px;border-radius:50%;background:#25D366;opacity:.35;animation:vdot 1.4s infinite}
+.via-dots i:nth-child(2){animation-delay:.2s}.via-dots i:nth-child(3){animation-delay:.4s}
+@keyframes vdot{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.via-dots i{animation:none;opacity:.7}}
+.ul-via p{margin:0 0 0 4px;display:grid;line-height:1.3}.ul-via b{font-size:14px;color:#fff}.ul-via p span{font-size:12.5px;color:#A9E8C2}
+.ul-q{margin:0 0 12px;font-size:14.5px;color:#C9D3DE}
+.ul-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl{position:relative;margin-top:10px}.ul-row .fl{margin-top:0}
+.ul-r .fl input{height:54px;padding:18px 14px 0}
+.fl label{position:absolute;left:15px;top:17px;margin:0;font-size:15px;font-weight:500;color:#8C9BB0;pointer-events:none;transition:top .18s,font-size .18s,color .18s}
+.fl input:focus+label,.fl input:not(:placeholder-shown)+label{top:8px;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:#5CCBFF}
+.wa-f .wa-i{position:absolute;left:14px;top:17px;width:20px;height:20px;color:#25D366;pointer-events:none}
+.ul-r .wa-f input{padding-left:44px}.wa-f label{left:44px}
+.wahint{color:var(--mute)}
+.ul-r .privacy{display:flex;align-items:center;gap:6px}
+@media(max-width:420px){.ul-row{grid-template-columns:1fr}}
+.wahint.ok{color:#2BD48F}.wahint.bad{color:#FF8DA2}
 .ul-r .privacy{font-size:12.5px;color:var(--mute);margin-top:12px;text-align:left}
 .ul-r h3{font-size:40px;margin:8px 0}.ul-r p{color:#C9D3DE;font-size:15px}
 @media(max-width:900px){.unlock{grid-template-columns:1fr;padding:24px 18px}}
@@ -824,13 +889,22 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
       </div>
       <div class="ul-r">
         <form id="pdfForm" novalidate>
-          <label for="pmName">Your name</label><input id="pmName" autocomplete="name" required>
-          <label for="pmBiz">Business name</label><input id="pmBiz" autocomplete="organization" required>
-          <label for="pmWa">WhatsApp number <span style="font-weight:500;color:var(--mute)">(US numbers can skip +1)</span></label><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 (212) 555-0123" required aria-describedby="pmWaHint"><div class="wahint" id="pmWaHint" aria-live="polite"></div>
-          <label for="pmEmail">Email (optional)</label><input id="pmEmail" type="email" autocomplete="email" placeholder="you@yourbusiness.com">
-          <button class="btn" id="pmBtn" type="submit" disabled>Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span></button>
+          <div class="ul-via" aria-label="Your report link is sent from SEO Season to your WhatsApp">
+            <span class="via-l"><img src="img/logo-mark.svg" width="26" height="26" alt=""></span>
+            <span class="via-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="via-w"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg></span>
+            <p><b>Your report, on your WhatsApp</b><span>Sent by SEO Season, one tap to open</span></p>
+          </div>
+          <p class="ul-q">Two quick details and your report opens.</p>
+          <div class="ul-row">
+            <div class="fl"><input id="pmName" autocomplete="given-name" placeholder=" " required><label for="pmName">Your name</label></div>
+            <div class="fl"><input id="pmBiz" autocomplete="organization" placeholder=" " required><label for="pmBiz">Business name</label></div>
+          </div>
+          <div class="fl wa-f"><svg class="wa-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3Z"/></svg><input id="pmWa" type="tel" inputmode="tel" autocomplete="tel" placeholder=" " required aria-describedby="pmWaHint"><label for="pmWa">WhatsApp number</label></div>
+          <div class="wahint" id="pmWaHint" aria-live="polite">US numbers can skip the +1.</div>
+          <button class="btn" id="pmBtn" type="submit" disabled>Unlock my report <span class="arr" aria-hidden="true">&#8594;</span></button>
           <div class="err" id="pmErr" role="alert"></div>
-          <div class="privacy">You get a private report link and a one-tap button to save it to your WhatsApp. No spam, and we never sell or share your number.</div>
+          <div class="privacy"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg> Your private report link comes to your WhatsApp in one tap. No spam, never shared.</div>
         </form>
         <div id="pmDone" hidden>
           <span class="eyebrow left">Unlocked</span>
@@ -846,6 +920,22 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     <div class="center" style="margin-top:34px" id="fixLinkWrap" hidden><a class="btn" href="#full" id="fixLink">Get these fixed by SEO Season <span class="arr" aria-hidden="true">&#8594;</span></a></div>
   </div>
 </section>
+<dialog class="pop" id="cmpDlg" aria-labelledby="cmpH">
+  <form method="dialog" class="pop-x-f"><button class="pop-x" value="close" aria-label="Close">&times;</button></form>
+  <span class="pop-k" id="cmpK">Season Score &middot; side by side</span>
+  <h2 class="pop-h" id="cmpH">Compare with <span class="hl">a competitor</span></h2>
+  <p class="pop-p" id="cmpP">See their Season Score next to yours, and who leads in each part of SEO.</p>
+  <ul class="pop-l" id="cmpL"><li>Both scores side by side</li><li>Who leads in technical SEO, on-page SEO, content and user experience</li><li>How many points you need to pass them</li></ul>
+  <div class="cmp-gate" id="cmpGate">
+    <p class="cmp-why" id="cmpWhy">Sign in to compare. It also raises your free audits to 10 a day.</p>
+    <div id="gBtn" class="g-btn"></div>
+    <div class="cmp-or" id="cmpOr" hidden><span>or use your email</span></div>
+    <div class="ul-row cmp-e"><div class="fl"><input id="cmpName" placeholder=" " autocomplete="given-name"><label for="cmpName">Your name</label></div><div class="fl"><input id="cmpEmail" type="email" inputmode="email" placeholder=" " autocomplete="email"><label for="cmpEmail">Email</label></div></div>
+  </div>
+  <form class="pop-f" id="cmpF" novalidate><label class="sr" for="cmpUrl">Competitor website</label><input id="cmpUrl" type="text" inputmode="url" autocomplete="off" placeholder="competitor.com"><button class="btn" type="submit" id="cmpBtn">Compare now <span class="arr" aria-hidden="true">&#8594;</span></button></form>
+  <div class="err" id="cmpErr" role="alert"></div>
+  <p class="pop-s" id="cmpS">We use your email only for what you ask for. Never sold or shared.</p>
+</dialog>
 <dialog class="pop" id="popMid" aria-labelledby="popMidH">
   <form method="dialog" class="pop-x-f"><button class="pop-x" value="close" aria-label="Close">&times;</button></form>
   <span class="pop-k">Free SEO audit &middot; about 60 seconds</span>
@@ -1088,7 +1178,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
         <details><summary>How long does it take?</summary><p>Your first results show in about 60 seconds. The deep audit by four AI agents takes about 2 to 3 minutes. If you ask for the full audit and fix plan, a person on our team reviews your site and replies within 2 working days.</p></details>
         <details><summary>Can I download the report as a PDF?</summary><p>Yes. Add your name and WhatsApp number and you get the PDF plus a private SEO Season link to open the report again or share it with your developer.</p></details>
         <details><summary>Which websites can you audit?</summary><p>Any public website, including WordPress, Shopify, Wix, Squarespace, Webflow and custom built sites.</p></details>
-        <details><summary>What happens to my details?</summary><p>We use them only to send your audit and to answer your questions. We never sell or share them.</p></details>
+        <details><summary>What happens to my details?</summary><p>We use them only to send your audit and to answer your questions. We also keep a simple record of what you do on this page, like the audits you run and the reports you open, so our team can help you properly. We never sell or share any of it.</p></details>
       </div>
     </div>
   </section>
@@ -1205,6 +1295,22 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   var TESTER='';
   try{var tq=new URLSearchParams(location.search).get('tester');if(tq){localStorage.setItem('ss_tester',tq);var u=new URL(location.href);u.searchParams.delete('tester');history.replaceState(null,'',u.pathname+u.search+u.hash)}TESTER=localStorage.getItem('ss_tester')||''}catch(e){}
   if(TESTER){var tb=document.createElement('span');tb.textContent='Test';tb.title='Test mode: daily limits off, leads marked as tests';tb.style.cssText='flex:none;padding:3px 8px;border-radius:6px;background:#FFB800;color:#020515;font:700 11px DM Sans,sans-serif';var lg=document.querySelector('.nav .logo');lg.parentNode.insertBefore(tb,lg.nextSibling)}
+
+  /* ---------- visitor timeline: the actions that matter for a lead, kept per browser ---------- */
+  function rid16(){var a='abcdefghjkmnpqrstuvwxyz23456789',o='';for(var i=0;i<16;i++)o+=a[Math.floor(Math.random()*31)];return o}
+  var VID='',SID='',ME=null;
+  try{VID=localStorage.getItem('ss_vid')||'';if(!VID){VID=rid16();localStorage.setItem('ss_vid',VID)}SID=sessionStorage.getItem('ss_sid')||'';if(!SID){SID=rid16();sessionStorage.setItem('ss_sid',SID)}ME=JSON.parse(localStorage.getItem('ss_me')||'null')}catch(e){VID=VID||rid16()}
+  function setMe(o){ME=Object.assign({},ME||{},o);try{localStorage.setItem('ss_me',JSON.stringify(ME))}catch(e){}}
+  var CTX=(function(){var q=new URLSearchParams(location.search),o={ref:'',w:innerWidth,lang:navigator.language||'',tz:''};try{o.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}try{if(document.referrer)o.ref=new URL(document.referrer).hostname}catch(e){}['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'].forEach(function(k){if(q.get(k))o[k]=q.get(k).slice(0,80)});return o})();
+  var TQ=[],TT=null;
+  function track(e,d,now){TQ.push({e:e,t:Date.now(),d:d||{}});clearTimeout(TT);TT=setTimeout(flushT,now?0:2500)}
+  window.ssTrack=track;
+  function tBody(){return {action:'offer_track',vid:VID,sid:SID,tester:TESTER,events:TQ.splice(0,40),ctx:CTX}}
+  function flushT(){if(!TQ.length)return;post('/api/task-engine',tBody(),15000).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&TQ.length){clearTimeout(TT);var b=JSON.stringify(tBody());try{if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/task-engine',new Blob([b],{type:'application/json'}))))fetch('/api/task-engine',{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true})}catch(e){}}});
+  try{if(!sessionStorage.getItem('ss_vis')){sessionStorage.setItem('ss_vis','1');track('visit',{path:location.pathname,report:new URLSearchParams(location.search).get('r')?1:0,returning:ME?1:0})}}catch(e){}
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#season-score"]');if(a)track('season_info',{from:a.closest('.nav')?'menu':(a.closest('#preview')?'preview':'page')})});
+  document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS'&&d.open&&d.closest('#faq')){var q=d.querySelector('summary');track('faq',{q:q?q.textContent.slice(0,80):''})}},true);
   var full=null,savedId=null,lastLink='';
 
   /* ---------- SEO Season logo animation ---------- */
@@ -1345,15 +1451,18 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     e.preventDefault();var url=$('url').value.trim(),kw='';$('err').classList.remove('on');
     if(!url||url.indexOf('.')<0){showErr($('err'),'Please enter your website address, like yourbusiness.com');return}
     $('runBtn').disabled=true;savedId=null;full=null;lastLink='';$('savedBar').classList.remove('on');
-    run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString()};
+    var vsNow=pendingVs;pendingVs=null;
+    run={id:newId(),url:url,kw:kw,prev:null,deep:null,deepErr:'',at:new Date().toISOString(),t0:Date.now(),vs:vsNow};
+    track(vsNow?'compare_start':'audit_start',{url:url,vs:vsNow?vsNow.url:''},true);
     $('results').classList.remove('on');$('preview').innerHTML='';$('preview').hidden=false;$('ulList').hidden=false;$('report').innerHTML='';$('unlock').classList.remove('on');$('ubar').classList.remove('on');
     $('pdfForm').hidden=false;$('pmDone').hidden=true;$('pmBtn').disabled=true;
     var sr=document.querySelector('.hero .report');if(sr)sr.style.display='none';
     startLoader(url,kw);
-    var pi=api({action:'offer_audit',url:url,auditId:run.id,tester:TESTER}).then(function(r){
+    var pi=api({action:'offer_audit',url:url,auditId:run.id,tester:TESTER,vid:VID}).then(function(r){
       instantDone=true;
-      if(!r||!r.success){setAg('page','skip','Not finished');if(r&&r.limited){$('fUrl').value=url}return {err:(r&&r.error)||'The audit could not finish just now.'}}
+      if(!r||!r.success){setAg('page','skip','Not finished');track('audit_fail',{url:url,limited:!!(r&&r.limited),err:(r&&r.error)||''},true);if(r&&r.limited){$('fUrl').value=url;track('limit_hit',{url:url,signedIn:!!(r&&r.signedIn)});if(!r.signedIn)setTimeout(function(){openCmp('limit',url)},900)}return {err:(r&&r.error)||'The audit could not finish just now.'}}
       setAg('page','done');run.prev=r;run.url=r.url||url;$('fUrl').value=run.url;
+      track(run.vs?'compare_done':'audit_done',{url:run.url,score:r.score,ms:Date.now()-run.t0,mine:run.vs?run.vs.score:'',vs:run.vs?run.vs.url:''},true);
       renderPreview();showResults(true);
       var ldb=$('loader');if(ldb.classList.contains('boot')){clearTimeout(animT);document.querySelector('.ss-t').classList.add('settled');ldb.classList.remove('boot');ldb.classList.add('live');requestAnimationFrame(function(){netStart(host(run.url))});animT=setTimeout(logoLoop,7000)}
       if(!deepDone){var slot=$('deepSlot');if(slot)slot.appendChild($('loader'));$('loadHint').textContent='Your preview is ready above. The 4 agents are still checking Google and AI search, this part fills in by itself.'}
@@ -1362,7 +1471,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var pd=post('/api/run-analysis',{offer:true,url:url,keywords:kw?[kw]:[],auditId:run.id,tester:TESTER},250000).then(function(r){
       deepDone=true;
       if(!r||!r.success||!r.preview){run.deepErr=(r&&r.error)||'The deep audit could not finish just now.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')});return}
-      run.deep=r;['tech','content','vis','rank','verdict'].forEach(function(k,i){setTimeout(function(){setAg(k,'done')},i*220)});
+      run.deep=r;track('deep_done',{url:run.url,trends:(r.counts&&r.counts.trends)||0,season:r.season?r.season.busy:'',ms:Date.now()-run.t0});['tech','content','vis','rank','verdict'].forEach(function(k,i){setTimeout(function(){setAg(k,'done')},i*220)});
     }).catch(function(){deepDone=true;run.deepErr='Connection problem with the deep audit.';['tech','content','vis','rank','verdict'].forEach(function(k){setAg(k,'skip','Not finished')})});
     Promise.all([pi,pd]).then(function(res){
       setTimeout(function(){
@@ -1384,18 +1493,21 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     var p=run.prev,d=run.deep,b=brandOf(),h='';
     if(p){
       var v=Math.max(0,Math.min(100,Math.round(p.score||0))),c=p.counts||{};
-      h+='<div class="pv-head"><div class="ring" style="--v:'+v+';--c:'+color(v)+'"><b>'+v+'</b><small>OUT OF 100</small></div><div>'+
-        '<span class="eyebrow left">SEO audit preview for '+esc(b)+'</span><h2>'+esc(b)+' scored '+v+' out of 100</h2><p class="pv-sum">'+esc(p.summary)+'</p>'+
-        (function(){var se=season(v);return '<p class="sbadge" style="--c:'+se.col+'"><span>'+se.ic+' '+se.name+'</span>Season Score band. '+(se.next?se.need+' point'+(se.need===1?'':'s')+' to '+se.next+'.':'Top band.')+' <a class="cmp" href="#season-score">What is this?</a></p>'})()+(p.coverage?'<p class="pv-cov">'+esc(covText(p.coverage))+'</p>':'')+'<a class="cmp" href="#audit" id="cmpLink">Check a competitor\u2019s score &#8594;</a>'+
-        '<div class="cats" style="margin-top:16px">'+(p.categories||[]).map(function(x){var s=Math.round(x.score||0);return '<div class="cat"><span>'+esc(x.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div></div></div>';
-      h+='<div class="chips">'+
+      if(run.vs)h+=vsHtml(run.vs,p);
+      h+='<div class="pv-head"><div class="pv-card"><div class="ring" style="--v:'+v+';--c:'+color(v)+'"><b>'+v+'</b><small>OUT OF 100</small></div>'+
+        (function(){var se=season(v);return '<p class="sbadge" style="--c:'+se.col+'"><span>'+se.ic+' '+se.name+'</span></p><p class="pv-next">'+(se.next?se.need+' point'+(se.need===1?'':'s')+' to '+se.next+'.':'Top Season Score band.')+' <a class="cmp" href="#season-score">What is this?</a></p>'})()+
+        '<div class="cats">'+(p.categories||[]).map(function(x){var s=Math.round(x.score||0);return '<div class="cat"><span>'+esc(x.name)+'</span><div class="bar"><i style="width:'+s+'%"></i></div><span>'+s+'</span></div>'}).join('')+'</div>'+
+        '<a class="btn ghost pv-cmp" href="#audit" id="cmpLink">Compare a competitor <span class="arr" aria-hidden="true">&#8594;</span></a></div>'+
+        '<div class="pv-txt"><span class="eyebrow left">SEO audit preview for '+esc(b)+'</span><h2>'+esc(b)+' scored '+v+' out of 100</h2><p class="pv-sum">'+esc(p.summary)+'</p>'+(p.coverage?'<p class="pv-cov">'+esc(covText(p.coverage))+'</p>':'')+'@@CHIPS@@</div></div>';
+      var chipsH='<div class="chips">'+
         (c.critical?'<span class="chip2" style="--c:#FF5C7A"><i></i><b>'+c.critical+'</b><em> critical</em></span>':'')+
         (c.high?'<span class="chip2" style="--c:#FFB547"><i></i><b>'+c.high+'</b><em> high impact</em></span>':'')+
         '<span class="chip2"><i></i><b>'+(c.issues||0)+'</b><em> issues with fixes</em></span>'+
         '<span class="chip2" style="--c:#2BD48F"><i></i><b>'+(c.pages||1)+'</b><em> pages checked one by one</em></span>'+
         (c.opportunities?'<span class="chip2" style="--c:#A78BFA"><i></i><b>'+c.opportunities+'</b><em> growth opportunities</em></span>':'')+
         (c.strengths?'<span class="chip2" style="--c:#2BD48F"><i></i><b>'+c.strengths+'</b><em> strengths</em></span>':'')+'</div>';
-      if(p.verification&&p.verification.factsChecked)h+='<div class="vbadge"><span aria-hidden="true">&#10003;</span><span>Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</span></div>';
+      if(p.verification&&p.verification.factsChecked)chipsH+='<div class="vbadge"><span aria-hidden="true">&#10003;</span><span>Fact-checked against the live '+esc(host(run.url))+' HTML: '+p.verification.factsChecked+' checks'+(p.verification.removed?', '+p.verification.removed+' AI statements corrected':'')+'</span></div>';
+      h=h.replace('@@CHIPS@@',chipsH);
       if((p.hooks||[]).length)h+='<div class="pv-sec"><h3 class="bebas">Inside your full report</h3><div class="hooks">'+p.hooks.map(function(x){return '<div class="hook"><span class="lk">'+LOCK+'</span><p>'+esc(x)+'</p></div>'}).join('')+'</div></div>';
       var shown=(p.shown||[])[0];
       h+='<div class="pv-sec"><h3 class="bebas">What we found on '+esc(host(run.url))+'</h3>';
@@ -1421,19 +1533,29 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   function renderUnlock(){
     if(full)return;
     var p=run.prev||{},c=p.counts||{},b=brandOf();
-    $('ulEyebrow').textContent='Prepared for '+b;
-    $('ulTitle').innerHTML='Unlock the <span class="hl">'+esc(b)+'</span> Season Report';
+    var vl0,dp=run.deep,dc=dp&&dp.counts||{},ind=dp&&dp.industry?String(dp.industry):'',sea=dp&&dp.season?dp.season.busy:'';
+    var vf=(p.verification&&p.verification.factsChecked)||0,cov=p.coverage||null;
+    /* where the report stands: every step listed here has really been done, except sending it */
+    var steps=[['Your pages read',true],['Season Score worked out',true],['Fixes ranked by points',true],[dp?'4 AI agents finished':'4 AI agents finishing',!!dp]];
+    if(sea)steps.push(['Busy season found',true]);
+    steps.push(['Send it to you',false]);
+    var allBuilt=!!dp,pct=allBuilt?95:80;
+    $('ulEyebrow').textContent=allBuilt?pct+'% done · one step left':'Almost there · agents finishing';
+    $('ulTitle').innerHTML='Smart move. Your <span class="hl">'+esc(b)+'</span> Season Report is built.';
     var li=[];
-    if(c.issues)li.push('<b>'+c.issues+' issue'+(c.issues>1?'s':'')+'</b>, each with the exact fix, the points it adds and how long Google takes to see it');
-    if(c.pages>1)li.push('<b>'+c.pages+' pages</b> checked one by one: titles, schema, alt text, indexing');
-    if(p.coverage&&p.coverage.found)li.push('<b>Your sitemap</b> read in full: '+(p.coverage.complete?'':'at least ')+p.coverage.total+' pages, what kinds they are and how recently they were updated');
-    if(c.findings)li.push('<b>'+c.findings+' site-wide problem'+(c.findings>1?'s':'')+'</b> with every affected URL listed');
-    if(c.opportunities)li.push('<b>'+c.opportunities+' growth opportunit'+(c.opportunities>1?'ies':'y')+'</b>, ranked by impact and effort');
-    var dc=run.deep&&run.deep.counts||{};if(dc.season&&run.deep.season)li.push('<b>Your industry\u2019s busy season</b> ('+esc(run.deep.season.busy)+'), researched with a source, and how ready your website will be by then');if(dc.trends)li.push('<b>'+dc.trends+' current trend'+(dc.trends>1?'s':'')+'</b>'+(run.deep.industry?' in '+esc(String(run.deep.industry).toLowerCase()):' in your industry')+' that change how customers find you, researched live with sources');
-    if(run.deep)li.push('<b>All 6 AI agent scores</b>, the full verdict and what to change first for Google and AI answers');
-    li.push('A <b>30-day action plan</b> and a branded PDF you can hand to your developer');
+    li.push('<b>Your score when customers come.</b> '+(sea?'Today you score '+Math.round(p.score||0)+'. Your report shows the score Google can see by your busy season ('+esc(sea)+').':'Today you score '+Math.round(p.score||0)+'. Your report shows the best score you can reach, and how fast.'));
+    if(sea)li.push('<b>Your busy season, found for you.</b> '+(ind?esc(ind.charAt(0).toUpperCase()+ind.slice(1))+' gets busy in '+esc(sea)+'. ':'')+'Researched live with the source, and a last safe date for every fix.');
+    if(c.issues)li.push('<b>'+c.issues+' fix'+(c.issues>1?'es':'')+' in the order that pays.</b> Each with the exact points it adds, how long Google takes to see it, and the date to have it live.');
+    li.push('<b>Checked on your real pages, not guessed.</b> '+(vf?vf+' facts checked against your live site':'Every finding checked against your live site')+(cov&&cov.found?', with your sitemap of '+cov.total+' pages read':'')+'.');
+    if(dp)li.push('<b>4 AI agents went further.</b> Your pages in Google against your sitemap, expertise and trust, AI search readiness and what Perplexity says.');
+    if(dc.trends)li.push('<b>What is changing in your industry.</b> '+dc.trends+' current trend'+(dc.trends>1?'s':'')+', each with its source.');
+    li.push('<b>Ready to hand over.</b> A branded PDF and a private link your developer can work from.');
     $('ulList').innerHTML=li.map(function(x){return '<li><span>'+x+'</span></li>'}).join('');
-    if(!$('pmBiz').value&&b)$('pmBiz').value=b;
+    var pr=$('ulProg');if(!pr){pr=document.createElement('div');pr.id='ulProg';pr.className='ul-prog';$('ulList').parentNode.insertBefore(pr,$('ulList'))}
+    pr.hidden=false;vl0=$('ulVal');if(vl0)vl0.hidden=false;pr.innerHTML='<p class="ul-sub">'+(allBuilt?'You did the hard part. Tell us where to send it and it opens right away.':'The last agents are finishing. You can unlock now and your report opens as soon as they are done.')+'</p><div class="ul-barw"><div class="ul-bar" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Report progress"><i style="width:'+pct+'%"></i></div><b>'+pct+'%</b></div><ol class="ul-steps">'+steps.map(function(x){return '<li class="'+(x[1]?'ok':'nx')+'">'+esc(x[0])+'</li>'}).join('')+'</ol>';
+    var vl=$('ulVal');if(!vl){vl=document.createElement('p');vl.id='ulVal';vl.className='ul-val';$('ulList').parentNode.insertBefore(vl,$('ulList').nextSibling)}
+    vl.innerHTML='Our paid SEO audits cost <b>$120 to $160</b>. This one is yours, free.';
+    if(!$('pmBiz').value&&b)$('pmBiz').value=b;if(!$('pmName').value&&ME&&ME.name)$('pmName').value=ME.name;
     $('ubarText').textContent=b+' Season Report ready';
     $('unlock').classList.add('on');
     $('ubar').classList.add('on');
@@ -1460,29 +1582,30 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     e.preventDefault();$('pmErr').classList.remove('on');
     if(!LPN&&!this._waited){var f=this;f._waited=true;loadLpn().then(function(){f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))});return}
     this._waited=false;
-    var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em=$('pmEmail').value.trim(),dg=wa.replace(/\D/g,'');
+    var name=$('pmName').value.trim(),biz=$('pmBiz').value.trim(),wa=$('pmWa').value.trim(),em='',dg=wa.replace(/\D/g,'');
     if(!name){showErr($('pmErr'),'Please add your name.');return}
     if(!biz){showErr($('pmErr'),'Please add your business name, it goes on your report.');return}
     wa=usify(wa);dg=wa.replace(/\D/g,'');
-    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like '+$('pmWa').placeholder+'.');return}
+    if(dg.length<8||dg.length>15||!/^\s*(\+|00)/.test(wa)){showErr($('pmErr'),'Please add your WhatsApp number with the country code, like +44 7700 900123. US numbers can skip the +1.');return}
     var pc=phoneCheck(wa);if(pc&&!pc.ok){showErr($('pmErr'),pc.msg);$('pmWa').focus();return}
     if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('pmErr'),'That email does not look right. You can also leave it empty.');return}
     $('pmBtn').disabled=true;$('pmBtn').innerHTML='Preparing your report...';
-    api({action:'offer_lead',tester:TESTER,name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
+    api({action:'offer_lead',tester:TESTER,vid:VID,name:name,business:biz,whatsapp:wa.replace(/^\s*00/,'+'),email:em,url:run.url,kw:run.kw,auditId:run.id}).then(function(r){
       $('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';
-      if(!r||!r.success){showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
+      if(!r||!r.success){track('unlock_fail',{url:run.url,err:(r&&r.error)||''},true);showErr($('pmErr'),(r&&r.error)||'Something went wrong. Please try again.');return}
+      setMe({name:name,business:biz,wa:1});
       full=r.report;lastLink=r.link;
       $('pmLink').value=r.link;
       $('pmWaBtn').href='https://wa.me/'+dg+'?text='+encodeURIComponent('My SEO Season audit report for '+(full.preparedFor.business||host(run.url))+': '+r.link);
       $('pmDoneTitle').innerHTML='Your '+esc(full.preparedFor.business||'')+' Season Report is <span class="hl">ready.</span>';
       $('pmDoneText').textContent='Your PDF is downloading. Here is your private SEO Season link'+(em?', and we have also emailed it to you':'')+':';
       $('pdfForm').hidden=true;$('pmDone').hidden=false;$('ubar').classList.remove('on');
-      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(full.preparedFor.business||host(run.url))+'</span> Season Report is unlocked';$('ulList').hidden=true;
+      $('ulList').parentNode.querySelector('h2').innerHTML='Your <span class="hl">'+esc(full.preparedFor.business||host(run.url))+'</span> Season Report is unlocked';$('ulList').hidden=true;if($('ulProg'))$('ulProg').hidden=true;if($('ulVal'))$('ulVal').hidden=true;
       renderReport();makePdf();
       setTimeout(function(){var u=$('unlock');var y=u.getBoundingClientRect().top+window.scrollY-88;window.scrollTo({top:y,behavior:'smooth'})},400);
     }).catch(function(){$('pmBtn').disabled=false;$('pmBtn').innerHTML='Unlock my full report <span class="arr" aria-hidden="true">&#8594;</span>';showErr($('pmErr'),'Connection problem. Please try again.')});
   });
-  $('pmCopy').addEventListener('click',function(){var i=$('pmLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('pmCopy').textContent='Copied';setTimeout(function(){$('pmCopy').textContent='Copy'},1600)});
+  $('pmCopy').addEventListener('click',function(){track('link_copy',{url:run.url});var i=$('pmLink');i.select();try{navigator.clipboard.writeText(i.value)}catch(e){document.execCommand('copy')}$('pmCopy').textContent='Copied';setTimeout(function(){$('pmCopy').textContent='Copy'},1600)});
   $('pmAgain').addEventListener('click',function(){makePdf()});
 
   /* ---------- full report: one builder for screen and PDF ---------- */
@@ -1655,6 +1778,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   function loadLib(){if(window.html2pdf)return Promise.resolve();if(libP)return libP;libP=new Promise(function(ok,no){var s=document.createElement('script');s.src='/offer/vendor/html2pdf.bundle.min.js';s.onload=ok;s.onerror=function(){libP=null;no()};document.head.appendChild(s)});return libP}
   function makePdf(){
     if(!full)return;
+    track('pdf',{url:full.url||run.url},true);
     var btn=$('pdfBtn'),old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='Building your PDF...'}
     var link=lastLink||(savedId?location.origin+'/offer?r='+savedId:'');
     return loadLib().then(function(){
@@ -1665,9 +1789,44 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
     }).catch(function(){showErr($('pmErr'),'The PDF could not be built in this browser. Your report link still works.')}).finally(function(){if(btn){btn.innerHTML=old;btn.disabled=false}});
   }
 
+  /* ---------- compare with a competitor (sign in first, then side by side) ---------- */
+  var GCID='';/* Google sign-in client ID for seoseason.com; empty until it is set up, then the Google button shows */
+  var pendingVs=null,mineState=null,cmpMode='compare',retryUrl='';
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#cmpLink');if(!a)return;e.preventDefault();openCmp('compare')});
+  document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('#pdfForm')&&!run.unlockSeen){run.unlockSeen=1;track('unlock_start',{url:run.url})}});
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#pmWaBtn'))track('wa_save',{url:run.url},true)});
+  function gLoad(){if(!GCID||window.google&&google.accounts)return Promise.resolve();return new Promise(function(ok){var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=ok;document.head.appendChild(sc)})}
+  function gRender(){if(!GCID){$('cmpOr').hidden=true;return}gLoad().then(function(){if(!(window.google&&google.accounts&&google.accounts.id))return;google.accounts.id.initialize({client_id:GCID,callback:function(resp){api({action:'offer_signin',credential:resp.credential,vid:VID,tester:TESTER}).then(function(r){if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'Google sign-in did not work. Please use your email.');return}setMe({name:r.name,email:r.email,google:1});gateUi();track('signin_shown',{done:'google'});if($('cmpUrl').value.trim())$('cmpF').requestSubmit()})},ux_mode:'popup',auto_select:false});$('gBtn').innerHTML='';google.accounts.id.renderButton($('gBtn'),{theme:'outline',size:'large',text:'continue_with',shape:'pill',width:Math.min(360,$('gBtn').clientWidth||320)});$('cmpOr').hidden=false})}
+  function gateUi(){var known=ME&&(ME.email||ME.wa||ME.google);$('cmpGate').hidden=!!known;$('cmpS').hidden=!!known}
+  function openCmp(mode,url){var d=$('cmpDlg');if(!d||d.open)return;cmpMode=mode||'compare';retryUrl=url||'';$('cmpErr').classList.remove('on');
+    var lim=cmpMode==='limit';$('cmpK').innerHTML=lim?'Free SEO audit &middot; keep going':'Season Score &middot; side by side';
+    $('cmpH').innerHTML=lim?'Keep going <span class="hl">for free</span>':'Compare with <span class="hl">a competitor</span>';
+    $('cmpP').textContent=lim?'You have used today’s 3 free audits from this connection. Sign in to run up to 10 a day.':'See their Season Score next to yours, and who leads in each part of SEO.';
+    $('cmpL').hidden=lim;$('cmpWhy').textContent=lim?(GCID?'Sign in to keep going.':'Add your name and email to keep going.'):(GCID?'Sign in to compare. It also raises your free audits to 10 a day.':'Add your name and email to compare. It also raises your free audits to 10 a day.');
+    $('cmpUrl').value=lim?retryUrl:'';$('cmpUrl').placeholder=lim?'yourbusiness.com':'competitor.com';$('cmpBtn').innerHTML=(lim?'Run the audit':'Compare now')+' <span class="arr" aria-hidden="true">&#8594;</span>';
+    if(ME&&ME.name&&!$('cmpName').value)$('cmpName').value=ME.name;gateUi();
+    d.showModal();track(lim?'signin_shown':'compare_open',{url:run.url||'',mode:cmpMode});if(!$('cmpGate').hidden)gRender();setTimeout(function(){($('cmpGate').hidden?$('cmpUrl'):$('cmpName')).focus()},60)}
+  (function(){var d=$('cmpDlg');if(!d)return;d.addEventListener('click',function(e){var r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()})})();
+  $('cmpF').addEventListener('submit',function(e){e.preventDefault();$('cmpErr').classList.remove('on');
+    var u=$('cmpUrl').value.trim();if(!u||u.indexOf('.')<0){showErr($('cmpErr'),cmpMode==='limit'?'Please enter the website to audit, like yourbusiness.com':'Please enter your competitor’s website, like competitor.com');$('cmpUrl').focus();return}
+    function go(){$('cmpDlg').close();
+      if(cmpMode==='compare'&&run.prev){mineState={run:run,full:full,savedId:savedId,lastLink:lastLink};pendingVs={url:run.url,brand:brandOf(),score:Math.round(run.prev.score||0),categories:run.prev.categories||[]}}
+      $('url').value=u;window.scrollTo({top:0,behavior:'smooth'});setTimeout(function(){$('auditForm').requestSubmit()},350)}
+    if(!$('cmpGate').hidden){var nm=$('cmpName').value.trim(),em=$('cmpEmail').value.trim();
+      if(!nm){showErr($('cmpErr'),'Please add your name.');$('cmpName').focus();return}
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){showErr($('cmpErr'),'Please add a valid email.');$('cmpEmail').focus();return}
+      $('cmpBtn').disabled=true;api({action:'offer_signin',name:nm,email:em,vid:VID,tester:TESTER}).then(function(r){$('cmpBtn').disabled=false;if(!r||!r.success){showErr($('cmpErr'),(r&&r.error)||'Something went wrong. Please try again.');return}setMe({name:nm,email:em});go()}).catch(function(){$('cmpBtn').disabled=false;showErr($('cmpErr'),'Connection problem. Please try again.')});return}
+    go()});
+  /* side-by-side card at the top of a competitor's preview */
+  function vsHtml(me,them){var tb=brandOf(),ts=Math.round(them.score||0),diff=me.score-ts,se1=season(me.score),se2=season(ts);
+    var rows=(me.categories||[]).map(function(c){var o=(them.categories||[]).filter(function(x){return x.name===c.name})[0];if(!o)return '';var a=Math.round(c.score||0),b2=Math.round(o.score||0);return '<div class="vsx-r"><b style="color:#5CCBFF">'+a+'</b><div class="l"><i style="width:'+a+'%"></i></div><span class="n">'+esc(c.name)+(a===b2?'':(a>b2?' &#9664;':' &#9654;'))+'</span><div class="r"><i style="width:'+b2+'%"></i></div><b style="color:#F5A524">'+b2+'</b></div>'}).join('');
+    var sum=diff>0?'You are ahead by <b>'+diff+' point'+(diff===1?'':'s')+'</b>.':diff<0?'They are ahead by <b>'+(-diff)+' point'+(diff===-1?'':'s')+'</b>. Your own Season Report lists the fixes worth the most points.':'You are level.';
+    return '<div class="vsx"><div class="vsx-top"><div class="vsx-s" style="--c:'+se1.col+'"><small>'+esc(me.brand)+' (you)</small><b>'+me.score+'</b><em>'+esc(se1.name)+'</em></div><div class="vsx-v">VS</div><div class="vsx-s" style="--c:'+se2.col+'"><small>'+esc(tb)+'</small><b>'+ts+'</b><em>'+esc(se2.name)+'</em></div></div><div class="vsx-rows">'+rows+'</div><p class="vsx-sum">'+sum+'</p>'+(mineState?'<div class="vsx-act"><button type="button" id="vsBack">Back to my own audit</button></div>':'')+'</div>'}
+  document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('#vsBack'))||!mineState)return;run=mineState.run;full=mineState.full;savedId=mineState.savedId;lastLink=mineState.lastLink;mineState=null;$('url').value=run.url;renderPreview();showResults(true)});
+
   /* ---------- saved report (?r=) ---------- */
   var rid=(new URLSearchParams(location.search).get('r')||'').replace(/[^a-z0-9]/gi,'').slice(0,24);
-  if(rid){
+  if(rid){track('report_open',{id:rid},true);
     var m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);
     var sr0=document.querySelector('.hero .report');if(sr0)sr0.style.display='none';
     $('savedBar').textContent='Opening your saved report...';$('savedBar').classList.add('on');$('results').classList.add('on');
@@ -1683,7 +1842,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   /* ---------- full audit request ---------- */
   $('leadForm').addEventListener('submit',function(e){
     e.preventDefault();$('leadErr').classList.remove('on');
-    var d={action:'offer_request',name:$('fName').value.trim(),email:$('fEmail').value.trim(),url:$('fUrl').value.trim(),business:$('fBiz').value.trim(),goal:$('fGoal').value.trim()};
+    var d={action:'offer_request',vid:VID,tester:TESTER,name:$('fName').value.trim(),email:$('fEmail').value.trim(),url:$('fUrl').value.trim(),business:$('fBiz').value.trim(),goal:$('fGoal').value.trim()};
     if(!d.name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)||d.url.indexOf('.')<0){showErr($('leadErr'),'Please add your name, a valid email and your website.');return}
     if(full){var rl=lastLink||(savedId?location.origin+'/offer?r='+savedId:'');d.goal=(d.goal?d.goal+' | ':'')+'FIX REQUEST'+(rl?' for report '+rl:'');if(TESTER)d.goal='[TEST] '+d.goal}
     if(full&&full.instant){d.score=full.instant.score;d.topIssues=[];(full.instant.categories||[]).forEach(function(c){(c.issues||[]).forEach(function(x){if(d.topIssues.length<5)d.topIssues.push(x.issue)})})}else if(run.prev){d.score=run.prev.score;d.topIssues=[].concat(run.prev.shown||[],run.prev.locked||[]).slice(0,5).map(function(i){return i.issue})}
@@ -1692,7 +1851,7 @@ html.cv-off .light>section,html.cv-off .band,html.cv-off #full,html.cv-off .foot
   });
 })();
 
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('#cmpLink');if(!a)return;e.preventDefault();var u=document.getElementById('url');if(u){u.value='';u.placeholder='competitor.com';}var t=document.getElementById('audit');if(t)window.scrollTo({top:0,behavior:'smooth'});setTimeout(function(){u&&u.focus({preventScroll:true})},450)});
+
 /* hero headline rotation: the first line is the real H1 and shows at once (good for LCP); then each version arrives word by word, sharpening out of a soft blur, and leaves the same way */
 (function(){var box=document.getElementById('hlr'),bar=document.getElementById('hlp');if(!box)return;var it=[].slice.call(box.querySelectorAll('.hli'));if(it.length<2)return;
 var bars=bar?[].slice.call(bar.children):[];
@@ -1732,7 +1891,7 @@ function get(st,k){try{return st.getItem(k)}catch(e){return null}}function set(s
 function busy(){var q=function(s){return document.querySelector(s)};var a=document.activeElement;
   return (q('#loader')&&q('#loader').classList.contains('on'))||(q('#results')&&q('#results').classList.contains('on'))||/[?&]r=/.test(location.search)||
     (a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))||document.querySelector('dialog[open]')||(q('#menu')&&q('.nav.open'))}
-function open(d,key){if(shown||busy())return false;shown=true;set(ss,'ss_pop_any','1');if(key)set(ls,key,String(Date.now()));d.showModal();return true}
+function open(d,key){if(shown||busy())return false;shown=true;(window.ssTrack||function(){})('popup',{kind:d.id==='popMid'?'halfway':'leaving'});set(ss,'ss_pop_any','1');if(key)set(ls,key,String(Date.now()));d.showModal();return true}
 if(get(ss,'ss_pop_any'))shown=true;
 /* halfway: past half the page and 15 s on the page */
 function depth(){var h=document.documentElement.scrollHeight-innerHeight;return h>0?scrollY/h:0}
@@ -1744,8 +1903,8 @@ function tryExit(){if(!exOk||Date.now()-t0<10000)return;if(open(ex,'ss_pop_exit'
 document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=4)tryExit()});
 var ly=scrollY,lt=Date.now(),maxD=0;addEventListener('scroll',function(){var y=scrollY,t=Date.now(),v=(ly-y)/Math.max(1,t-lt);maxD=Math.max(maxD,depth());if(matchMedia('(pointer:coarse)').matches&&maxD>=.5&&v>2.2&&y>600)tryExit();ly=y;lt=t},{passive:true});
 /* forms inside popups run the real audit */
-[].forEach.call(document.querySelectorAll('.pop-f'),function(f){f.addEventListener('submit',function(e){e.preventDefault();var v=f.querySelector('input').value.trim();if(!v||v.indexOf('.')<0){f.querySelector('input').focus();return}
-  var d=f.closest('dialog');d.close();var u=document.getElementById('url');u.value=v;scrollTo({top:0,behavior:'smooth'});setTimeout(function(){var af=document.getElementById('auditForm');if(af.requestSubmit)af.requestSubmit();else af.querySelector('[type=submit]').click()},350)})});
+[].forEach.call(document.querySelectorAll('.pop-f[data-pop]'),function(f){f.addEventListener('submit',function(e){e.preventDefault();var v=f.querySelector('input').value.trim();if(!v||v.indexOf('.')<0){f.querySelector('input').focus();return}
+  (window.ssTrack||function(){})('popup_submit',{kind:f.getAttribute('data-pop'),url:v});var d=f.closest('dialog');d.close();var u=document.getElementById('url');u.value=v;scrollTo({top:0,behavior:'smooth'});setTimeout(function(){var af=document.getElementById('auditForm');if(af.requestSubmit)af.requestSubmit();else af.querySelector('[type=submit]').click()},350)})});
 [].forEach.call(document.querySelectorAll('.pop'),function(d){d.addEventListener('click',function(e){if(e.target===d){var r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)d.close()})});
 })();
 </script>

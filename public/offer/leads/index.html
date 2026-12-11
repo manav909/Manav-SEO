@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Offer page visitors | SEO Season</title>
+<link rel="icon" href="/offer/img/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Bebas Neue";src:url(/offer/fonts/bebas-neue.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";src:url(/offer/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+:root{--ink:#0B1530;--mute:#5A6880;--line:#E3E9F2;--blue:#1F6BFF}
+*{box-sizing:border-box}
+body{margin:0;font:400 15px/1.5 "DM Sans",system-ui,sans-serif;color:var(--ink);background:#F4F7FB}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;background:#020515;color:#fff}
+header h1{margin:0;font:400 28px/1 "Bebas Neue",sans-serif;letter-spacing:.5px}
+header small{color:#AFC1DA}
+main{max-width:1280px;margin:0 auto;padding:22px 20px 60px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.kpi b{font:400 30px/1.1 "Bebas Neue",sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input,.bar select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:#F8FAFD}
+tr.row{cursor:pointer}tr.row:hover,tr.row.on{background:#EEF4FF}
+.who{display:flex;gap:10px;align-items:center}
+.av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#8C9BB0;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.who b{display:block}.who span{font-size:12.5px;color:var(--mute)}
+.st{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.s1{background:#EEF2F7;color:#5A6880}.s2{background:#E7EEFA;color:#1F4FBF}.s3{background:#FFF3DC;color:#9A5B00}.s4{background:#E6F7EE;color:#16794B}.s5{background:#DDF5E8;color:#0F6A3E}.s6{background:#16C784;color:#fff}
+.tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;background:#FFB800;color:#020515}
+.side{position:sticky;top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-height:200px}
+.side h2{margin:0;font:400 26px/1.1 "Bebas Neue",sans-serif}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 14px;font-size:13.5px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;word-break:break-word}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 16px;font-size:13.5px}
+.tl li:before{content:"";position:absolute;left:-6px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--c,#8C9BB0)}
+.tl time{display:block;font-size:12px;color:var(--mute)}
+.empty{color:var(--mute);padding:30px;text-align:center}
+.err{padding:14px;border-radius:12px;background:#FFE9EC;color:#A3203A;margin-bottom:12px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.side{position:static}}
+</style>
+</head>
+<body>
+<header><div><h1>Offer page visitors</h1><small>seoseason.com/offer: who came, what they did, and how to reach them</small></div><small id="upd"></small></header>
+<main>
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search name, business, site, email, WhatsApp">
+    <select id="stage"><option value="0">Every stage</option><option value="2">Ran an audit or more</option><option value="3">Compared or more</option><option value="4">Signed in or more</option><option value="5">Unlocked or more</option><option value="6">Asked for work</option></select>
+    <label><input type="checkbox" id="tests"> Show my test visits</label>
+  </div>
+  <div class="grid">
+    <div><table><thead><tr><th>Visitor</th><th>Stage</th><th>Sites and score</th><th>Contact</th><th>Last seen</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div>
+    <aside class="side" id="side"><p class="empty">Pick a visitor to see everything they did.</p></aside>
+  </div>
+</main>
+<script>
+(function(){
+  var KEY='';try{KEY=localStorage.getItem('ss_tester')||''}catch(e){}
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function api(b){b.tester=KEY;return fetch('/api/task-engine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+  function ago(t){var s=(Date.now()-Date.parse(t))/1000;if(s<90)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return Math.round(s/86400)+' d ago'}
+  function when(t){var d=new Date(t);return d.toLocaleString('en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
+  var STAGES=['','Visited','Ran an audit','Compared a competitor','Signed in','Unlocked the report','Asked for work'];
+  var EV={visit:['Came to the page','#8C9BB0'],audit_start:['Started an audit','#5CA0FF'],audit_done:['Got an audit','#1F6BFF'],audit_fail:['Audit did not finish','#D92D50'],deep_done:['Deep audit finished','#1F6BFF'],season_info:['Looked at the Season Score','#F5A524'],compare_open:['Opened compare','#F5A524'],compare_start:['Started a competitor audit','#F5A524'],compare_done:['Compared with a competitor','#E08A00'],signin_shown:['Saw the sign-in','#8C9BB0'],signin:['Signed in','#16925F'],unlock_start:['Started the unlock form','#8C9BB0'],unlock:['Unlocked the report (WhatsApp given)','#16C784'],unlock_fail:['Unlock form error','#D92D50'],pdf:['Downloaded the PDF','#16925F'],link_copy:['Copied the report link','#16925F'],wa_save:['Saved the link to WhatsApp','#25D366'],fix_request:['Asked us to fix it','#0F6A3E'],full_request:['Asked for the full audit','#0F6A3E'],popup:['Saw a popup','#8C9BB0'],popup_submit:['Ran an audit from a popup','#1F6BFF'],report_open:['Opened a saved report','#16925F'],faq:['Opened a question','#8C9BB0'],limit_hit:['Hit the daily audit limit','#D92D50']};
+  function detail(e){var d=e.d||{},p=[];if(d.url)p.push(esc(String(d.url).replace(/^https?:\/\//,'')));if(d.score!==undefined&&d.score!=='')p.push('score '+esc(d.score));if(d.mine!==undefined&&d.mine!=='')p.push('theirs vs yours '+esc(d.mine));if(d.method)p.push('with '+esc(d.method));if(d.email)p.push(esc(d.email));if(d.kind)p.push(esc(d.kind));if(d.q)p.push('"'+esc(d.q)+'"');if(d.err)p.push(esc(d.err));if(d.season)p.push('busy season '+esc(d.season));if(d.ms)p.push(Math.round(d.ms/1000)+' s');if(d.from)p.push('from '+esc(d.from));return p.join(' &middot; ')}
+  function initials(n){return (String(n||'?').trim().split(/\s+/).map(function(x){return x[0]}).join('').slice(0,2)||'?').toUpperCase()}
+  var ALL=[],SEL='';
+  function render(){var q=$('q').value.trim().toLowerCase(),st=+$('stage').value,t=$('tests').checked;
+    var list=ALL.filter(function(v){if(!t&&v.test)return false;if((v.stage||0)<st)return false;if(!q)return true;return [v.name,v.business,v.email,v.whatsapp,(v.urls||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0});
+    var real=ALL.filter(function(v){return t||!v.test});
+    var k=[['Visitors',real.length],['Ran an audit',real.filter(function(v){return v.stage>=2}).length],['Compared',real.filter(function(v){return v.stage>=3}).length],['Signed in',real.filter(function(v){return v.stage>=4}).length],['Unlocked',real.filter(function(v){return v.stage>=5}).length],['Asked for work',real.filter(function(v){return v.stage>=6}).length]];
+    $('kpis').innerHTML=k.map(function(x){return '<div class="kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'}).join('');
+    $('rows').innerHTML=list.length?list.map(function(v){var nm=v.name||'Unknown visitor';return '<tr class="row'+(v.vid===SEL?' on':'')+'" data-v="'+esc(v.vid)+'"><td><div class="who"><span class="av">'+esc(initials(v.name))+'</span><div><b>'+esc(nm)+(v.test?'<span class="tag">TEST</span>':'')+'</b><span>'+esc(v.business||'')+(v.country?(v.business?' &middot; ':'')+esc(v.country):'')+'</span></div></div></td><td><span class="st s'+(v.stage||1)+'">'+esc(STAGES[v.stage||1])+'</span></td><td>'+esc((v.urls||[]).join(', ')||'None yet')+(v.lastScore!=null?'<br><span style="color:#5A6880">score '+esc(v.lastScore)+'</span>':'')+'</td><td>'+(v.whatsapp?'<a href="https://wa.me/'+esc(String(v.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(v.whatsapp)+'</a><br>':'')+(v.email?'<a href="mailto:'+esc(v.email)+'">'+esc(v.email)+'</a>':'')+(!v.whatsapp&&!v.email?'<span style="color:#5A6880">Not given yet</span>':'')+'</td><td>'+esc(ago(v.last))+'<br><span style="color:#5A6880">'+esc(v.events)+' actions</span></td></tr>'}).join(''):'<tr><td colspan="5" class="empty">No visitors match.</td></tr>'}
+  function open(vid){SEL=vid;render();$('side').innerHTML='<p class="empty">Loading...</p>';api({action:'offer_visitors_get',vid:vid}).then(function(r){var v=r&&r.visitor;if(!v){$('side').innerHTML='<p class="empty">Not found.</p>';return}
+    var id=v.identity||{},g=id.google||null,nm=id.name||(g&&g.name)||'Unknown visitor',ctx=v.ctx||{},geo=v.geo||{};
+    var av=g&&g.picture?'<span class="av" style="width:48px;height:48px"><img src="'+esc(g.picture)+'" alt="" referrerpolicy="no-referrer"></span>':'<span class="av" style="width:48px;height:48px">'+esc(initials(nm))+'</span>';
+    var facts=[['WhatsApp',id.whatsapp?'<a href="https://wa.me/'+esc(String(id.whatsapp).replace(/\D/g,''))+'" target="_blank" rel="noopener">'+esc(id.whatsapp)+'</a>':''],['Email',(id.email||(g&&g.email))?'<a href="mailto:'+esc(id.email||g.email)+'">'+esc(id.email||g.email)+'</a>'+(g?' (Google)':''):''],['Business',esc(id.business||'')],['Sites',esc((v.urls||[]).join(', '))],['From',esc([geo.city,geo.region,geo.country].filter(Boolean).join(', '))],['Came from',esc(ctx.ref||'Direct')+(ctx.utm_source?' &middot; '+esc(ctx.utm_source)+'/'+esc(ctx.utm_medium||'')+' '+esc(ctx.utm_campaign||''):'')],['Device',ctx.w?(ctx.w<700?'Phone':ctx.w<1100?'Tablet':'Computer')+' &middot; '+esc(ctx.lang||'')+' &middot; '+esc(ctx.tz||''):''],['First seen',esc(when(v.first))],['Last seen',esc(when(v.last))]].filter(function(x){return x[1]});
+    var ev=(v.events||[]).slice().reverse().map(function(e){var m=EV[e.e]||[e.e,'#8C9BB0'];return '<li style="--c:'+m[1]+'"><b>'+esc(m[0])+'</b>'+(detail(e)?' <span>'+detail(e)+'</span>':'')+'<time>'+esc(when(e.t))+'</time></li>'}).join('');
+    $('side').innerHTML='<div class="who">'+av+'<div><h2>'+esc(nm)+'</h2><span class="st s'+(v.stage||1)+'">'+esc(STAGES[v.stage||1])+'</span></div></div><dl class="facts">'+facts.map(function(x){return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'}).join('')+'</dl><ol class="tl">'+ev+'</ol>'})}
+  $('rows').addEventListener('click',function(e){var tr=e.target.closest('tr.row');if(tr&&!e.target.closest('a'))open(tr.getAttribute('data-v'))});
+  ['q','stage','tests'].forEach(function(id){$(id).addEventListener('input',render)});
+  function load(){api({action:'offer_visitors_get'}).then(function(r){if(!r||!r.success){$('msg').innerHTML='<div class="err">'+esc((r&&r.error)||'Could not load.')+' Open seoseason.com/offer with your test link once in this browser, then come back.</div>';$('rows').innerHTML='';return}ALL=r.visitors||[];$('upd').textContent='Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});render()}).catch(function(){$('msg').innerHTML='<div class="err">Connection problem.</div>'})}
+  if(!KEY){$('msg').innerHTML='<div class="err">This page is for the owner. Open seoseason.com/offer with your test link once in this browser, then come back.</div>';$('rows').innerHTML='';return}
+  load();setInterval(load,60000);
+})();
+</script>
+</body>
+</html>

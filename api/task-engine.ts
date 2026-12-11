@@ -1224,7 +1224,7 @@ Return ONLY raw JSON:
      bd_settings "offer_audit_log". offer_request: the visitor asks for the full
      audit and fix plan; the lead is stored in bd_settings "offer_leads" (last 500)
      and emailed to Manav with a copy to the visitor. */
-  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get") {
+  if (action === "offer_audit" || action === "offer_request" || action === "offer_lead" || action === "offer_report_get" || action === "offer_track" || action === "offer_signin" || action === "offer_visitors_get") {
     const fwd = String((req.headers["x-forwarded-for"] as string) || "").split(",")[0].trim() || "unknown";
     const today = new Date().toISOString().slice(0, 10);
     /* owner test key: only its SHA-256 is kept here (the repo is public); a match skips the daily limits and marks leads as tests */
@@ -1242,12 +1242,101 @@ Return ONLY raw JSON:
     const writeKey = async (key: string, value: any) => {
       try { await db().from("bd_settings").upsert({ key, value }, { onConflict: "key" }); } catch { /* best effort */ }
     };
+    /* ── visitor records: one per browser (vid), with who they are once they tell us,
+       and a timeline of the actions that matter for a lead. Kept in bd_settings
+       "offer_v_<vid>" (full record) and "offer_visitors" (index, newest first). ── */
+    const vid = String(body.vid || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+    const EVENTS = new Set(["visit", "audit_start", "audit_done", "audit_fail", "deep_done", "season_info", "compare_open", "compare_start", "compare_done", "signin_shown", "signin", "unlock_start", "unlock", "unlock_fail", "pdf", "link_copy", "wa_save", "fix_request", "full_request", "popup", "popup_submit", "report_open", "faq", "limit_hit"]);
+    const STAGE: Record<string, number> = { visit: 1, audit_done: 2, compare_done: 3, signin: 4, unlock: 5, pdf: 5, fix_request: 6, full_request: 6 };
+    const STAGE_NAME = ["", "Visited", "Ran an audit", "Compared a competitor", "Signed in", "Unlocked the report", "Asked for the full audit or fixes"];
+    const clip = (v: any): any => {
+      if (typeof v === "number" || typeof v === "boolean") return v;
+      if (v == null) return null;
+      return String(v).slice(0, 200);
+    };
+    const cleanData = (d: any) => {
+      const o: Record<string, any> = {};
+      if (d && typeof d === "object") for (const k of Object.keys(d).slice(0, 12)) o[k.slice(0, 24)] = clip(d[k]);
+      return o;
+    };
+    const visitorUpdate = async (patch: { identity?: Record<string, any>; events?: { e: string; t?: number; d?: any }[]; ctx?: any }) => {
+      if (!vid || vid.length < 10) return null;
+      const key = "offer_v_" + vid;
+      const now = new Date().toISOString();
+      const v: any = (await readKey(key)) || { vid, first: now, events: [], identity: {}, urls: [], stage: 0, test: isTester };
+      v.last = now;
+      if (isTester) v.test = true;
+      const h = req.headers as any;
+      const geo = { country: String(h["x-vercel-ip-country"] || ""), region: String(h["x-vercel-ip-country-region"] || ""), city: decodeURIComponent(String(h["x-vercel-ip-city"] || "")) };
+      if (geo.country) v.geo = geo;
+      if (patch.ctx && !v.ctx) v.ctx = cleanData(patch.ctx);
+      if (patch.identity) {
+        v.identity = v.identity || {};
+        for (const [k, val] of Object.entries(patch.identity)) if (val) v.identity[k] = k === "google" ? val : clip(val);
+      }
+      for (const ev of patch.events || []) {
+        if (!ev || !EVENTS.has(ev.e)) continue;
+        const t = typeof ev.t === "number" && Math.abs(Date.now() - ev.t) < 864e5 ? new Date(ev.t).toISOString() : now;
+        const d = cleanData(ev.d);
+        v.events.push({ e: ev.e, t, d });
+        if (STAGE[ev.e] && STAGE[ev.e] > (v.stage || 0)) v.stage = STAGE[ev.e];
+        const u = d.url && String(d.url).replace(/^https?:\/\//, "").replace(/\/$/, "");
+        if (u && /audit_done|compare_done|unlock/.test(ev.e)) {
+          v.urls = [u, ...(v.urls || []).filter((x: string) => x !== u)].slice(0, 12);
+          if (ev.e !== "compare_done" && typeof d.score === "number") v.lastScore = d.score;
+        }
+      }
+      if (v.events.length > 400) v.events = v.events.slice(-400);
+      await writeKey(key, v);
+      /* index for the leads page */
+      const idx = (await readKey("offer_visitors")) || [];
+      const id = v.identity || {};
+      const row = { vid, first: v.first, last: v.last, test: !!v.test, name: id.name || id.google?.name || "", email: id.email || id.google?.email || "", whatsapp: id.whatsapp || "", business: id.business || "", country: v.geo?.country || "", urls: (v.urls || []).slice(0, 3), lastScore: v.lastScore ?? null, stage: v.stage || 0, stageName: STAGE_NAME[v.stage || 0] || "", events: v.events.length };
+      await writeKey("offer_visitors", [row, ...(Array.isArray(idx) ? idx : []).filter((r: any) => r?.vid !== vid)].slice(0, 1000));
+      return v;
+    };
+    if (action === "offer_track") {
+      const evs = Array.isArray(body.events) ? body.events.slice(0, 40) : [];
+      if (!vid || !evs.length) return ok(res, { success: true, skipped: true });
+      await visitorUpdate({ events: evs, ctx: body.ctx });
+      return ok(res, { success: true });
+    }
+    /* offer_signin: Google (ID token checked with Google) or a plain email; raises the daily audit limit */
+    if (action === "offer_signin") {
+      const GCID = process.env.OFFER_GOOGLE_CLIENT_ID || "";
+      if (body.credential) {
+        if (!GCID) return ok(res, { success: false, error: "Google sign-in is not ready yet. Please use your email." });
+        try {
+          const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(String(body.credential)), { signal: AbortSignal.timeout(8000) });
+          const t: any = r.ok ? await r.json() : null;
+          if (!t || t.aud !== GCID || !/^(https:\/\/)?accounts\.google\.com$/.test(String(t.iss || "")) || String(t.email_verified) !== "true" || Number(t.exp || 0) * 1000 < Date.now())
+            return ok(res, { success: false, error: "Google sign-in could not be confirmed. Please try again or use your email." });
+          const google = { email: String(t.email).slice(0, 160), name: String(t.name || "").slice(0, 120), picture: String(t.picture || "").slice(0, 300), sub: String(t.sub || "").slice(0, 40) };
+          await visitorUpdate({ identity: { google, email: google.email, name: google.name }, events: [{ e: "signin", d: { method: "google", email: google.email } }] });
+          return ok(res, { success: true, name: google.name, email: google.email, limit: 10 });
+        } catch { return ok(res, { success: false, error: "Google sign-in could not be confirmed. Please try again or use your email." }); }
+      }
+      const name = String(body.name || "").trim().slice(0, 120);
+      const email = String(body.email || "").trim().slice(0, 160);
+      if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return ok(res, { success: false, error: "Please add your name and a valid email." });
+      await visitorUpdate({ identity: { name, email }, events: [{ e: "signin", d: { method: "email", email } }] });
+      return ok(res, { success: true, name, email, limit: 10 });
+    }
+    /* offer_visitors_get: the owner's view of visitors and their timelines (test key only) */
+    if (action === "offer_visitors_get") {
+      if (!isTester) return ok(res, { success: false, error: "Not allowed." });
+      if (vid) return ok(res, { success: true, visitor: await readKey("offer_v_" + vid) });
+      return ok(res, { success: true, visitors: (await readKey("offer_visitors")) || [] });
+    }
     if (action === "offer_audit") {
       const url = cleanUrl(body.url);
       if (!url) return ok(res, { success: false, error: "Please enter a valid website address, like yourbusiness.com" });
       const log = (await readKey("offer_audit_log")) || {};
       const day = log.date === today ? log : { date: today, total: 0, ips: {} as Record<string, number> };
-      if (!isTester && (day.ips?.[fwd] || 0) >= 3) return ok(res, { success: false, limited: true, error: "You have used today's 3 free audits. Ask for the full audit below and we will send it to you." });
+      const known = vid ? ((await readKey("offer_v_" + vid))?.identity || {}) : {};
+      const signedIn = !!(known.email || known.whatsapp || known.google);
+      const perIp = signedIn ? 10 : 3;
+      if (!isTester && (day.ips?.[fwd] || 0) >= perIp) return ok(res, { success: false, limited: true, signedIn, error: signedIn ? "You have used today's 10 free audits. Ask for the full audit below and we will send it to you." : "You have used today's 3 free audits. Sign in to keep going with up to 10 a day, or ask for the full audit below." });
       if (!isTester && (day.total || 0) >= 60) return ok(res, { success: false, limited: true, error: "Today's free audits are all taken. Leave your details below and we will run yours first thing tomorrow." });
       day.total = (day.total || 0) + 1; day.ips = { ...(day.ips || {}), [fwd]: (day.ips?.[fwd] || 0) + 1 };
       await writeKey("offer_audit_log", day);
@@ -1368,8 +1457,10 @@ Return ONLY raw JSON:
         topIssues: (rep?.instant?.categories || []).flatMap((c: any) => c.issues || []).slice(0, 5).map((x: any) => String(x?.issue || "").slice(0, 200)),
         source: isTester ? "seoseason.com/offer TEST" : "seoseason.com/offer pdf", test: isTester, ipDay: today,
       };
+      (lead as any).vid = vid || "";
       const leads = (await readKey("offer_leads")) || [];
       await writeKey("offer_leads", [lead, ...(Array.isArray(leads) ? leads : [])].slice(0, 500));
+      await visitorUpdate({ identity: { name, whatsapp: lead.whatsapp, email, business: lead.business }, events: [{ e: "unlock", d: { url, reportId: id, score: lead.score } }] });
       try {
         await sendLeadEmail({ toManav: true, toLead: email || undefined, leadName: (isTester ? "[TEST] " : "") + name + (rep.preparedFor.business ? " (" + rep.preparedFor.business + ")" : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, reportLink: link, whatsapp: lead.whatsapp });
       } catch { /* the lead is saved either way */ }
@@ -1387,11 +1478,13 @@ Return ONLY raw JSON:
       topIssues: Array.isArray(body.topIssues) ? body.topIssues.slice(0, 5).map((x: any) => String(x).slice(0, 200)) : [],
       source: "seoseason.com/offer", ipDay: today,
     };
+    (lead as any).vid = vid || "";
     const leads = (await readKey("offer_leads")) || [];
     const recent = Array.isArray(leads) ? leads : [];
     if (recent.filter((l: any) => l?.ipDay === today && l?.email === email).length >= 3) return ok(res, { success: true, duplicate: true });
     await writeKey("offer_leads", [lead, ...recent].slice(0, 500));
     const fixReq = /FIX REQUEST/.test(lead.goal);
+    await visitorUpdate({ identity: { name, email, business: lead.business }, events: [{ e: fixReq ? "fix_request" : "full_request", d: { url, score: lead.score } }] });
     const rlm = lead.goal.match(/report (https:\/\/seoseason\.com\/offer\?r=[a-z0-9]+)/i);
     await sendLeadEmail({ toManav: true, toLead: email, leadName: name + (lead.business ? " (" + lead.business + ")" : "") + (lead.goal ? " | " + lead.goal.slice(0, 200) : ""), leadUrl: url, auditScore: lead.score ?? undefined, auditIssues: lead.topIssues, fix: fixReq, reportLink: rlm ? rlm[1] : undefined });
     return ok(res, { success: true });
