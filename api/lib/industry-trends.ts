@@ -1,0 +1,83 @@
+/* Industry trends for the free offer audit.
+   One live web search (Perplexity sonar) per deep audit: what business this is,
+   where it sells, and the 3 current trends in its industry that change how
+   customers search for, compare or choose it. Every trend must carry a source
+   link from the search itself, or it is dropped. Never throws: on any problem
+   the report simply has no trends section. */
+
+export type Trend = { title: string; why: string; source: string; host: string };
+export type IndustryTrends = { industry: string; market: string; items: Trend[]; at: string };
+
+const TIMEOUT_MS = 22000;
+
+function tidy(s: any, max: number): string {
+  return String(s || "")
+    .replace(/\s*[—–]\s*/g, ", ")   // no em or en dashes
+    .replace(/\[\d+\]/g, "")                  // citation markers like [1]
+    .replace(/\*\*/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function hostOf(u: string): string {
+  try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
+export async function industryTrends(url: string, brand: string): Promise<IndustryTrends | null> {
+  const key = process.env.PERPLEXITY_API_KEY;
+  if (!key) return null;
+  const now = new Date();
+  const month = now.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const prompt =
+    `Look up the website ${url}${brand ? ` (${brand})` : ""}.\n` +
+    `1. Name the type of business in 2 to 5 plain words, and its main market (a country, or a city and country).\n` +
+    `2. Give the 3 most important trends from the last 12 months (it is now ${month}) in that industry and market that change how customers search for, compare or choose a business like this one. Prefer trends about search, AI answers, reviews, local discovery, pricing or buying behaviour.\n` +
+    `For each trend: a title of at most 8 words, one plain-English sentence (at most 30 words) on what it means for this business, and the URL of the source you found it in. Only include a trend you can back with a source URL from your search. Do not mention the website by name in the trends.\n` +
+    `Reply with JSON only, no other text: {"industry":"","market":"","trends":[{"title":"","why":"","source":""}]}`;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch("https://api.perplexity.ai/chat/completions", {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.PERPLEXITY_TRENDS_MODEL || "sonar",
+        max_tokens: 700,
+        temperature: 0.2,
+        messages: [
+          { role: "system", content: "You are a careful market researcher. You only state what your sources support, and you answer in valid JSON." },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
+    if (!r.ok) return null;
+    const j: any = await r.json();
+    const text = String(j?.choices?.[0]?.message?.content || "");
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    let p: any;
+    try { p = JSON.parse(m[0]); } catch { return null; }
+    const cited = new Set<string>([
+      ...(Array.isArray(j?.citations) ? j.citations : []),
+      ...(Array.isArray(j?.search_results) ? j.search_results.map((s: any) => s?.url) : []),
+    ].filter((u: any) => typeof u === "string").map((u: string) => hostOf(u)).filter(Boolean));
+    const site = hostOf(url);
+    const items: Trend[] = (Array.isArray(p?.trends) ? p.trends : [])
+      .map((t: any) => {
+        const source = String(t?.source || "").trim();
+        const host = hostOf(source);
+        return { title: tidy(t?.title, 70), why: tidy(t?.why, 240), source, host };
+      })
+      /* keep only trends with a real http source that the search itself returned, never the audited site */
+      .filter((t: Trend) => t.title && t.why && /^https?:\/\//.test(t.source) && t.host && t.host !== site && (cited.size === 0 || cited.has(t.host)))
+      .slice(0, 3);
+    if (!items.length) return null;
+    return { industry: tidy(p?.industry, 60), market: tidy(p?.market, 60), items, at: now.toISOString() };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

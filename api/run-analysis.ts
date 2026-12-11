@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { requireAuth } from "./lib/auth.js";
+import { industryTrends, type IndustryTrends } from "./lib/industry-trends.js";
 import { cleanText as vClean, sentences as vSentences, addLessons, lessonsText, type SiteFacts, type Correction, type LessonStore } from "./lib/audit-verifier.js";
 
 /* ── Inline Supabase client ── */
@@ -1035,6 +1036,8 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
   if (!url) return res.status(200).json({ error: 'URL required' });
 
   const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
+  /* offer runs: research the industry's current trends in parallel with the agents (one live web search, sourced, never blocks the audit) */
+  const trendsP: Promise<IndustryTrends | null> | null = req.body?.__offer ? industryTrends(normalizedUrl, brand_name || "").catch(() => null) : null;
 
   try {
     /* Phase 1: Collect raw verifiable data */
@@ -1192,7 +1195,7 @@ async function _run_analysis_h(req: VercelRequest, res: VercelResponse) {
       }).catch(() => {});
     }
 
-    if (req.body?.__offer) return res.status(200).json(await offerFinish(req.body.__auditId, result));
+    if (req.body?.__offer) return res.status(200).json(await offerFinish(req.body.__auditId, result, trendsP ? await trendsP : null));
     return res.status(200).json(result);
 
   } catch (err: any) {
@@ -1246,7 +1249,7 @@ async function runOrchestratorStream(req: VercelRequest, res: VercelResponse) {
 /* ── public offer: fact-check, keep the full deep audit on the server, send a preview ──
    The full result is stored under bd_settings "offer_deep_<auditId>" and is only handed
    out (by task-engine offer_lead) after the visitor leaves a name and WhatsApp number. */
-async function offerFinish(auditId: string, r: any): Promise<any> {
+async function offerFinish(auditId: string, r: any, trends: IndustryTrends | null = null): Promise<any> {
   const a = r.analysis || {}, ds = a.data_sources || {}, t = r.sections?.technical?.data || {}, y = r.synthesis || {};
   const v = (x: any) => (x && typeof x === "object" && "value" in x ? x.value : x);
   const n = (x: any) => { const k = Number(x); return x === null || x === undefined || x === "" || isNaN(k) ? null : k; };
@@ -1283,7 +1286,18 @@ async function offerFinish(auditId: string, r: any): Promise<any> {
     kws: kws.slice(0, 4).map((k: any) => ({ keyword: String(k.keyword || ""), label: String(k.positionLabel || (n(v(k.position)) ? "Position " + n(v(k.position)) : "Not in top 30")) })).filter((k: any) => k.keyword),
     limits: String(y.data_limitations_summary || "").slice(0, 500),
     corrections: corr.length,
+    trends: trends || null,
   };
+  /* paid API usage: count today's industry-trend searches (Perplexity) so the spend stays visible */
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const { data } = await db().from("bd_settings").select("value").eq("key", "usage_offer_trends").maybeSingle();
+    const u: any = (data as any)?.value || {};
+    const d = u.day === day ? u : { day, calls: 0, withTrends: 0 };
+    d.calls = (d.calls || 0) + 1; if (trends) d.withTrends = (d.withTrends || 0) + 1;
+    d.total = (u.total || 0) + 1;
+    await db().from("bd_settings").upsert({ key: "usage_offer_trends", value: d }, { onConflict: "key" });
+  } catch { /* usage counting is best effort */ }
   if (auditId) {
     try { await db().from("bd_settings").upsert({ key: "offer_deep_" + auditId, value: { at: new Date().toISOString(), deep: full } }, { onConflict: "key" }); } catch { /* the preview still shows */ }
   }
@@ -1298,7 +1312,8 @@ async function offerFinish(auditId: string, r: any): Promise<any> {
     success: true, preview: true, auditId,
     scores: { tech: full.tech, eeat: full.eeat, authority: full.authority, ai: full.ai, algo: full.algo, vis: full.vis },
     teaser: first(full.verdict),
-    counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length },
+    counts: { strengths: full.strengths.length, opps: full.opps.length, kws: full.kws.length, evidence: full.eeatEvidence.length + full.contentGaps.length + full.aiFactors.length, trends: trends ? trends.items.length : 0 },
+    industry: trends ? trends.industry : '',
     submitted: full.submitted, corrections: corr.length,
   };
 }
