@@ -1,0 +1,59 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "upbeat",
+ "seed": 12,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "CHANGED YOUR HOLIDAY HOURS?",
+   "lines": [
+    "Why does Google",
+    "*show old hours?*"
+   ],
+   "reveal": true,
+   "n": "Why does Google still show my old hours? Edits take time."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "How long Google takes",
+   "items": [
+    "Review: usually up to 10 minutes",
+    "Sometimes up to 30 days",
+    "Showing in results: up to 3 days"
+   ],
+   "n": "Google says edits are usually reviewed within ten minutes, but it can take up to thirty days. Then up to three days to show."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "SET THEM THIS WEEK",
+   "lines": [
+    "Dec 24, 25, 31",
+    "*and Jan 1*"
+   ],
+   "n": "So set your Christmas and New Year hours as special hours this week, not on the day."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google and ChatGPT visibility check",
+   "url": "businesssanta.com",
+   "n": "Want us to check yours? It's free at business santa dot com."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Old hours",
+   "on Google?"
+  ],
+  "sub": "Set holiday hours this week",
+  "pal": "coral"
+ }
+}
