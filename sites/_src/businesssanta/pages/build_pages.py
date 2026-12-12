@@ -904,7 +904,7 @@ def build_post(p):
     secs = "".join(f"<h2>{h}</h2>{b}" for h, b in p["secs"])
     gu, gt = p["guide"]
     body = f"""{h1(p['h1'], p['h1ac'])}
-<p class="ans">{E(p['answer'])}</p>
+<p class="ans">{E(p['answer'])}</p>{p.get('top', '')}
 {secs}
 <div class="mid"><p>{E(gt)}</p><a class="btn" href="{gu}">Read the guide</a></div>
 {google_src(p.get('src', ()))}

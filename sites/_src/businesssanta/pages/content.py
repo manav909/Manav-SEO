@@ -2869,3 +2869,51 @@ _hh["faq"] = list(_hh["faq"]) + [
  ("Can I set New Year's hours on Google now?",
   "Yes. You can add special hours for future dates, so set Christmas Eve, Christmas Day, New Year's Eve and New Year's Day in one sitting this week."),
 ]
+
+# 12 Dec 2026 (Business Santa daily, cloud). insight-BS-20261212-2: until 21 Dec the lead page slot improves one existing
+# page with impressions, and every page with impressions (except the law firm and 3 dental pages, held to 21 Dec, and the
+# pages held to the 14 Dec reading) gets one plain sentence pointing to the free check, saying only what it does today.
+# (1) Maps guide: answers the long question from its own Search Console rows (28 Nov to 10 Dec, Windsor.ai):
+# "why is my business not showing in google search? in durham", "why can't i find my business on google",
+# "my business isn't on google". Title, H1 and URL unchanged. Facts re-read 12 Dec 2026 on Google Business Profile Help:
+# answer 145585 (only verified businesses show; new businesses up to a month; changes up to 3 days; search name and city
+# or "my business") and answer 3038311 (edits usually reviewed in up to 10 minutes, sometimes up to 30 days).
+GBP_EDITS = ("https://support.google.com/business/answer/3038311?hl=en", "Google Business Profile Help: Understand what happens to your Business Profile edits")
+_mq = _g23("guides/why-my-business-is-not-on-google-maps")  # in _ALL23 (GUIDES)
+_mq["date"] = "2026-12-12"
+_mq["pre"] = [("Not on Google Search either? <span class=\"ac\">Why you can't find your business on Google</span>",
+  "<p id=\"not-on-google\">If you cannot find your business anywhere on Google, not even when you type its exact name and city, the cause is almost always one of three things: the profile is not verified, it was suspended or disabled, or it is new or was just changed. Search the way Google suggests: sign in to the Google Account that manages the profile, then search your business name and city, or search &quot;my business&quot;.</p>"
+  "<ol class=\"steps\"><li><b>You see it only when signed in</b>Finish verification. Google says only verified businesses can show their business info on Maps and Search.</li>"
+  "<li><b>There is a notice in your account</b>The profile was suspended or disabled for a guideline problem and will not show to others until you fix it. <a href=\"/guides/google-business-profile-suspended\">How to get a suspended profile back</a>.</li>"
+  "<li><b>You just made changes</b>Google says edits usually take up to 10 minutes to review, but sometimes up to 30 days, and changes can take up to 3 days to appear in results. Make your fixes once, then wait.</li>"
+  "<li><b>It is a brand new business</b>Google says rankings for new businesses can take up to a month to appear.</li></ol>"
+  "<p>Found it by name but not for a search like &quot;roofer near me&quot;? Then you are visible and the fixes below are about ranking.</p>"
+  f'<p class="src">Sources: <a href="https://support.google.com/business/answer/145585?hl=en" rel="noopener">Google Business Profile Help: Find your business on Google</a> and <a href="{GBP_EDITS[0]}" rel="noopener">{GBP_EDITS[1]}</a>, read December 12, 2026.</p>')] + list(_mq.get("pre", ()))
+_mq["faq"] = [("Why can't I find my business on Google at all?",
+  "Sign in to the Google Account that manages your profile and search your business name and city, or search \"my business\". If it only shows to you, finish verification. If there is a suspension notice, fix the cause and appeal. If you just edited it, wait: Google says edits usually take up to 10 minutes to review but sometimes up to 30 days.")] + list(_mq["faq"])
+
+# (2) One sentence to the free check on pages with impressions (Search Console via Windsor.ai, 28 Nov to 10 Dec 2026).
+FREE_CHECK_LINE = ('<p>Not sure what is keeping customers from finding you? Our <a href="/google-profile-score">free Google profile check</a> '
+                   'gives your profile a score out of 100 with your fixes in order in about 2 minutes, and if you send the short form, a real person on our team '
+                   'looks at your Google profile, Google Maps and ChatGPT and sends you your top 3 fixes in writing, with no card and no contract.</p>')
+_FC_GUIDES = ("guides/roofing-seo-keywords", "guides/google-business-profile-for-roofers", "guides/local-seo-cost", "guides/why-my-business-is-not-on-google-maps",
+              "guides/remove-fake-google-reviews", "guides/salon-seo-keywords", "guides/cyber-monday-small-business", "guides/small-business-saturday-checklist",
+              "guides/holiday-hours-on-google", "guides/black-friday-small-business-checklist", "guides/christmas-shipping-deadlines-2026",
+              "guides/how-plumbers-get-named-in-chatgpt", "guides/google-business-profile-for-salons", "guides/plumbing-seo-cost", "guides/emergency-plumber-seo",
+              "guides/google-business-profile-suspended", "guides/google-business-profile-calls-dropped", "guides/last-minute-christmas-marketing",
+              "guides/holiday-google-tune-up-for-roofers")
+_FC_HELD = ("seo-for-law-firms", "guides/dental-seo-keywords", "guides/dental-seo-cost", "guides/google-business-profile-for-dentists",
+            "guides/local-store-pages", "guides/christmas-promotion-ideas-for-small-business", "guides/google-business-profile-marked-closed", "guides/wrong-location-on-google-maps")
+def _gnow(slug): return next(_g for _g in GUIDES + ROOF_GUIDES + DENT_GUIDES + SALON_GUIDES + PLUMB_GUIDES + REST_GUIDES + RETAIL_GUIDES + HOLIDAY_GUIDES if _g["slug"] == slug)
+for _s in _FC_GUIDES:
+    assert _s not in _FC_HELD
+    _g = _gnow(_s)
+    if "/google-profile-score\">free Google profile check" not in _g.get("top", ""):
+        _g["top"] = _g.get("top", "") + FREE_CHECK_LINE
+for _i in INDUSTRIES:
+    if _i["slug"] in ("seo-for-roofers", "seo-for-retail-stores", "seo-for-salons-and-spas", "seo-for-hvac", "seo-for-plumbers", "seo-for-dentists"):
+        _i["top"] = _i.get("top", "") + FREE_CHECK_LINE
+AI_PAGE["top"] = AI_PAGE.get("top", "") + FREE_CHECK_LINE
+for _p in BLOG:
+    if _p["slug"] in ("blog/how-google-picks-the-maps-top-3", "blog/restaurant-menu-on-google"):
+        _p["top"] = _p.get("top", "") + FREE_CHECK_LINE
