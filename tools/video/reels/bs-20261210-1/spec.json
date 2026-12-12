@@ -16,7 +16,7 @@
     "*or only on the map?*"
    ],
    "reveal": true,
-   "n": "Google's AI answer replaced the map, in one test. Is your shop in it?"
+   "n": "Is my shop in Google's AI answer, or only on the map? Ask it and see."
   },
   {
    "f": "stat",
@@ -24,7 +24,7 @@
    "number": "79 of 80",
    "label": "local searches where the AI answer replaced the map",
    "context": "One Semrush test, Nov 2026: 480 searches, 12 US markets",
-   "n": "Seventy nine of eighty searches. And it named about five businesses, not the map's three."
+   "n": "In one test, the AI answer replaced the map on seventy nine of eighty searches, and named about five businesses, not three."
   },
   {
    "f": "steps",
