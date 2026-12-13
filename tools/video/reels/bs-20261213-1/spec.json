@@ -1,0 +1,59 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "upbeat",
+ "seed": 13,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "OPEN ON NEW YEAR'S DAY?",
+   "lines": [
+    "Does Google",
+    "*know your hours?*"
+   ],
+   "reveal": true,
+   "n": "Open on New Year's Day? Tell Google now, with special hours."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Set New Year hours on Google",
+   "items": [
+    "Edit, then Hours, then Special hours",
+    "Add a date: Dec 31 and Jan 1",
+    "Closed all day? Tick Closed, then Save"
+   ],
+   "n": "Open Hours, then Special hours. Add December thirty first and January first. Closed all day? Tick Closed, then save."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "SAME HOURS AS USUAL?",
+   "lines": [
+    "Confirm them",
+    "*anyway*"
+   ],
+   "n": "Same hours as usual? Google says confirm them anyway."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this for New Year's week."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "New Year",
+   "hours?"
+  ],
+  "sub": "Set them on Google now",
+  "pal": "navy"
+ }
+}
