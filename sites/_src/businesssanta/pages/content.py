@@ -2187,7 +2187,7 @@ _sd2["faq"] = [['What is the last day to ship for Christmas 2026?',
 GOOGLE_PROTECT = ("https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/", "Google Keyword blog: New ways we're protecting businesses on Maps (April 16, 2026)")
 SER_APPEALS = ("https://www.seroundtable.com/google-business-profiles-review-appeals-delays-42331.html", "Search Engine Roundtable: Google Business Profiles review appeals are delayed again (October 20, 2026)")
 _TUNE = ('<div class="mid"><p>Want help before Christmas? Get a free check of your Google profile and we tell you what to fix first. '
-         'This fix is also part of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>.</p><a class="btn" href="#check">Get my free check</a></div>')
+         'This fix was part of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>, December 1 to 12.</p><a class="btn" href="#check">Get my free check</a></div>')
 _fr = _g23("guides/remove-fake-google-reviews")
 _fr["date"] = "2026-12-01"
 _fr["title"] = "How to Remove a Fake Google Review in 2026 | Business Santa"
@@ -2917,3 +2917,23 @@ AI_PAGE["top"] = AI_PAGE.get("top", "") + FREE_CHECK_LINE
 for _p in BLOG:
     if _p["slug"] in ("blog/how-google-picks-the-maps-top-3", "blog/restaurant-menu-on-google"):
         _p["top"] = _p.get("top", "") + FREE_CHECK_LINE
+
+# 13 Dec 2026 (Business Santa daily, cloud). insight-BS-20261212-2 queue (holiday hours 11 Dec, Maps guide 12 Dec, then
+# the fake review guide). Its own Search Console queries (Windsor.ai, 14 Nov to 11 Dec 2026) ask most often how to DISPUTE
+# a Google review: "how to dispute a google review" 6 at 58.3, "how to dispute a fake google review" 3, "google dispute
+# review" 2, "how to dispute a review on google" 2, "how to dispute google reviews" 2, "dispute a google review" 1 at 35,
+# "how do i dispute a google review" 1, "how do you dispute a google review" 1 at 11, and "what happens when you report
+# fake reviews on google" 1 at 7. Title, H1 and URL unchanged. Facts: Google Business Profile Help answer 4596773
+# (page copy of 11 Dec 2026, read 13 Dec): evaluation typically takes several days; the 3 status names; one-time appeal,
+# up to 10 reviews; a review that complies stays live; a reviewer can be reported from the Google Maps app.
+GOOGLE_REPORT_REVIEWS = ("https://support.google.com/business/answer/4596773?hl=en", "Google Business Profile Help: Report inappropriate reviews on your Business Profile")
+_fr = _g23("guides/remove-fake-google-reviews")
+_fr["date"] = "2026-12-13"
+_fr["pre"] = [("How do I dispute a Google review? <span class=\"ac\">4 steps, and what each status means</span>",
+  "<p id=\"dispute\">Disputing a Google review means reporting it to Google under the policy it breaks, then appealing once if Google keeps it. The dispute runs in Google's Reviews Management Tool, and Google makes the final decision.</p>"
+  "<ol class=\"steps\"><li><b>Report it</b>In the Reviews Management Tool, confirm the account that manages your profile, pick your business, choose Report a new review for removal, select Report next to the review and pick the reason it breaks, such as spam or off topic.</li>"
+  "<li><b>Wait for Decision pending to change</b>Decision pending means Google has flagged the review but not checked it yet. Google says review evaluation typically takes several days, so report it once and leave it.</li>"
+  "<li><b>Appeal once if it says no policy violation</b>Report reviewed, no policy violation means Google checked it and kept it. If you disagree, submit the one-time appeal in the same tool. You can select up to 10 reviews in one appeal, so name the exact policy each one breaks.</li>"
+  "<li><b>Escalated means watch your email</b>Escalated, check your email for updates, means the appeal went up and the final decision comes by email. If Google decides the review follows its policies, it stays live, so reply calmly and ask happy customers for fresh reviews.</li></ol>"
+  "<p>Same person behind several fake reviews? In the Google Maps app you can also report the reviewer: open your business, then Reviews, tap the reviewer's profile, then More, then Report.</p>"
+  f'<p class="src">Source: <a href="{GOOGLE_REPORT_REVIEWS[0]}" rel="noopener">{GOOGLE_REPORT_REVIEWS[1]}</a>, read December 13, 2026 (page as of December 11, 2026). No one can promise a removal; Google decides.</p>')] + list(_fr.get("pre", ()))

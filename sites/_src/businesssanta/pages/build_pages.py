@@ -502,54 +502,27 @@ PARTNER = {"slug": "white-label-local-seo",
 
 NOMINATE = {"slug": "12-days-of-business-santa",
   "title": "12 Days of Business Santa: Nominate a US Small Business | Business Santa",
-  "desc": "From December 1 to 12, Business Santa gives one US small business a day a free Holiday Google tune-up. Nominate a local business you love.",
-  "faq": [("Who can be nominated?", "Independent US small businesses with a Google Business Profile: shops, restaurants, salons, contractors, clinics and other local services. Owners can nominate themselves too."),
-          ("How are the 12 businesses picked?", "Our team picks one business a day from December 1 to 12, based on the story in the nomination and how much a tune-up would help them before Christmas. It is not a lottery and there is nothing to buy."),
-          ("What does the winner get?", "A free Holiday Google tune-up: holiday hours set on their Google profile, Christmas posts and fresh photos, and a ChatGPT check of what it says about businesses like theirs."),
-          ("Will you need passwords?", "No. The owner adds us as a manager on their own Google profile and can remove us any time. We never ask for passwords."),
-          ("Is my email shared?", "No. We only use your details to tell you if the business you nominated is picked. The owner's contact details come from their public business listing.")]}
+  "desc": "12 Days of Business Santa ran December 1 to 12, 2026: 12 holiday Google fixes any US small business can do itself, from Christmas hours to curbside pickup.",
+  # 13 Dec 2026 (insight-BS-20261213-3, BS-E39): the campaign ended on Dec 12, so the page says so, asks for no nominations
+  # and points to the free check. Title, H1 and URL kept as ordered.
+  "faq": [("Can I still nominate a business?", "No. Nominations closed when the 12 Days of Business Santa ended on December 12, 2026. All 12 Google fixes stay on this page, free to use."),
+          ("What were the 12 Days of Business Santa?", "From December 1 to 12, 2026, Business Santa posted one holiday Google fix a day that any US small business can do itself in a few minutes, from Christmas hours to curbside pickup."),
+          ("Can I still get help with my Google profile?", "Yes. Our free Google profile check gives your profile a score out of 100 with your fixes in order in about 2 minutes, and if you send the short form, a real person on our team sends you your top 3 fixes in writing."),
+          ("Will you need passwords?", "No. If we help with your profile, you add us as a manager on your own Google profile and can remove us any time. We never ask for passwords.")]}
 
 def build_nominate():
     p = NOMINATE; url = SITE + "/" + p["slug"]
-    gets = ["Holiday hours set on Google for Christmas Eve, Christmas Day and New Year", "Christmas posts and fresh photos on their Google profile",
-            "A ChatGPT check: what it says when people ask for a business like theirs", "A before and after they can share with their customers"]
-    how = [("1. Nominate", "Tell us the business, the city and why you love them. Takes a minute."),
-           ("2. We pick 12", "One business a day, December 1 to 12, chosen by our team."),
-           ("3. We do the work", "A free Holiday Google tune-up, done with the owner's OK."),
-           ("4. We celebrate them", "Each winner is featured on our Instagram, Facebook and YouTube.")]
-    hc = "".join(f'<div class="card"><h3>{E(t)}</h3><p>{E(d)}</p></div>' for t, d in how)
-    li = "".join(f"<li>{E(t)}</li>" for t in gets)
-    form = ('<section class="lead-f" id="nominate" data-track="nominate"><h2>Nominate a <span class="ac">small business</span></h2>'
-            '<p>Your barber, the bakery on the corner, the plumber who saved your Christmas. Who deserves a little help from Santa?</p>'
-            '<form id="nf" novalidate><label>Business name<input id="nfB" autocomplete="organization" required></label>'
-            '<label>City and state<input id="nfC" autocomplete="address-level2" placeholder="Austin, TX" required></label>'
-            '<label class="full">Why do you love them?<textarea id="nfW" rows="3" maxlength="600" placeholder="They opened during the storm and fixed our heater on Christmas Eve."></textarea></label>'
-            '<label>Your name<input id="nfN" autocomplete="name" required></label><label>Your email<input id="nfE" type="email" inputmode="email" autocomplete="email" required></label>'
-            '<label class="full ck"><input id="nfO" type="checkbox"> I own or run this business</label>'
-            '<div class="err full" id="nfErr" role="alert"></div><button class="btn full" type="submit" id="nfS">Send my nomination</button>'
-            '<p class="priv full">We only use your details to tell you if they are picked. <a href="/privacy">Privacy policy</a></p></form>'
-            '<div class="done" id="nfD" role="status"><b>Thank you, nomination received!</b> Share this page so more people can nominate the businesses they love.</div></section>')
-    js = r"""<script>(function(){var f=document.getElementById('nf');if(!f)return;var $=function(i){return document.getElementById(i)};
-f.addEventListener('submit',function(e){e.preventDefault();var b=$('nfB').value.trim(),c=$('nfC').value.trim(),n=$('nfN').value.trim(),m=$('nfE').value.trim(),w=$('nfW').value.trim(),o=$('nfO').checked,er=$('nfErr'),btn=$('nfS');
-if(!b){er.textContent='Add the business name.';$('nfB').focus();return}if(!c){er.textContent='Add the city and state.';$('nfC').focus();return}
-if(!n){er.textContent='Add your name.';$('nfN').focus();return}if(!/^\S+@\S+\.\S+$/.test(m)){er.textContent='Add an email so we can tell you if they are picked.';$('nfE').focus();return}
-er.textContent='';btn.disabled=true;btn.textContent='Sending...';var B=window.BST||{};
-fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({_subject:'12 Days nomination: '+b+' ('+c+')',_template:'box',_captcha:'false',_replyto:m,business_name:b,city:c,why:w,nominator:n,email:m,owner:o?'Yes, owner':'No',came_from:B.sourceText?B.sourceText():'',page:location.href})})
-.then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||String(j.success)==='false')throw 0})})
-.then(function(){try{B.lead&&B.lead({content_name:'12 Days nomination',method:'Nomination form'},{email:m,city:c})}catch(x){}f.style.display='none';$('nfD').style.display='block'})
-.catch(function(){btn.disabled=false;btn.textContent='Send my nomination';er.innerHTML='That did not go through. Email us at <a href="mailto:seo@businesssanta.com">seo@businesssanta.com</a>.'})})})();</script>"""
+    days = ["Special hours", "Offer post", "Found on Maps", "Ask Maps calls", "Fake reviews", "Apple Maps hours",
+            "Service area", "Book button", "Marked closed", "Map pin", "Last order date", "Pickup"]
+    cal = "".join(f'<li data-day="{n}"><b>{n}</b><span>Dec {n}</span><em>{E(t)}</em></li>' for n, t in enumerate(days, 1))
     body = f"""{h1("12 Days of Business Santa", "nominate a business you love")}
-<p class="ans">From December 1 to 12, Business Santa gives one US small business a day a free Holiday Google tune-up, so holiday shoppers find them on Google Maps and ChatGPT. Nominate a local business you love, or your own.</p>
-<section class="offer" data-track="12days-gift"><p class="ok">The gift, for 12 small businesses</p><h2>A free Holiday Google <span>tune-up</span></h2><ul>{li}</ul>
-<div class="row"><a class="btn" href="#nominate">Nominate a business</a></div></section>
-<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for December</a>, dated to each week up to Christmas Eve.</p>
-<h2>How it <span class="ac">works</span></h2>
-<div class="grid">{hc}</div>
+<p class="note" id="ended"><b>12 Days of Business Santa ran Dec 1 to 12, 2026. All 12 Google fixes are below.</b></p>
+<p class="ans">From December 1 to 12, 2026, Business Santa posted one holiday Google fix a day that any US small business can do itself in a few minutes, from Christmas hours to curbside pickup. Nominations are closed. Every fix is below, with a link to the full how-to.</p>
+<p>Not sure which fix your business needs most? Our <a href="/google-profile-score">free Google profile check</a> gives your profile a score out of 100 with your fixes in order in about 2 minutes, and if you send the short form, a real person on our team looks at your Google profile, Google Maps and ChatGPT and sends you your top 3 fixes in writing, with no card and no contract.</p>
 <h2>The <span class="ac">12 days</span></h2>
-<p>One small business a day, December 1 to 12. Each winner appears here on their day.</p>
-<ol class="days" aria-label="The 12 days of Business Santa"><li data-day="1"><b>1</b><span>Dec 1</span><em>Gift waiting</em></li><li data-day="2"><b>2</b><span>Dec 2</span><em>Gift waiting</em></li><li data-day="3"><b>3</b><span>Dec 3</span><em>Gift waiting</em></li><li data-day="4"><b>4</b><span>Dec 4</span><em>Gift waiting</em></li><li data-day="5"><b>5</b><span>Dec 5</span><em>Gift waiting</em></li><li data-day="6"><b>6</b><span>Dec 6</span><em>Gift waiting</em></li><li data-day="7"><b>7</b><span>Dec 7</span><em>Gift waiting</em></li><li data-day="8"><b>8</b><span>Dec 8</span><em>Gift waiting</em></li><li data-day="9"><b>9</b><span>Dec 9</span><em>Gift waiting</em></li><li data-day="10"><b>10</b><span>Dec 10</span><em>Gift waiting</em></li><li data-day="11"><b>11</b><span>Dec 11</span><em>Gift waiting</em></li><li data-day="12"><b>12</b><span>Dec 12</span><em>Gift waiting</em></li></ol>
+<ol class="days" aria-label="The 12 days of Business Santa">{cal}</ol>
 <h2>One Google fix a day, <span class="ac">for every business</span></h2>
-<p>Not picked? Each of the 12 days also brings one holiday Google fix any US small business can do itself in a few minutes, posted on our Instagram, Facebook and YouTube. Here are the fixes so far:</p>
+<p>Each of the 12 days brought one holiday Google fix any US small business can do itself in a few minutes, posted on our Instagram, Facebook and YouTube. Here are all 12:</p>
 <ol class="steps"><li><b>Dec 1: set Christmas hours as Special hours.</b>Christmas Eve, Christmas Day and New Year's Day go in Special hours, not Temporarily closed. <a href="/guides/holiday-hours-on-google">How to set holiday hours on Google</a>.</li>
 <li><b>Dec 2: put your Christmas deal in an Offer post.</b>A title, a start date and an end date, and Google adds a View offer button on Search and Maps. <a href="/guides/christmas-google-business-profile-posts#offer-post">How to add an Offer post</a>.</li>
 <li><b>Dec 3: make sure shoppers can find you on Maps.</b>Search your business name and city on Google Maps. Not there? Google says only verified businesses show, new ones can take up to a month and edits up to 3 days. <a href="/guides/why-my-business-is-not-on-google-maps">Business not showing on Google Maps: 10 fixes</a>.</li>
@@ -562,13 +535,12 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <li><b>Dec 10: address right, but the pin in the wrong place?</b>Customers follow the pin, not the address line. In your profile choose Edit profile, then Location, then Adjust, and drag the pin onto your door. <a href="/guides/wrong-location-on-google-maps#wrong-pin">How to move your Google Maps pin</a>.</li>
 <li><b>Dec 11: last day to order for Christmas? Post it on Google.</b>Shoppers want one date. Add an Update post with your last order date (for USPS Ground Advantage, order by December 16 to ship by December 17) and your pickup hours. <a href="/guides/christmas-promotion-ideas-for-small-business#last-order-date">How to post your last order date</a>.</li>
 <li><b>Dec 12: too late to ship? Offer pickup on Google.</b>After the last ship dates pass, pickup is how a gift still makes Christmas. In your Business Profile, choose Edit profile, then More, find curbside pickup if your category offers it, select Yes and Save. <a href="/guides/last-minute-christmas-marketing#pickup">How to show pickup on Google</a>.</li></ol>
-{form}
-<div class="mid"><p>Own a small business? Write to Santa yourself and get a free check.</p><a class="btn" href="/dear-business-santa">Send my wish</a></div>
+<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for December</a>, dated to each week up to Christmas Eve.</p>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Not nominated, but want it before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
-{byline()}{js}"""
+<div class="mid"><p>Want a real person to check your Google profile before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="/google-profile-score">Get my free check</a></div>
+{byline()}"""
     ev = {"@type": "Event", "@id": url + "#event", "name": "12 Days of Business Santa", "description": p["desc"], "startDate": "2026-12-01", "endDate": "2026-12-12",
           "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode", "eventStatus": "https://schema.org/EventScheduled",
           "location": {"@type": "VirtualLocation", "url": url}, "organizer": ORG, "isAccessibleForFree": True}
@@ -644,7 +616,7 @@ NICE = {"slug": "nice-list",
   "faq": [("How are businesses picked for the Nice List?", "We check Google's local results for a trade in a US city and pick local businesses that show up in the top 20, have a rating of 4.6 or higher, at least 150 reviews, opening hours on their profile and a website linked. Every figure on this page is dated."),
           ("Did any business pay to be on the list?", "No. Nobody paid or asked to be listed, and none of them is a Business Santa client. The list only celebrates what they already do well."),
           ("Is there a naughty list?", "Never. Business Santa only names businesses for good reasons. If a profile needs work, we tell the owner privately in a free check."),
-          ("Can I suggest a business for next week?", "Yes. Send a Dear Business Santa wish for your own business, or nominate another one for the 12 Days of Business Santa. We add new names every week until Christmas."),
+          ("Can I suggest a business for next week?", "Yes. Send a Dear Business Santa wish for your own business. We add new names every week until Christmas."),
           ("My business is listed and I want it removed or corrected.", "Email seo@businesssanta.com and we will update or remove it the same day.")]}
 
 def build_nice():
