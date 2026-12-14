@@ -2937,3 +2937,61 @@ _fr["pre"] = [("How do I dispute a Google review? <span class=\"ac\">4 steps, an
   "<li><b>Escalated means watch your email</b>Escalated, check your email for updates, means the appeal went up and the final decision comes by email. If Google decides the review follows its policies, it stays live, so reply calmly and ask happy customers for fresh reviews.</li></ol>"
   "<p>Same person behind several fake reviews? In the Google Maps app you can also report the reviewer: open your business, then Reviews, tap the reviewer's profile, then More, then Report.</p>"
   f'<p class="src">Source: <a href="{GOOGLE_REPORT_REVIEWS[0]}" rel="noopener">{GOOGLE_REPORT_REVIEWS[1]}</a>, read December 13, 2026 (page as of December 11, 2026). No one can promise a removal; Google decides.</p>')] + list(_fr.get("pre", ()))
+
+# 14 Dec 2026 (Business Santa daily, cloud). insight-BS-20261214-1 (BS-E40): the suspended profile guide is the lead page.
+# Search Console via Windsor.ai (6 to 12 Dec): 14 impressions at 29.6; 'fix suspended google business profile' 2 at 10.5,
+# 'google business profile reinstatement' 3 at 18.7, 'google business profile suspended' 4 at 21.2. Title, H1 and URL unchanged.
+# Facts: Google Business Profile Help answer 4569145 'Fix suspended or disabled profiles' (page copy of 13 Dec 2026, read
+# 14 Dec): fix to guidelines first; appeals tool; sign in, Confirm, pick profile and decision; evidence (registration,
+# license, tax certificates, utility bills, name and address matching); appeals only once; account restriction first;
+# statuses; additional review request with new evidence after a denial; no time frame, decision by email; do not create
+# a new Business Profile for the same business. Single form: Search Engine Roundtable, 24 Nov 2026 (own 6 Dec correction).
+GOOGLE_SUSPENDED = ("https://support.google.com/business/answer/4569145?hl=en", "Google Business Profile Help: Fix suspended or disabled profiles")
+_su = _g23("guides/google-business-profile-suspended")
+_su["date"] = "2026-12-14"
+_su["answer"] = ("To fix a suspended Google Business Profile, first correct the guideline problem that caused it (often extra keywords in the business name, "
+  "an address you do not really work from, or a manager whose Google account was flagged), then send one appeal with proof through Google's Business Profile appeals tool. "
+  "Google reviews the appeal and emails you its decision, and it says appeals can only be submitted once and that you should not create a new profile for the same business.")
+_su["top"] = (
+ '<h2 id="one-form-appeal">How to get a suspended profile reinstated: <span class="ac">Google\'s steps</span></h2>'
+ '<ol class="steps">'
+ '<li><b>Make sure the profile follows the guidelines</b>Google asks you to check this before you appeal, so fix the business name, address, service area or managers first.</li>'
+ '<li><b>Open the appeals tool</b>From Google Business Profile Help, open the Business Profile appeals tool, sign in to the Google Account linked to the profile and select Confirm.</li>'
+ '<li><b>Pick the profile and the decision</b>Select the profile, then the decision you are appealing. The tool shows the decision date, the reason, the policy and whether it can be appealed.</li>'
+ '<li><b>Add your proof</b>Upload files with Choose file and say in the box why the profile should be reinstated. Google suggests a business registration, a business license, tax certificates or utility bills, with the name and address matching the profile.</li>'
+ '<li><b>Submit once and watch the status</b>Tick the box and select Submit appeal. Reopen the tool to see the status: Submitted, Approved, Not approved, Can\'t be appealed or Eligible for appeal.</li>'
+ '<li><b>Whole account restricted?</b>Appeal the account restriction on your Google Account first. Once it is lifted, appeal the profile suspension.</li>'
+ '<li><b>Appeal denied?</b>Google says you can send an additional review request with new evidence through its local appeals contact form.</li></ol>'
+ f'<p>The appeal is one form now: <a href="{SER_ONE_FORM[0]}" rel="noopener">Search Engine Roundtable reported on November 24, 2026</a> that Google replaced the multi-step appeal for suspended Business Profiles with a single form. '
+ 'Ben Fisher of Steady Demand, quoted in that report, said the case ID came back in less than 30 seconds; that is one expert\'s report, not a promise from Google.</p>'
+ f'<p class="src">Sources: <a href="{GOOGLE_SUSPENDED[0]}" rel="noopener">{GOOGLE_SUSPENDED[1]}</a>, read December 14, 2026 (page as of December 13, 2026); '
+ f'<a href="{SER_ONE_FORM[0]}" rel="noopener">{SER_ONE_FORM[1]}</a>. A fake review instead of a suspension? Reviews use a different route: <a href="/guides/remove-fake-google-reviews">how to remove a fake Google review</a>.</p>'
+ '<h2 id="what-not-to-do">What not to do while your profile is <span class="ac">suspended</span></h2>'
+ '<ul>'
+ '<li><b>Do not make a new profile.</b> Google says not to create a new Business Profile for the same business. A second listing looks like a duplicate.</li>'
+ '<li><b>Do not send a second appeal.</b> Google says appeals can only be submitted once, so send it when the fixes and proof are ready.</li>'
+ '<li><b>Do not keep editing the profile.</b> Our advice: make your fixes once, then leave the name, address, category and hours alone while Google reviews it.</li>'
+ '<li><b>Do not lose your proof.</b> Keep your business license or registration, a recent utility bill and photos of your sign or branded vehicle, all with the same name and address as the profile.</li>'
+ '</ul>'
+ + FREE_CHECK_LINE)
+_su["items"] = [(t, d) for t, d in _su["items"]]
+_si = {t: i for i, (t, d) in enumerate(_su["items"])}
+_su["items"][_si["Appeal once, through the official link"]] = ("Appeal once, through the official link",
+  "Use Google's Business Profile appeals tool, linked from Google Business Profile Help. Upload the proof and describe what you fixed in plain words. Then wait for Google's email.")
+_su["items"][_si["If the appeal is denied"]] = ("If the appeal is denied",
+  "Read the reason and fix what is still wrong. Google says you can then send an additional review request with new evidence. The Google Business Profile Help Community has volunteer Product Experts who look at hard cases.")
+_su["faq"] = [q for q in _su["faq"] if q[0] != "How long does a reinstatement take?"]
+_su["faq"].insert(0, ("How long does it take to get a suspended Google Business Profile back?",
+  "Google's help page gives no time frame. It says Google reviews your appeal and sends you an email with the decision, and you can check the status at any time in the appeals tool. Sending another appeal does not speed it up, because an appeal can only be submitted once."))
+_su["src"] = tuple(tuple(x) for x in _su.get("src", ())) + (GOOGLE_SUSPENDED,)
+# Links in (insight-BS-20261214-1 point 6): the marked closed guide (released from the 14 Dec hold) and the Maps guide (already links in its body).
+_mc = _g23("guides/google-business-profile-marked-closed")
+_mc["date"] = "2026-12-14"
+_also23("guides/google-business-profile-marked-closed", ("/guides/google-business-profile-suspended", "Suspended, not closed? How to fix a suspended Google Business Profile"))
+_mc["top"] = _mc.get("top", "") + ('<p>Not marked closed but gone from Maps with a notice in your account? That is a suspension, and it needs an appeal, not a reopen: '
+  '<a href="/guides/google-business-profile-suspended">how to fix a suspended Google Business Profile</a>.</p>')
+# insight-BS-20261213-1: the Christmas promotions guide and the marked closed guide are released on 14 Dec, so they get the free check line too.
+for _s in ("guides/christmas-promotion-ideas-for-small-business", "guides/google-business-profile-marked-closed"):
+    _g = _gnow(_s)
+    if "/google-profile-score\">free Google profile check" not in _g.get("top", ""):
+        _g["top"] = _g.get("top", "") + FREE_CHECK_LINE
