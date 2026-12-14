@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "pluck",
+ "seed": 14,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "NOT ON GOOGLE MAPS?",
+   "lines": [
+    "Why can't I",
+    "*find my business?*"
+   ],
+   "n": "Why isn't my business on Google Maps? Check these three things."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "3 causes, 3 fixes",
+   "items": [
+    "Not verified? Finish verification",
+    "Notice in your account? Fix it, then appeal",
+    "Just edited? Changes can take 3 days"
+   ],
+   "n": "Not verified? Finish verification. A notice in your account? Fix it, then appeal. Just edited? Google says changes can take up to three days."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "CHECK IT THE WAY GOOGLE SAYS",
+   "lines": [
+    "Search your",
+    "*name and city*"
+   ],
+   "n": "Then search your business name and city."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this for your holiday rush."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Not on",
+   "Maps?"
+  ],
+  "sub": "Why your business is missing on Google Maps",
+  "pal": "sky"
+ }
+}

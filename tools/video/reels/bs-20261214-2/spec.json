@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_puck",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 29,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "NOW WHAT? FIX IT, THEN APPEAL ONCE",
+   "lines": [
+    "Suspended",
+    "*on Google?*"
+   ],
+   "n": "Google suspended my business profile. Now what? Fix the cause, then appeal once."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Google's steps to get it back",
+   "items": [
+    "Fix the name, address or managers",
+    "Open the appeals tool, pick the profile",
+    "Add proof: a license or a utility bill"
+   ],
+   "n": "Fix the name, address or managers first. Then open Google's appeals tool, pick the profile, and add proof, like a business license or a utility bill."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "WHAT NOT TO DO",
+   "lines": [
+    "One appeal.",
+    "*No new profile.*"
+   ],
+   "n": "Don't make a new profile. And don't appeal twice. Google says an appeal can only be sent once."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this, just in case."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Suspended",
+   "on Google?"
+  ],
+  "sub": "What to do first, and what not to do",
+  "pal": "paper"
+ }
+}
