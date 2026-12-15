@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_puck",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "upbeat",
+ "seed": 21,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "FAKE REVIEW ON GOOGLE?",
+   "lines": [
+    "How do I dispute",
+    "*a Google review?*"
+   ],
+   "n": "How do I dispute a Google review? Report it, then appeal once."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Dispute it in 3 steps",
+   "items": [
+    "Report it in Google's review tool",
+    "Decision pending? Google takes days",
+    "Kept? Appeal once, up to 10 reviews"
+   ],
+   "n": "Report it in Google's Reviews Management Tool. Decision pending? Google says it takes several days. Kept? Send the one time appeal, up to ten reviews."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "THE PART MOST OWNERS SKIP",
+   "lines": [
+    "Name the rule",
+    "*it breaks*"
+   ],
+   "n": "Name the exact rule each review breaks, like spam or off topic. Google makes the final call."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this for the next fake review."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Dispute a",
+   "review?"
+  ],
+  "sub": "How to dispute a fake Google review",
+  "pal": "yellow"
+ }
+}
