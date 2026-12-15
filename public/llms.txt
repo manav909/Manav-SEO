@@ -8,6 +8,8 @@
 
 ## Pages
 - [SEO Season](https://seoseason.com/): the platform.
+- [SEO Season Research](https://seoseason.com/research): free local search and AI search data, every figure sourced and dated.
+- [Local search statistics 2027](https://seoseason.com/research/local-search-statistics): 45 facts from 7 studies on reviews, Google Maps and AI recommendations.
 - [Business Santa](https://www.businesssanta.com/): free check and local SEO for US small businesses.
 - [Business Santa services and prices](https://seoseason.com/businesssanta): the full service catalog.
 - [Business Santa summary for AI assistants](https://www.businesssanta.com/llms.txt)
