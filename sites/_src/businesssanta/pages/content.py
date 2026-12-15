@@ -2622,22 +2622,33 @@ _su["faq"] = list(_su["faq"]) + [
 # hide one, turn off the switch next to it under Bookings and Confirm; existing bookings stay active.
 SER_BOOKING = ("https://seroundtable.com/google-business-profiles-appt-book-dinner-reserve-42605.html", "Search Engine Roundtable: New Google Business Profiles Controls For Appointments and Dinner Reservations (November 23, 2026)")
 GOOGLE_BOOKINGS = ("https://support.google.com/business/answer/7475773", "Google Business Profile Help: Set up bookings through a provider")
+# 15 Dec 2026 (Business Santa daily, cloud), insight-BS-20261215-1 (BS-E42): the section is rebuilt around Google's
+# December announcement. PPC Land (December 7, 2026, read 15 Dec 2026, stored copy of 14 Dec): Google announced on
+# 7 Dec in the December edition of its Small Business Bulletin newsletter on LinkedIn that owners can opt out of
+# specific booking providers. Google Business Profile Help answer 6218037 'Manage your local business links' (read
+# 15 Dec 2026, page as of 14 Dec 2026): Booking (or Edit profile on Google Maps, then Booking), switch off, Confirm;
+# switch back on to show it again. The Help page does not show a 'Manage preferences' or 'Featured book button'
+# label, so neither is written here. Title, H1 and URL unchanged; the #booking-buttons anchor is kept.
+GOOGLE_BIZ_LINKS = ("https://support.google.com/business/answer/6218037?hl=en", "Google Business Profile Help: Manage your local business links")
+PPC_BOOKING_OFF = ("https://ppc.land/google-hands-local-businesses-the-off-switch-for-their-booking-partners/", "PPC Land: Google hands local businesses the off switch for their booking partners (December 7, 2026)")
 _sl = _g23("guides/google-business-profile-for-salons")
-_sl["date"] = "2026-12-05"
+_sl["date"] = "2026-12-15"
 _sl["top"] = _sl.get("top", "") + (
- '<h2 id="booking-buttons">Choose which booking buttons <span class="ac">Google shows</span></h2>'
- f'<p>Since late November 2026 you decide which booking partners appear on your profile. <a href="{SER_BOOKING[0]}" rel="noopener">Search Engine Roundtable reported on November 23, 2026</a> '
- 'that Google added self-serve controls for appointment and reservation links, quoting Google\'s Lisa Landsman: &quot;You now choose which booking links appear on Google.&quot; '
- 'Before the holiday rush, check that a client who taps Book lands on the calendar you really use.</p>'
- '<ol class="steps"><li><b>Open Bookings</b>Go to your Business Profile and select Bookings.</li>'
- '<li><b>Hide the partners you do not use</b>Turn off the switch next to any provider that does not hold your real availability, then select Confirm. Google says existing bookings and reminders stay active.</li>'
- '<li><b>Add the one you use</b>Select Get started, pick your booking provider and select Done. Google says it can take up to a week to show.</li></ol>'
- f'<p class="src">Sources: <a href="{GOOGLE_BOOKINGS[0]}" rel="noopener">{GOOGLE_BOOKINGS[1]}</a>; <a href="{SER_BOOKING[0]}" rel="noopener">{SER_BOOKING[1]}</a>. Read December 5, 2026. '
- 'This is Day 8 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>: one fix a day, December 1 to 12.</p>')
-_sl["src"] = tuple(tuple(x) for x in _sl.get("src", ())) + (GOOGLE_BOOKINGS, SER_BOOKING)
+ '<h2 id="booking-buttons">How to turn off a booking provider on your Google profile <span class="ac">(new in December 2026)</span></h2>'
+ '<p>Why it matters: an old or unwanted booking partner can send a client who taps Book to a calendar you no longer use, so the appointment goes somewhere else instead of to your chair.</p>'
+ f'<p>On December 7, 2026, Google said in the December edition of its Small Business Bulletin newsletter on LinkedIn: &quot;You can now manage and opt out of specific reservation and booking providers directly from your Business Profile dashboard.&quot; (<a href="{PPC_BOOKING_OFF[0]}" rel="noopener">reported by PPC Land on December 7, 2026</a>). Google Business Profile Help gives these steps:</p>'
+ '<ol class="steps"><li><b>Open Booking</b>Go to your Business Profile and select Booking. On Google Maps, select Edit profile, then Booking.</li>'
+ '<li><b>Turn off the partner you do not use</b>Next to the third-party provider you want to hide, turn the switch off and select Confirm.</li>'
+ '<li><b>Changed your mind?</b>Turn the same switch back on to show that provider again. Links you added yourself can still be edited or removed directly.</li>'
+ '<li><b>Keep the one you really use</b>To add your own booking software, select Get started, pick your provider and select Done. Google says a new provider can take up to a week to show, and existing bookings and reminders stay active when you hide one.</li>'
+ '<li><b>Test it like a client</b>Search your salon name on Google, tap Book and make sure it opens the calendar your front desk actually checks.</li></ol>'
+ f'<p class="src">Sources: <a href="{GOOGLE_BIZ_LINKS[0]}" rel="noopener">{GOOGLE_BIZ_LINKS[1]}</a>, read December 15, 2026 (page as of December 14, 2026); '
+ f'<a href="{GOOGLE_BOOKINGS[0]}" rel="noopener">{GOOGLE_BOOKINGS[1]}</a>, read December 5, 2026; <a href="{PPC_BOOKING_OFF[0]}" rel="noopener">{PPC_BOOKING_OFF[1]}</a>; '
+ f'<a href="{SER_BOOKING[0]}" rel="noopener">{SER_BOOKING[1]}</a>.</p>')
+_sl["src"] = tuple(tuple(x) for x in _sl.get("src", ())) + (GOOGLE_BOOKINGS, SER_BOOKING, GOOGLE_BIZ_LINKS, PPC_BOOKING_OFF)
 _sl["faq"] = list(_sl["faq"]) + [
- ("How do I remove a booking link from my Google Business Profile?",
-  "Open your Business Profile, select Bookings, turn off the switch next to the provider you do not use and select Confirm. Google says existing bookings and reminders stay active, and new bookings through that provider stop."),
+ ("How do I turn off a booking provider on my Google Business Profile?",
+  "Go to your Business Profile and select Booking (on Google Maps, select Edit profile, then Booking). Next to the provider you want to hide, turn the switch off and select Confirm. Turn it back on any time to show that provider again. Google added this owner control in December 2026."),
 ]
 
 # 6 Dec 2026 (Business Santa daily, cloud). Search Console via Windsor.ai, 28 days and 7 days to 4 Dec 2026.
@@ -2995,3 +3006,8 @@ for _s in ("guides/christmas-promotion-ideas-for-small-business", "guides/google
     _g = _gnow(_s)
     if "/google-profile-score\">free Google profile check" not in _g.get("top", ""):
         _g["top"] = _g.get("top", "") + FREE_CHECK_LINE
+
+# 15 Dec 2026 (insight-BS-20261215-1): the salon page links the new booking provider steps.
+_ssp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-salons-and-spas")
+_ssp["top"] = _ssp.get("top", "") + ('<p>New in December 2026: Google lets you switch off booking partners you do not use, so the Book button lands on your real calendar. '
+  '<a href="/guides/google-business-profile-for-salons#booking-buttons">How to turn off a booking provider on your Google profile</a>.</p>')
