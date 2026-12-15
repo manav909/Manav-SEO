@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "pluck",
+ "seed": 22,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "CLOSED ON CHRISTMAS DAY?",
+   "lines": [
+    "Does Google know",
+    "*you're closed?*"
+   ],
+   "n": "Closed on Christmas Day? Tell Google, or customers drive to a locked door."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Mark Dec 25 closed",
+   "items": [
+    "Edit, Business information, Hours",
+    "Special hours: add Fri, Dec 25",
+    "Keep Closed checked, then Save"
+   ],
+   "n": "Select Edit, then Business information, then Hours. Under Special hours, add Friday, December twenty fifth. Keep Closed checked, then save."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "OPEN AS USUAL?",
+   "lines": [
+    "Confirm it",
+    "*anyway*"
+   ],
+   "n": "Open as usual? Google says to confirm your hours for official holidays anyway."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this before Christmas."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Closed",
+   "Dec 25?"
+  ],
+  "sub": "Tell Google before Christmas Day",
+  "pal": "coral"
+ }
+}
