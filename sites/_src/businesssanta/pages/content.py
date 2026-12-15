@@ -3011,3 +3011,60 @@ for _s in ("guides/christmas-promotion-ideas-for-small-business", "guides/google
 _ssp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-salons-and-spas")
 _ssp["top"] = _ssp.get("top", "") + ('<p>New in December 2026: Google lets you switch off booking partners you do not use, so the Book button lands on your real calendar. '
   '<a href="/guides/google-business-profile-for-salons#booking-buttons">How to turn off a booking provider on your Google profile</a>.</p>')
+
+# 15 Dec 2026 (main chat, Manav: "do what you feel right to climb positions"). Search Console via Windsor.ai, US, 28 days to about 12 Dec.
+# (1) Roofing de-overlap: "roofing seo" splits across /guides/roofing-seo-keywords (184 impressions at 61.0) and /seo-for-roofers
+#     (138 at 54.3); "seo for roofers" goes mostly to the keywords guide (126 at 61.7) instead of the service page (23 at 56.7).
+#     The service page now owns "roofing SEO" and "SEO for roofers"; the keywords guide keeps "roofing SEO keywords" only
+#     (207 US impressions at 78.9) and drops "for roofers" from its title and H1. Check 4 Jan 2027: one page per query.
+_rfs = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-roofers")
+_rfs["title"] = "Roofing SEO Services: SEO for Roofers | Business Santa"
+_rk["title"] = "Roofing SEO Keywords: 56 Searches Homeowners Type (2026) | Business Santa"
+_rk["h1ac"] = "56 searches homeowners type in 2026"
+_rk["desc"] = "Roofing SEO keywords for 2026: 56 searches homeowners type, grouped by job, which to target first, and how to see your own roofing keyword data free."
+_rk["top"] = _rk["top"].replace('see our <a href="/seo-for-roofers">roofing SEO services</a>.',
+                                'see our <a href="/seo-for-roofers">roofing SEO services</a>, our full page on SEO for roofers.', 1)
+assert "our full page on SEO for roofers" in _rk["top"]
+
+# (2) Hair salon keywords guide (18 US impressions at 19.9): the 48 keywords as a free spreadsheet, a reason for salon
+#     owners, salon software blogs and beauty schools to link to the page. Title, H1 and URL unchanged.
+_sk["csv"] = "/assets/files/hair-salon-keywords-2026.csv"
+_sk["top"] = ('<p class="note"><b>Free download:</b> all 48 hair salon keywords in one spreadsheet, grouped by service, ready for Google Sheets or Excel. '
+              '<a href="/assets/files/hair-salon-keywords-2026.csv" download>Download the hair salon keyword list (CSV)</a>.</p>') + _sk.get("top", "")
+
+# (3) Law firm cluster, step 1: /seo-for-law-firms sits at 10.6 for "law firm local seo" (5 US impressions) but has no supporting
+#     guides, while every page 1 result for that search belongs to a site with several law firm pages. The service page is held
+#     to 21 Dec, so this guide has no "parent" yet (a parent would add a section to the held page); it links in with plain words.
+#     From the first run after 21 Dec: give it parent "seo-for-law-firms" so the cluster shows both ways.
+GOOGLE_PRACTITIONERS = ("https://support.google.com/business/answer/3038177", "Google Business Profile Help: Guidelines for representing your business on Google (individual practitioners, business names)")
+ABA_71 = ("https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_7_1_communication_concerning_a_lawyer_s_services/",
+          "American Bar Association: Model Rule 7.1, Communications concerning a lawyer's services")
+GUIDES.append({
+  "slug": "guides/google-business-profile-for-lawyers", "date": "2026-12-15", "nav": "Google profile for lawyers",
+  "also": (("/seo-for-law-firms", "Law firm SEO services: local SEO for attorneys and small firms"), ("/guides/local-seo-cost", "How much local SEO costs per month"), ("/guides/remove-fake-google-reviews", "How to remove a fake Google review")),
+  "title": "Google Business Profile for Lawyers and Law Firms: Maps Guide | Business Santa",
+  "desc": "How lawyers and law firms set up a Google Business Profile that shows on Google Maps: categories, one profile per lawyer or firm, names, practice areas and reviews.",
+  "h1": "Google Business Profile for lawyers:", "h1ac": "get your firm on the map",
+  "list_h": "10 steps for a <span class=\"ac\">law firm's profile</span>",
+  "answer": "To get a law firm into the Google Maps results, verify one Business Profile for each office where clients can reach you, choose the primary category for your main practice area, list every practice area as a service, use your firm's real name with no added keywords, link a consultation page, and ask every client for a review the same way. Google ranks map results on relevance, distance and prominence, and these steps improve the two you control.",
+  "items": [
+   ("One profile for each real office", "Each office where clients can reach your team during your stated hours gets its own profile. A mail drop or a room you never staff does not count."),
+   ("Pick the primary category for your main practice", "The category that matches most of your work, such as Personal injury attorney or Family law attorney. Add secondary categories only for practice areas you really take on."),
+   ("Use the firm's real name", "Exactly as it appears on your sign, website and letterhead. Google does not allow extra words in the name, so \"Smith Law\" stays \"Smith Law\", never \"Smith Law Car Accident Lawyer Dallas\"."),
+   ("Decide on lawyer profiles with Google's rules", "Google lets a lawyer who serves clients directly have a profile of their own, separate from the firm's, with only the lawyer's name as the title. One lawyer gets one profile, not one per practice area."),
+   ("Solo lawyer under a brand?", "Google asks for a single profile named as the brand, a colon, then your name, in the form Brand: Name."),
+   ("List every practice area as a service", "Car accidents, divorce, child custody, estate planning, DUI defense. Use the words clients type, and write one plain line for each."),
+   ("Link a consultation page", "Point the appointment link to a short consultation form or booking page, not your home page, and say whether the first meeting is free."),
+   ("Ask every client for a review the same way", "Send the review link when a matter closes. Google does not allow rewards for reviews, and asking only happy clients can break its rules."),
+   ("Reply without case details", "Thank people in general terms. Never confirm that someone is a client or mention their matter, and follow your state bar's rules on confidentiality."),
+   ("Keep every claim accurate", "Your description, posts and replies are advertising. ABA Model Rule 7.1 says a lawyer shall not make a false or misleading communication, and most states follow it."),
+  ],
+  "src": (GOOGLE_PRACTITIONERS, ABA_71),
+  "faq": [
+   ("What category should a law firm use on Google Business Profile?", "The category for the practice area that brings most of your clients, such as Personal injury attorney or Family law attorney, as the primary category. Add secondary categories only for practice areas you really handle. A general category like Law firm fits only if no practice area clearly leads."),
+   ("Can each lawyer at our firm have a Google Business Profile?", "Yes, if the lawyer serves clients directly. Google's guidelines allow a profile for an individual practitioner, separate from the firm's profile, titled with only the lawyer's name. Support staff should not have profiles, and a lawyer should not have several profiles for different practice areas."),
+   ("Can I add keywords like car accident lawyer to my firm's name on Google?", "No. Google's guidelines do not allow unnecessary information in the business name, and keyword names are a common reason for suspensions. Put practice areas in your categories, services and description instead."),
+   ("How should a lawyer reply to a Google review?", "Briefly and in general terms, without confirming that the person is a client or saying anything about their matter. For a fake review, report it to Google rather than arguing in public."),
+   ("How long does it take a law firm to show in the Google Maps top 3?", "Profile fixes can help within weeks. In a big city, competitive practice areas like personal injury can take six months or more, because distance and prominence matter as much as the profile itself."),
+  ],
+})

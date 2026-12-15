@@ -920,6 +920,17 @@ write(WISH["slug"], build_wish()); svc.append(WISH["slug"])
 write(NICE["slug"], build_nice()); svc.append(NICE["slug"])
 write(SCORE["slug"], build_score()); svc.append(SCORE["slug"])
 for g in ALLG: write(g["slug"], build_guide(g)); gds.append(g["slug"])
+# 15 Dec 2026: a guide with "csv" (a path under the site root) also gets its keyword groups as a free spreadsheet download.
+import csv as _csv
+for g in ALLG:
+    if g.get("csv") and g.get("groups"):
+        _p = os.path.join(OUT, g["csv"].lstrip("/"))
+        os.makedirs(os.path.dirname(_p), exist_ok=True)
+        with open(_p, "w", newline="") as _f:
+            _w = _csv.writer(_f)
+            _w.writerow(["Keyword", "Group", "Source"])
+            for _n, _qs in g["groups"]:
+                for _q in _qs: _w.writerow([_q, _n, SITE + "/" + g["slug"]])
 blg = ["blog"]; write("blog", build_blog())
 for p in BLOG: write(p["slug"], build_post(p)); blg.append(p["slug"])
 res = ["results"]; write("results", build_results())
