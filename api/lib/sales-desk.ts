@@ -447,7 +447,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     if (data.meta && typeof data.meta === "object") {
       const meta = (await readKey(db, META_KEY)) || {};
       if (data.meta.report) meta.report = data.meta.report;
-      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
+      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
       if (Array.isArray(data.meta.scen)) {
         const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
         for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });
