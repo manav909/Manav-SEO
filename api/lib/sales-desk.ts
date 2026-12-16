@@ -166,10 +166,46 @@ const CHECK_SYSTEM = [
   "Stages you may use: new, talking, check (free check due or sent), offer, invoice, won, follow (silent, needs follow-up), call (missed or booked call), lost.",
   "Rules for the reply you write: short, warm, plain US English (or Spanish if they wrote in Spanish, then also give the English meaning), one question at a time, use their business and city if known, no em dashes or en dashes, no emojis unless they used them, never sound like a template, never invent facts about their business.",
   "Answer ONLY with JSON, no prose around it, in this shape:",
-  '{"name":"their name or business if seen, else empty","biz":"their business and city if known, else empty","lang":"EN or ES","stage":"one stage","prob":0,"band":"Hot|Warm|Cool|Cold","summary":"2 short sentences: what happened and where it stands","wants":"what the lead wants, in their terms","doubt":"the doubt or blocker, or empty","reply":"the exact next message to send now","replyEn":"English meaning if reply is Spanish, else empty","why":"one sentence: why this reply","think":"one sentence: how to think about this lead","win":"one or two sentences: what will win this lead (the need to meet, the doubt to remove, the proof or offer that closes them)","followUp":"when to follow up if no answer, e.g. in 4 hours, tomorrow 10 am their time","callNow":false,"redFlags":["short items"],"score":[["reason","+20"]]}',
+  '{"name":"their name or business if seen, else empty","biz":"their business and city if known, else empty","lang":"EN or ES","stage":"one stage","prob":0,"band":"Hot|Warm|Cool|Cold","summary":"2 short sentences: what happened and where it stands","wants":"what the lead wants, in their terms","doubt":"the doubt or blocker, or empty","reply":"the exact next message to send now","replyEn":"English meaning if reply is Spanish, else empty","why":"one sentence: why this reply","think":"one sentence: how to think about this lead","win":"one or two sentences: what will win this lead (the need to meet, the doubt to remove, the proof or offer that closes them)","followUp":"when to follow up if no answer, e.g. in 4 hours, tomorrow 10 am their time","callNow":false,"redFlags":["short items"],"score":[["reason","+20"]],"us":"the sender name our business uses in the chat, else empty","picks":[{"u":"exact link from the material list","why":"one short line: why this fits this lead now"}]}',
 ].join("\n");
 
-async function aiCheck(chat: string, lead: Json | null): Promise<Json> {
+/* The lead's chat, kept on the lead so media, checks and the call helper work from what was said.
+   Each message: f (us or them), t (text, or a marker such as [voice note 0:42]), w (when, as WhatsApp shows it), at (ISO if known). */
+function mergeChat(lead: Json, msgs: any[]) {
+  const clean = (Array.isArray(msgs) ? msgs : []).slice(-150).map((m: any) => ({
+    f: m && (m.f === "us" || m.from === "us") ? "us" : "them",
+    t: clip(m?.t ?? m?.text, 1200).replace(/[\u2013\u2014]/g, ","),
+    w: clip(m?.w ?? m?.when, 40), at: /^\d{4}-\d\d-\d\dT/.test(String(m?.at || "")) ? clip(m.at, 40) : "",
+  })).filter((m: any) => m.t);
+  if (!clean.length) return;
+  const key = (m: any) => m.f + "|" + (m.at || m.w) + "|" + m.t.slice(0, 80);
+  const old: any[] = Array.isArray(lead.chat) ? lead.chat : [];
+  const seen = new Set(old.map(key));
+  const all = old.concat(clean.filter((m: any) => !seen.has(key(m))));
+  lead.chat = all.slice(-150);
+  lead.chatAt = nowIso();
+}
+/* Read a pasted or exported WhatsApp chat into messages. us = the sender name our side uses. */
+function parseChat(text: string, us: string): any[] {
+  const out: any[] = [];
+  const re = /^\[?(\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[AaPp]\.?\s?[Mm]\.?)?)\]?\s*(?:-\s*)?([^:]{1,60}):\s?(.*)$/;
+  for (const line of String(text || "").replace(/\u200e|\u202f/g, " ").split(/\r?\n/)) {
+    const m = line.match(re);
+    if (m) out.push({ f: us && m[2].trim().toLowerCase() === us.trim().toLowerCase() ? "us" : "them", t: m[3], w: m[1].trim() });
+    else if (out.length && line.trim()) out[out.length - 1].t += "\n" + line.trim();
+  }
+  return out;
+}
+/* Library items the AI may pick from for a lead (title, link, language). */
+function libList(meta: Json | null): Json[] {
+  return ((meta && Array.isArray(meta.res) ? meta.res : []) as any[]).concat(meta && Array.isArray(meta.lib) ? meta.lib : []).filter((r: any) => r && r.u).map((r: any) => ({ t: r.t, u: r.u, w: r.w }));
+}
+function cleanPicks(arr: any, lead: Json, lib: Json[]): Json[] {
+  const ok = new Set([...lib.map((r) => r.u), ...((lead.docs || []) as any[]).map((d: any) => d.url)]);
+  return (Array.isArray(arr) ? arr : []).filter((x: any) => x && ok.has(String(x.u || ""))).slice(0, 5).map((x: any) => ({ u: clip(x.u, 400), why: clip(x.why, 240) }));
+}
+
+async function aiCheck(chat: string, lead: Json | null, lib: Json[] = []): Promise<Json> {
   const key = process.env.ANTHROPIC_API_KEY || "";
   if (!key) throw new Error("The AI key is not set on the server.");
   const known = lead ? "What the desk already knows about this lead: " + JSON.stringify({ name: lead.name, biz: lead.biz, place: lead.place, stage: lead.stage, lang: lead.lang, notes: (lead.notes || []).slice(0, 5).map((n: any) => n.text) }) : "This lead is not on the desk yet.";
@@ -181,7 +217,7 @@ async function aiCheck(chat: string, lead: Json | null): Promise<Json> {
       model: "claude-sonnet-4-6",
       max_tokens: 1400,
       system: CHECK_SYSTEM,
-      messages: [{ role: "user", content: "Now (UTC): " + today + "\n" + known + "\n\nThe WhatsApp chat, copied by the salesperson (oldest first). Lines from the business number are ours:\n<chat>\n" + chat + "\n</chat>" }],
+      messages: [{ role: "user", content: "Now (UTC): " + today + "\n" + known + (lib.length ? "\n\nMaterial the salesperson can send (pick only from these links, only what fits this lead and this moment; pick none if the business is not known yet, and match their language):\n" + lib.map((r) => "- " + r.t + " | " + r.u + (r.w ? " | " + r.w : "")).join("\n") : "") + "\n\nThe WhatsApp chat, copied by the salesperson (oldest first). Lines from the business number are ours:\n<chat>\n" + chat + "\n</chat>" }],
     }),
     signal: AbortSignal.timeout(50000),
   });
@@ -286,8 +322,13 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (chat.length < 20) return res.status(200).json({ error: "Paste the chat first (at least a few lines)" });
     let id = digits(body.id);
     let lead = id ? await readKey(db, LEAD_PREFIX + id) : null;
-    const result = await aiCheck(chat, lead);
+    const metaNow = await readKey(db, META_KEY);
+    const lib = libList(metaNow);
+    const result = await aiCheck(chat, lead, lib);
     if (lead) {
+      const msgs = parseChat(chat, String(result.us || ""));
+      if (msgs.length >= 2) mergeChat(lead, msgs); else lead.pasted = { at: nowIso(), text: clip(chat, 8000) };
+      lead.picks = cleanPicks(result.picks, lead, lib); lead.picksAt = nowIso();
       lead.check = { at: nowIso(), by: who.email, ...result };
       lead.prob = result.prob; lead.band = result.band;
       if (result.name && !lead.name) lead.name = clip(result.name, 80);
@@ -384,7 +425,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const leads = await allLeads(db);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => d.title), picks: (l.picks || []).map((x: any) => x.u) })),
+      lib: libList(await readKey(db, META_KEY)),
     });
   }
 
@@ -393,6 +435,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
     catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
     const saved: string[] = [];
+    let pushLib: Json[] | null = null;
     for (const raw of (Array.isArray(data.leads) ? data.leads : []).slice(0, 12)) {
       const id = digits(raw.id || raw.phone);
       if (id.length < 8) continue;
@@ -424,6 +467,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400) })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
+      if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
+      if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
       lead.updatedAt = nowIso();
       await writeKey(db, LEAD_PREFIX + id, lead);
       saved.push(id.slice(-4));

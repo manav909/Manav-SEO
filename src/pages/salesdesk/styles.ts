@@ -212,4 +212,12 @@ export const CSS = [
 '.sd-viewer .vacts{display:flex;gap:8px}',
 '.sd .sd-viewer .vsend,.sd .sd-viewer .vsec{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;font:700 15.5px var(--body);text-decoration:none}',
 '.sd .sd-viewer .vsend{background:#25d366;color:#04220f;flex:1.4}.sd .sd-viewer .vsec{background:rgba(255,255,255,.12);color:#fff}',
+/* the lead's chat, and the ask-first note */
+'.sd-chat{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:16px;padding:10px;max-height:420px;overflow-y:auto;overscroll-behavior:contain}',
+'.sd-chat .b{max-width:85%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(17,26,46,.06)}',
+'.sd-chat .b p{white-space:pre-wrap;overflow-wrap:anywhere}.sd-chat .b small{display:block;text-align:right;font-size:10.5px;color:var(--muted);margin-top:2px}',
+'.sd-chat .b.them{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}.sd-chat .b.us{align-self:flex-end;background:var(--okbg);border-bottom-right-radius:4px}',
+'.sd-chat>button{align-self:center}',
+'.sd-wait{background:var(--raise);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--sub)}',
+'.sd-pre{white-space:pre-wrap;font:13px/1.5 var(--body);max-height:300px;overflow:auto;margin:8px 0 0}',
 ].join('\n');

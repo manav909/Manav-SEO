@@ -201,6 +201,61 @@ function libFor(meta: any, l?: Lead): any[] {
   [...(meta?.lib || []), ...(meta?.res || []), ...C.RES].forEach((r: any) => { if (r.u && /^https:\/\//.test(r.u) && !out.some(o => o.u === r.u)) out.push(r); });
   return out;
 }
+/* What to show or send THIS lead, from what they said. Order: pages made for them, what the chat check
+   or scan picked (with the reason), then rules from their stage, language and doubts. Before we know the
+   business, pictures read like a template, so the desk says to ask first instead. */
+const NOT_BUYER = /shopper|job seeker|accidental|vendor|no business need|seller/i;
+function langOk(it: any, lang: string, lib: any[] = []): boolean {
+  const u = String(it.u || '');
+  if (lang === 'ES') { if (/-en\./.test(u)) { const es = u.replace(/-en\./, '-es.'); return !lib.some((x: any) => x.u === es); } return true; }
+  return !/-es\./.test(u) && !/espa[nñ]ol/i.test(String(it.t || ''));
+}
+function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
+  const full = libFor(meta); const lib = full.filter((it: any) => langOk(it, l.lang, full));
+  const byU = (re: RegExp) => { const es = l.lang === 'ES'; const all = lib.filter((it: any) => re.test(String(it.u))); return all.find((it: any) => es ? /-es\./.test(it.u) : true) || all[0]; };
+  const out: any[] = []; const add = (it: any, why: string) => { if (it && !out.some(o => o.u === it.u)) out.push({ ...it, why }); };
+  (l.docs || []).forEach((d: any) => d.url && add({ t: d.title, u: d.url, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }, d.when || 'Made for this lead'));
+  if (l.stage === 'lost' || l.stage === 'won' || NOT_BUYER.test(String(l.biz || ''))) return { items: out, note: out.length ? '' : (l.stage === 'won' ? 'Won. Send the delivery video when the work is done.' : 'Closed lead: nothing to send.') };
+  const all = [...libFor(meta)];
+  (l.picks || []).forEach((p: any) => add(all.find((it: any) => it.u === p.u) || (l.docs || []).map((d: any) => ({ t: d.title, u: d.url, msg: d.msg, kind: 'page' })).find((d: any) => d.u === p.u), p.why));
+  if (out.length) return { items: out, note: '' };
+  const said = (l.chat || []).filter((m: any) => m.f === 'them').map((m: any) => m.t).join(' ').toLowerCase() + ' ' + String(l.ai?.why || '').toLowerCase();
+  const doubt = String(l.check?.doubt || l.ai?.doubt || '').toLowerCase();
+  const known = !!(l.biz || l.site);
+  const price = /price|cost|how much|cu[aá]nto|precio|\$/.test(said) || /price|cost|expensive|budget/.test(doubt);
+  if (/chatgpt|\bai\b|artificial/.test(said + ' ' + doubt)) add(byU(/ai-picks-from-maps/), 'They mentioned AI: shows why Google Maps decides what ChatGPT and Google AI recommend.');
+  if (/trust|scam|real|legit|proof|results/.test(doubt)) add(byU(/local-search-statistics/), 'They doubt it works: every fact links to the original study.');
+  switch (l.stage) {
+    case 'invoice': add(byU(/foundation-350/), 'Reminds them exactly what the $350 pays for.'); add(byU(/\.pdf$/), 'Something to forward to a partner before paying.'); break;
+    case 'offer': add(byU(/foundation-350/), 'The offer in one picture: price and everything included.'); add(byU(/how-it-works/), 'Removes the fear of what happens after they pay.'); break;
+    case 'check': add(byU(/how-it-works/), 'Shows where the free check leads.'); break;
+    case 'call': add(byU(/how-it-works/), 'Share your screen with this on the call.'); if (price) add(byU(/foundation-350/), 'They asked about price.'); break;
+    case 'follow': if (known) add(byU(/customers-check-first/), 'A reason to reply: what their customers do before calling.'); break;
+    default: if (known) { add(byU(/how-it-works/), 'They told us their business: show the steps next.'); if (price) add(byU(/foundation-350/), 'They asked about price.'); }
+      else if (price) add(byU(/foundation-350/), 'They asked about price: answer with the picture, then ask their business.');
+  }
+  if (!out.length) return { items: out, note: known ? '' : 'Nothing to send yet. Ask what business they run and in which city first: pictures sent before that read like a template. Material appears here once we know them.' };
+  return { items: out, note: '' };
+}
+function ChatView({ l }: { l: Lead }) {
+  const [all, setAll] = useState(false);
+  const chat: any[] = Array.isArray(l.chat) ? l.chat : [];
+  if (!chat.length) return (
+    <div className="sd-box"><div className="sd-lbl">Their chat</div>
+      {l.pasted ? <details><summary className="hint">Pasted {ago(l.pasted.at)}: tap to read</summary><pre className="sd-pre">{l.pasted.text}</pre></details>
+        : <p className="hint">Not saved yet. The next chat scan saves it here, or paste it in Check chat.</p>}</div>);
+  const shown = all ? chat : chat.slice(-6);
+  return (
+    <div>
+      <div className="sd-lbl">Their chat <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{chat.length} messages{l.chatAt ? ', saved ' + ago(l.chatAt) : ''}</span></div>
+      <div className="sd-chat">
+        {!all && chat.length > 6 && <button className="small ghost" onClick={() => setAll(true)}>Show all {chat.length} messages</button>}
+        {shown.map((m: any, k: number) => <div key={k} className={'b ' + (m.f === 'us' ? 'us' : 'them')}><p>{m.t}</p>{(m.w || m.at) && <small>{m.w || new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>}</div>)}
+      </div>
+    </div>
+  );
+}
+
 function Materials({ items, leadId, say, onShow, onDel }: any) {
   if (!items.length) return <p className="hint">Nothing here yet.</p>;
   return (
@@ -210,7 +265,7 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
         return (
           <div key={k} className="sd-mat">
             <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
-            <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{it.w && <span className="w">{it.w}</span>}</div>
+            <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
             <div className="sd-matact">
               {canEmbed(it)
                 ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
@@ -446,7 +501,7 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
     4: [es ? '\u00BFLe env\u00EDo la factura ahora y empezamos ma\u00F1ana?' : 'Shall I send the invoice now so we can start tomorrow?', 'Not ready? Agree a date and time for the next step before you hang up.'],
   };
   const objections = C.SCN.filter((x: any) => ['price', 'trust', 'close', 'calls'].includes(x.k));
-  const mats = libFor(meta, l);
+  const mats = (() => { const pk = pickFor(meta, l).items; return [...pk, ...libFor(meta, l).filter((it: any) => langOk(it, l.lang, libFor(meta)) && !pk.some(p => p.u === it.u))]; })();
   const saveNotes = async () => {
     if (!note.trim()) { say('Write what they said first'); return; }
     await save(l.id, { note: 'Call' + (t0 ? ' (' + mm + ')' : '') + ': ' + note.trim(), followAt: new Date(Date.now() + 24 * 36e5).toISOString() }, 'Notes saved. Follow-up set for tomorrow');
@@ -873,12 +928,15 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </ul>
       </div>
 
-      {libFor(meta, l).length > 0 && (
+      {(() => { const pk = pickFor(meta, l); return (
         <div>
-          <div className="sd-lbl">Show or send</div>
-          <Materials items={libFor(meta, l).slice(0, docs.length + 3)} leadId={l.id} say={say} onShow={setShow} />
+          <div className="sd-lbl">Show or send to this lead</div>
+          {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} />}
+          {pk.note && <p className="sd-wait">{pk.note}</p>}
         </div>
-      )}
+      ); })()}
+
+      <ChatView l={l} />
 
       {l.ai?.research?.length > 0 && (
         <div className="sd-box"><div className="sd-lbl">Research on their business</div><ul className="sd-ol">{l.ai.research.map((r: string, k: number) => <li key={k}>{r}</li>)}</ul></div>
