@@ -244,14 +244,14 @@ function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
     case 'follow':
       if (known) add(byU(/customers-check-first/), 'A reason to reply: what their customers do before calling.');
       else add(free, 'A no-pressure reason to reply: a free check of their business.');
-      if (replied) add(byU(/why-get-found-(en|es)\.mp4$/), 'A fresh reason to reply: a 30-second video they can watch on the go.');
+      if (replied) add(byU(/why-get-found-(en|es)\.mp4$/), 'A fresh reason to reply: a 1-minute spoken video in their language.');
       break;
     default:
       if (!known) add(free, 'The best first picture: it asks for their website or business and city, the one thing we need.');
       if (asked || known) add(byU(/how-it-works/), asked ? 'They asked what we do: this answers it in one look.' : 'They told us their business: show the steps next.');
       if (price) add(byU(/foundation-350/), 'They asked about price.');
       if (known) add(byU(/customers-check-first/), 'Proof that their customers look them up online first.');
-      if (replied && (asked || known)) add(byU(/why-get-found-(en|es)\.mp4$/), 'A 30-second video: why customers must find them, what we fix, the free check.');
+      if (replied && (asked || known)) add(byU(/why-get-found-(en|es)\.mp4$/), 'A 1-minute spoken video in their language: why customers must find them, what we fix, the free check.');
   }
   if (!out.length) add(free, 'A free check is always a good next step.');
   return { items: out, note: known ? '' : 'Send it with one question: what business do you run, and in which city?' };
