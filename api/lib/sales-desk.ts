@@ -493,6 +493,43 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
   if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
   const action = String(q.action || "");
 
+  /* Facts about a lead's website for their personal video and pages: read here (the server can reach
+     any site), plus a desktop screenshot from Google PageSpeed when its key is set. */
+  if (action === "desk_site_facts") {
+    let u = String(q.url || "").trim();
+    if (!/^https?:\/\//.test(u)) u = "https://" + u;
+    let html = "", finalUrl = u, status = 0;
+    try { const r = await fetch(u, { redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36" }, signal: AbortSignal.timeout(15000) }); status = r.status; finalUrl = r.url || u; html = (await r.text()).slice(0, 1_500_000); }
+    catch (e: any) { return res.status(200).json({ error: "Could not open the site: " + (e?.message || "error") }); }
+    const strip = (x: string) => x.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#039;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+    const all = (re: RegExp) => [...html.matchAll(re)].map((m) => strip(m[1] || "")).filter(Boolean);
+    const meta = (name: string) => (html.match(new RegExp('<meta[^>]+(?:name|property)=["\']' + name + '["\'][^>]*content=["\']([^"\']*)', "i")) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:name|property)=["\']' + name + '["\']', "i")) || [])[1] || "";
+    const ldTypes: string[] = [];
+    for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { const j = JSON.parse(m[1]); const walk = (x: any) => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk); if (x["@type"]) ([] as any[]).concat(x["@type"]).forEach((t: any) => ldTypes.push(String(t))); if (x["@graph"]) walk(x["@graph"]); }; walk(j); } catch { ldTypes.push("unreadable"); } }
+    const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
+    const noAlt = imgs.filter((t) => !/\balt=["\'][^"\']+["\']/i.test(t)).length;
+    const text = strip(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " "));
+    const out: Json = {
+      ok: true, url: finalUrl, status, title: strip((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""),
+      description: meta("description"), h1: all(/<h1[^>]*>([\s\S]*?)<\/h1>/gi).slice(0, 3), h2: all(/<h2[^>]*>([\s\S]*?)<\/h2>/gi).slice(0, 10),
+      schema: [...new Set(ldTypes)], images: imgs.length, imagesNoAlt: noAlt, https: /^https:/.test(finalUrl),
+      viewport: /<meta[^>]+name=["\']viewport/i.test(html), canonical: (html.match(/<link[^>]+rel=["\']canonical["\'][^>]*href=["\']([^"\']+)/i) || [])[1] || "",
+      phones: [...new Set(text.match(/\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/g) || [])].slice(0, 3),
+      words: text.split(" ").length, sample: text.slice(0, 1200),
+    };
+    if (q.shot && process.env.PAGESPEED_API_KEY) {
+      try {
+        const ps = await fetch("https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=desktop&category=performance&url=" + encodeURIComponent(finalUrl) + "&key=" + process.env.PAGESPEED_API_KEY, { signal: AbortSignal.timeout(45000) });
+        const pj: any = await ps.json();
+        const shot = pj?.lighthouseResult?.audits?.["final-screenshot"]?.details?.data || "";
+        if (shot) out.screenshot = shot;
+        const perf = pj?.lighthouseResult?.categories?.performance?.score;
+        if (typeof perf === "number") out.speedDesktop = Math.round(perf * 100);
+      } catch { /* no screenshot */ }
+    }
+    return res.status(200).json(out);
+  }
+
   if (action === "desk_issue_code") {
     const r0 = await issueCode(db, String(q.email || ""), 1);
     return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 1 } : { error: r0.error });
