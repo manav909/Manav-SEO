@@ -44,10 +44,10 @@ const STEPS: Record<string, string[]> = {
 /* ── small helpers ── */
 const last4 = (id: string) => String(id || '').slice(-4);
 const hue = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
-const nameOf = (l: Lead) => l.name || l.biz || (l.place ? l.place + ' lead' : 'Lead ' + last4(l.id));
+const nameOf = (l: Lead) => l.name || l.biz || l.place || ('Lead \u2026' + last4(l.id));
 const initials = (l: Lead) => {
   const n = (l.name || l.biz || '').replace(/[^A-Za-zÀ-ɏ ]/g, ' ').trim();
-  if (!n) return last4(l.id).slice(-2);
+  if (!n) { const pl = String(l.place || '').split(',')[0].replace(/[^A-Za-zÀ-ɏ ]/g, ' ').trim(); if (!pl) return ''; const q = pl.split(/\s+/); return ((q[0] || '')[0] + ((q[1] || '')[0] || '')).toUpperCase(); }
   const p = n.split(/\s+/); return ((p[0] || '')[0] + ((p[1] || '')[0] || '')).toUpperCase();
 };
 const phoneFmt = (id: string) => {
@@ -418,7 +418,14 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
 /* ── avatar ── */
 function Av({ l, big }: { l: Lead; big?: boolean }) {
   const h = hue(String(l.id || ''));
-  return <div className={'sd-av' + (big ? ' big' : '')} style={{ background: 'hsl(' + h + ' 55% 45%)' }} aria-hidden>{initials(l)}</div>;
+  const t = initials(l);
+  return <div className={'sd-av' + (big ? ' big' : '')} style={{ background: 'linear-gradient(140deg,hsl(' + h + ' 62% 52%),hsl(' + ((h + 40) % 360) + ' 58% 40%))' }} aria-hidden>{t || <Ico n="leads" s={big ? 26 : 20} />}</div>;
+}
+
+/* Chance to close, drawn as a real arc: 25 fills a quarter of the ring. */
+function Gauge({ p, b, small }: { p: number; b: string; small?: boolean }) {
+  const v = Math.max(0, Math.min(100, Number(p) || 0));
+  return <div className={'sd-gauge ' + (b || '') + (small ? ' sm' : '')} style={{ ['--p' as any]: v }} title={'Chance to close: ' + v + '% (' + (b || '') + ')'} aria-label={'Chance to close ' + v + ' percent'}><b className="mono">{v}<i>%</i></b><small>{b || 'chance'}</small></div>;
 }
 
 function StageChip({ k }: { k: string }) {
@@ -565,6 +572,8 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
     { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
+  const [mini, setMini] = useState(false);
+  useEffect(() => { setMini(false); }, [open]);
   const goCheck = (id: string) => { setCheckFor(id); setOpen(null); setTab('check'); };
 
   return (
@@ -601,8 +610,12 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
       </nav>
       {openLead && (
         <div className="sd-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
-          <div className="in" role="dialog" aria-label={nameOf(openLead)}>
-            <div className="x"><button className="sd-iconbtn" onClick={() => setOpen(null)} aria-label="Back"><Ico n="back" /></button><Av l={openLead} /><div className="xt"><b>{nameOf(openLead)}</b><span>{'\u2026' + last4(openLead.id)} {'\u00B7'} {STAGE[openLead.stage || 'new']?.label}</span></div></div>
+          <div className="in" role="dialog" aria-label={nameOf(openLead)} onScroll={(e) => { const m = e.currentTarget.scrollTop > 110; if (m !== mini) setMini(m); }}>
+            <div className={'x' + (mini ? ' mini' : '')}>
+              <button className="sd-backbtn" onClick={() => setOpen(null)} aria-label="Back to leads"><Ico n="back" s={20} /><span>Leads</span></button>
+              <div className="xt" aria-hidden={!mini}><b>{openLead.name || openLead.biz || openLead.place || phoneFmt(openLead.id)}</b><span>{STAGE[openLead.stage || 'new']?.label}</span></div>
+              <a className="sd-wabtn" href={waLink(openLead.id)} target="_blank" rel="noopener noreferrer" aria-label="Open this chat in WhatsApp"><Ico n="check" s={20} /></a>
+            </div>
             <LeadCard l={openLead} me={me} team={team} meta={meta} save={save} say={say} onCheck={goCheck} sheet onClose={() => setOpen(null)} />
           </div>
         </div>
@@ -658,7 +671,7 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
                   <button className="sd-tmain" onClick={() => onOpen(l.id)} aria-label={'Open ' + nameOf(l)}>
                     <Av l={l} />
                     <span className="m">
-                      <span className="n"><span className="nm">{nameOf(l)}</span><span className="sd-tag mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="sd-chip acc">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
+                      <span className="n"><span className="nm">{nameOf(l)}</span><span className="d4 mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="es">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
                       <span className="s">{u.why}{l.ourStatus === 'read' && l.waiting !== 'us' ? ' Read' + (l.readAt ? ' ' + ago(l.readAt) : '') + ', no reply.' : l.ourStatus === 'sent' ? ' Not delivered yet.' : ''}{(() => { const t = theirTime(l); return t && t.tone === 'bad' ? ' Night there.' : ''; })()}</span>
                       <span className="s2">{m.text}</span>
                     </span>
@@ -697,18 +710,23 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
   const setFollow = (h: number) => { const t = new Date(Date.now() + h * 36e5); if (h >= 24) t.setHours(10, 0, 0, 0); save(l.id, { followAt: t.toISOString() }, 'Follow-up ' + whenTxt(t.toISOString())); };
   return (
     <div className="sd-lead">
-      <div className="sd-lhead">
-        <Av l={l} big />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="nm">{nameOf(l)}</div>
-          <div className="sub">{[l.biz && l.biz !== l.name ? l.biz : '', (l.name || l.biz) ? l.place : ''].filter(Boolean).join(' · ') || 'Business not known yet'}</div>
-          <div className="sd-row" style={{ marginTop: 8, gap: 6 }}>
-            <span className="sd-tag mono">{'…' + last4(l.id)}</span><StageChip k={l.stage || 'new'} />
-            {l.lang === 'ES' && <span className="sd-chip acc">Spanish</span>}
-            {pos && <span className="hint">{pos}</span>}
+      <div className="sd-hero">
+        <div className="top">
+          <Av l={l} big />
+          <div className="id">
+            {!(l.name || l.biz) && <div className="eyebrow">Name not shared yet</div>}
+            <div className="nm">{l.name || l.biz || l.place || phoneFmt(l.id)}</div>
+            {(l.name || l.biz) && (l.biz && l.biz !== l.name || l.place) ? <div className="sub">{[l.biz && l.biz !== l.name ? l.biz : '', l.place].filter(Boolean).join(' \u00B7 ')}</div> : null}
+            <a className="ph mono" href={waLink(l.id)} target="_blank" rel="noopener noreferrer">{phoneFmt(l.id)}</a>
           </div>
+          {l.prob !== undefined && l.prob !== null && <Gauge p={l.prob} b={b} />}
         </div>
-        {l.prob !== undefined && l.prob !== null && <div className={'sd-ring ' + b} title="Chance to close"><span className="mono">{l.prob}</span><small>{b}</small></div>}
+        <div className="chips">
+          <StageChip k={l.stage || 'new'} />
+          {l.lang === 'ES' && <span className="sd-chip acc">Spanish</span>}
+          {(() => { const t = theirTime(l); return t ? <span className={'sd-chip ' + (t.tone === 'ok' ? 'ok' : t.tone === 'warn' ? 'warn' : 'bad')} title={t.hint}>{t.text.split(' ')[0] + ' ' + t.text.split(' ')[1]} there{t.tone === 'ok' ? ', good to call' : t.tone === 'warn' ? ', message first' : ', message only'}</span> : null; })()}
+          {pos && <span className="hint">{pos}</span>}
+        </div>
       </div>
 
       <div className={'sd-why ' + u.tone}><span>{u.why}</span></div>
@@ -730,7 +748,6 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         <div><span>First contact</span><b>{(l.firstAt || l.createdAt) ? new Date(l.firstAt || l.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '?'}</b></div>
         <div><span>Last from them</span><b>{l.lastLeadAt ? ago(l.lastLeadAt) : '?'}</b></div>
         <div><span>Last from us</span><b>{l.lastUsAt ? ago(l.lastUsAt) : '?'}</b></div>
-        {(() => { const t = theirTime(l); return t ? <div className="wide"><span>Their time now</span><b className={'tt ' + t.tone}>{t.text}</b><small>{t.hint}</small></div> : null; })()}
         <div><span>Last seen</span><b>{l.seenText ? l.seenText.replace(/^last seen\s*/i, '') : l.seenRead ? 'Hidden by them' : 'Not read yet'}</b></div>
         <div><span>Our last message</span><b className={'tick ' + (l.ourStatus || '')}>{l.ourStatus === 'read' ? '\u2713\u2713 Read' + (l.readAt ? ' ' + ago(l.readAt) : '') : l.ourStatus === 'delivered' ? '\u2713\u2713 Delivered' : l.ourStatus === 'sent' ? '\u2713 Sent, not delivered' : '?'}</b></div>
         <div><span>Language</span><b>{l.lang === 'ES' ? 'Spanish' : l.lang === 'EN' ? 'English' : (l.lang || '?')}</b></div>
@@ -1008,7 +1025,7 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
             <div className="sub">{r.biz || ''}</div>
             <div className="sd-row" style={{ marginTop: 8, gap: 6 }}><StageChip k={r.stage} />{r.callNow && <span className="sd-chip bad">Call now</span>}{r.lang === 'ES' && <span className="sd-chip acc">Spanish</span>}</div>
           </div>
-          <div className={'sd-ring ' + (r.band || band(r.prob))}><span className="mono">{r.prob}</span><small>{r.band || band(r.prob)}</small></div>
+          {r.prob !== undefined && r.prob !== null && <Gauge p={r.prob} b={r.band || band(r.prob)} />}
         </div>
         {r.win && <div className="sd-win"><div className="sd-lbl">How to win them</div><p className="w">{r.win}</p></div>}
         <div className="sd-box"><div className="sd-lbl">Where it stands</div><p>{r.summary}</p>{r.wants && <p style={{ marginTop: 6 }}><b>They want:</b> {r.wants}</p>}{r.doubt && <p style={{ marginTop: 4 }}><b>Holding them back:</b> {r.doubt}</p>}</div>
