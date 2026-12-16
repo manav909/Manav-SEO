@@ -799,6 +799,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });
         meta.scen = Array.from(byK.values()).slice(-80);
       }
+      /* Fresh practice prompts from real chats (the scan writes 3 to 6 each run); sent as phone notifications when the desk is quiet */
+      if (Array.isArray(data.meta.tips)) meta.tips = [...(Array.isArray(meta.tips) ? meta.tips : []), ...data.meta.tips.slice(0, 8).map((t: any) => ({ t: clip(t.t, 80), body: clip(t.body, 180), s: ["scn", "think", "drill", "method", "calls", "follow", "score"].includes(String(t.s)) ? String(t.s) : "scn", at: nowIso() })).filter((t: any) => t.t && t.body)].slice(-30);
       if (data.meta.scanAt) { meta.lastScanAt = clip(data.meta.scanAt, 40); meta.scans = (Number(meta.scans) || 0) + 1; }
       if (data.meta.scanNote !== undefined) meta.scanNote = clip(data.meta.scanNote, 600);
       await writeKey(db, META_KEY, meta);
