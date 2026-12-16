@@ -198,7 +198,7 @@ function parseChat(text: string, us: string): any[] {
 }
 /* Library items the AI may pick from for a lead (title, link, language). */
 function libList(meta: Json | null): Json[] {
-  return ((meta && Array.isArray(meta.res) ? meta.res : []) as any[]).concat(meta && Array.isArray(meta.lib) ? meta.lib : []).filter((r: any) => r && r.u).map((r: any) => ({ t: r.t, u: r.u, w: r.w }));
+  return ((meta && Array.isArray(meta.res) ? meta.res : []) as any[]).concat(meta && Array.isArray(meta.lib) ? meta.lib : []).filter((r: any) => r && r.u).map((r: any) => ({ g: r.g, t: r.t, u: r.u, kind: r.kind, w: r.w, msg: r.msg, msgEn: r.msgEn, en: r.en }));
 }
 function cleanPicks(arr: any, lead: Json, lib: Json[]): Json[] {
   const ok = new Set([...lib.map((r) => r.u), ...((lead.docs || []) as any[]).map((d: any) => d.url)]);
