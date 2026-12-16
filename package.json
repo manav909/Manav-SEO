@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "server": "node server.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/sales-desk-html.mjs",
     "postbuild": "node scripts/prerender-home.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
