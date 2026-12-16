@@ -39,6 +39,69 @@ async function writeKey(db: Db, key: string, value: any): Promise<void> {
   const { error } = await db.from("bd_settings").upsert({ key, value, updated_at: nowIso() }, { onConflict: "key" });
   if (error) throw new Error(error.message);
 }
+/* ── The material ladder ──
+   What each lead should have, from where they are in the funnel and what we know about them. The desk
+   shows it on the lead, the maker task (twice a day) makes what is missing, and the sent log stops the
+   team from sending the same thing twice. Doc titles start with these words, so a made item is found. */
+const MADE = {
+  maps: "Google Maps picture for",
+  audit: "Free check PDF for",
+  video: "Video made for",
+  planpdf: "as a PDF (1 page",
+  kickoff: "Kick-off checklist for",
+};
+const STALE_DAYS = 14;
+function cityOf(l: Json): string { return String(l.place || "").split(/[,(]/)[0].trim(); }
+function bizName(l: Json): string { return String(l.biz || "").split(/[,(.]/)[0].trim().slice(0, 60); }
+export function needsFor(l: Json): Json[] {
+  const st = String(l.stage || "new");
+  if (st === "lost") return [];
+  if (/shopper|job seeker|accidental|vendor|no business need|seller/i.test(String(l.biz || ""))) return [];
+  const docs: Json[] = Array.isArray(l.docs) ? l.docs : [];
+  const chat: Json[] = Array.isArray(l.chat) ? l.chat : [];
+  const firstUs = chat.findIndex((m) => m.f === "us");
+  const replied = chat.length ? (firstUs >= 0 && chat.slice(firstUs + 1).some((m) => m.f === "them")) : !["new", "follow"].includes(st) || !!l.biz || !!l.site;
+  const has = (pre: string) => docs.filter((d) => String(d.title || "").includes(pre));
+  const newest = (ds: Json[]) => ds.map((d) => Date.parse(d.at || "") || 0).sort((a, b) => b - a)[0] || 0;
+  const old = (ds: Json[]) => { const t = newest(ds); return t > 0 && Date.now() - t > STALE_DAYS * 864e5; };
+  const biz = bizName(l) || String(l.name || ""), city = cityOf(l), site = /^https?:\/\//.test(String(l.site || "")) ? String(l.site) : "";
+  const lang = l.lang === "ES" ? "ES" : "EN";
+  const out: Json[] = [];
+  const add = (k: string, fmt: string, why: string, upd = false) => out.push({ k, fmt, lang, why, title: (k === "planpdf" ? "Your plan for " + biz + " as a PDF (1 page" + (upd ? ", updated" : "") + ")" : (MADE as any)[k] + " " + biz + (upd ? " (updated)" : "")) });
+  const open = st !== "won";
+  if (st === "won") { if (!has(MADE.kickoff).length) add("kickoff", "pdf", "Won: what we need from them and what happens each day, so the work starts smoothly."); }
+  if (open && replied && biz && city && st !== "invoice") {
+    const m = has(MADE.maps);
+    if (!m.length) add("maps", "png", "We know their business and city: a picture of who Google Maps shows in " + city + " today, so they see the gap.");
+    else if (old(m)) add("maps", "png", "Their Maps picture is over " + STALE_DAYS + " days old: a fresh one gives a new reason to reply.", true);
+  }
+  if (open && site) {
+    const v = has(MADE.video), a = has(MADE.audit);
+    if (!v.length) add("video", "mp4", "They shared their website: a 1-minute spoken video about their own site.");
+    else if (old(v) && ["follow", "talking", "check", "call", "offer"].includes(st)) add("video", "mp4", "Their video is over " + STALE_DAYS + " days old and they are still deciding.", true);
+    if (!a.length && st !== "invoice") add("audit", "pdf", "A 2-page free check of their site to keep or forward.");
+  }
+  const plan = docs.find((d) => /seoseason\.com\/for\//.test(String(d.url || "")));
+  if (plan) {
+    const pdfs = docs.filter((x) => String(x.title || "").includes(MADE.planpdf));
+    if (!pdfs.length || (Date.parse(plan.at || "") || 0) > newest(pdfs)) add("planpdf", "pdf", "Their plan page as a one-page PDF, to keep with the invoice or forward.", pdfs.length > 0);
+  }
+  return out.map((n) => ({ ...n, url: n.k === "planpdf" ? (docs.find((d) => /seoseason\.com\/for\//.test(String(d.url || ""))) || {}).url : undefined, site: site || undefined, biz, city, place: l.place || "" }));
+}
+/* One line per thing sent: from a Send tap on the desk, or seen in the chat by the scan. */
+function addSent(lead: Json, items: any[], by: string, via: string) {
+  const list: Json[] = Array.isArray(lead.sent) ? lead.sent : [];
+  for (const x of items) {
+    const u = /^https:\/\//.test(String(x.u || "")) ? clip(x.u, 400) : ""; const t = clip(x.t, 160);
+    if (!u && !t) continue;
+    const at = x.at && !isNaN(Date.parse(x.at)) ? new Date(x.at).toISOString() : nowIso();
+    const dup = list.find((s) => (u ? s.u === u : s.t === t) && Math.abs(Date.parse(s.at) - Date.parse(at)) < 6 * 36e5);
+    if (dup) { if (via === "chat") dup.seen = true; continue; }
+    list.push({ u, t, at, by, via, text: !!x.text });
+  }
+  lead.sent = list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-60);
+}
+
 async function allLeads(db: Db): Promise<Json[]> {
   const { data, error } = await db.from("bd_settings").select("key,value").like("key", LEAD_PREFIX + "%").limit(2000);
   if (error) throw new Error(error.message);
@@ -253,7 +316,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       if (who.owner) staff = rows.map((s: any) => ({ name: s.name || String(s.email).split("@")[0], email: String(s.email).toLowerCase(), role: s.role || "", onDesk: onDesk(s), photo: /^https:\/\//.test(String(s.avatar_url || s.photo_url || "")) ? String(s.avatar_url || s.photo_url) : "" }))
         .sort((a: any, b: any) => Number(b.onDesk) - Number(a.onDesk) || String(a.name).localeCompare(String(b.name)));
     } catch { /* team list is optional */ }
-    return res.status(200).json({ leads, meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
+    return res.status(200).json({ leads: leads.map((l) => ({ ...l, needs: needsFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
   }
 
   if (action === "desk_save") {
@@ -288,6 +351,14 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.followAt !== undefined) { lead.followAt = p.followAt ? clip(p.followAt, 40) : null; pushLog(lead, by, p.followAt ? "Follow-up set " + p.followAt : "Follow-up cleared"); }
     if (p.done !== undefined && Array.isArray(p.done)) lead.done = p.done.slice(0, 20).map((x: any) => Number(x) || 0);
     if (p.sentAt) { lead.lastUsAt = nowIso(); lead.waiting = "lead"; lead.missedCall = false; pushLog(lead, by, "Sent the suggested message"); }
+    /* Requests from the team: a video, PDF or picture about anything for this lead, made in the cloud by the maker task */
+    if (p.ask && ["video", "pdf", "image"].includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
+      const asks: Json[] = Array.isArray(lead.asks) ? lead.asks : [];
+      asks.push({ id: createHash("sha256").update(id + Date.now() + Math.random()).digest("hex").slice(0, 10), k: p.ask.k, what: clip(p.ask.what, 600), by, at: nowIso(), status: "open" });
+      lead.asks = asks.slice(-30); pushLog(lead, by, "Asked for a " + p.ask.k + ": " + clip(p.ask.what, 100));
+    }
+    if (p.askCancel) { const a = (lead.asks || []).find((x: Json) => x.id === p.askCancel && x.status === "open"); if (a && (who.owner || a.by === by)) { a.status = "cancelled"; a.doneAt = nowIso(); pushLog(lead, by, "Cancelled a request"); } }
+    if (p.sentItem && (p.sentItem.u || p.sentItem.t)) { addSent(lead, [p.sentItem], by, "desk"); pushLog(lead, by, "Sent: " + clip(p.sentItem.t || p.sentItem.u, 120)); }
     if (p.note) {
       const notes = Array.isArray(lead.notes) ? lead.notes : [];
       notes.unshift({ at: nowIso(), by, text: clip(p.note, 1200) });
@@ -298,7 +369,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.biz !== undefined) lead.biz = clip(p.biz, 160);
     lead.updatedAt = nowIso();
     await writeKey(db, LEAD_PREFIX + id, lead);
-    return res.status(200).json({ ok: true, lead });
+    return res.status(200).json({ ok: true, lead: { ...lead, needs: needsFor(lead) } });
   }
 
   if (action === "desk_add") {
@@ -546,7 +617,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const leads = await allLeads(db);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url })), picks: (l.picks || []).map((x: any) => x.u) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), asks: (l.asks || []).filter((a: any) => a.status === "open").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }
@@ -586,11 +657,14 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         if (a.stage) { if (raw.correct && STAGES.includes(String(a.stage))) { lead.stage = String(a.stage); lead.stageAt = nowIso(); lead.stageBy = "coach"; } else applyAiStage(lead, String(a.stage)); }
       }
       /* addDocs puts new items first (or last, with end: true) and keeps the existing ones (same link replaced) */
-      if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 12); }
-      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400) })).filter((d: any) => d.title);
+      if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: nowIso(), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 12); }
+      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: d.at && !isNaN(Date.parse(d.at)) ? clip(d.at, 40) : nowIso() })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
+      if (Array.isArray(raw.sent)) addSent(lead, raw.sent.slice(0, 20), "coach", "chat");
+      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); } }
+      if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "failed"; a.doneAt = nowIso(); a.note = clip(d.why, 300); } }
       if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
       lead.updatedAt = nowIso();
       await writeKey(db, LEAD_PREFIX + id, lead);

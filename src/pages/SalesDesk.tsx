@@ -233,7 +233,20 @@ function repliedOf(l: Lead): boolean {
   if (c.length) { const firstUs = c.findIndex(m => m.f === 'us'); return firstUs >= 0 && c.slice(firstUs + 1).some(m => m.f === 'them'); }
   return !['new', 'follow'].includes(l.stage || 'new') || !!l.biz || !!l.site;
 }
+/* What this lead was already sent (Send taps on the desk, and what the chat scan saw). */
+function sentOf(l: Lead | undefined, it: any): any {
+  const list: any[] = (l && Array.isArray(l.sent)) ? l.sent : [];
+  const u = String(it.u || ''); const t = String(it.t || '').toLowerCase();
+  return list.slice().reverse().find((x: any) => (u && x.u === u) || (!x.u && t && x.t && t.includes(String(x.t).toLowerCase().slice(0, 30))));
+}
+const dayTxt = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
 function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
+  const r0 = pickFor0(meta, l);
+  const marked = r0.items.map((it: any) => ({ ...it, sent: sentOf(l, it) }));
+  const fresh = marked.filter((it: any) => !it.sent), done = marked.filter((it: any) => it.sent);
+  return { items: fresh, note: r0.note || (done.length && !fresh.length ? 'Everything for this stage was already sent (see Sent so far below). New material is made for this lead in the cloud, or ask for something below.' : '') };
+}
+function pickFor0(meta: any, l: Lead): { items: any[]; note: string } {
   const full = libFor(meta); const lib = full.filter((it: any) => langOk(it, l.lang, full));
   const byU = (re: RegExp) => { const es = l.lang === 'ES'; const all = lib.filter((it: any) => re.test(String(it.u))); return all.find((it: any) => es ? /-es\./.test(it.u) : true) || all[0]; };
   const out: any[] = []; const add = (it: any, why: string) => { if (it && !out.some(o => o.u === it.u)) out.push({ ...it, why }); };
@@ -271,6 +284,54 @@ function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
   if (!out.length) add(free, 'A free check is always a good next step.');
   return { items: out, note: known ? '' : 'Send it with one question: what business do you run, and in which city?' };
 }
+/* What the maker task will make for this lead next, and when it runs (11:07 am and 7:07 pm India time). */
+const NEED_LBL: Record<string, string> = { maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF' };
+/* The cloud maker runs every 2 hours at 7 minutes past (India time: 12:07 am, 2:07 am ... 10:07 pm). */
+function nextMakerRun(): string {
+  const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  let h = ist.getHours(); const m = ist.getMinutes();
+  if (h % 2 === 1 || m >= 7) h = h + (h % 2 === 1 ? 1 : 2);
+  h = h % 24; const ap = h < 12 ? 'am' : 'pm'; const hh = h % 12 || 12;
+  return hh + ':07 ' + ap + ' India time';
+}
+const ASK_K: [string, string, string][] = [['video', 'Video', 'e.g. A 1-minute video showing how their competitors on Google Maps get more reviews'], ['pdf', 'PDF', 'e.g. A one-page PDF with the price and what is included, for his partner'], ['image', 'Picture', 'e.g. A picture comparing their website with the top competitor in their city']];
+function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
+  const [k, setK] = useState('');
+  const [what, setWhat] = useState('');
+  const [busy, setBusy] = useState(false);
+  const asks: any[] = (Array.isArray(l.asks) ? l.asks : []).filter((a: any) => a.status !== 'cancelled').slice(-6).reverse();
+  const send = async () => { setBusy(true); const r = await save(l.id, { ask: { k, what } }, 'Requested. Ready after the ' + nextMakerRun() + ' run'); setBusy(false); if (r) { setK(''); setWhat(''); } };
+  return (
+    <div className="sd-ask">
+      <div className="sd-lbl">Ask for something new</div>
+      <div className="sd-seg3">{ASK_K.map(([kk, lbl]) => <button key={kk} className={k === kk ? 'on' : ''} onClick={() => setK(k === kk ? '' : kk)}><Ico n={kk === 'image' ? 'image' : kk === 'video' ? 'video' : 'doc'} s={17} /> {lbl}</button>)}</div>
+      {k && <>
+        <textarea rows={3} value={what} onChange={e => setWhat(e.target.value)} placeholder={'What should it show or explain? ' + (ASK_K.find(x => x[0] === k)?.[2] || '')} />
+        {l.lang === 'ES' && <p className="hint">It will be in Spanish, with the English meaning for you.</p>}
+        <button className="acc" disabled={busy || what.trim().length < 8} onClick={send}>{busy ? 'Sending...' : 'Request this ' + (k === 'image' ? 'picture' : k)}</button>
+        <p className="hint">Made in the cloud from their chat, website and Google, with checked facts only. Ready after the {nextMakerRun()} run.</p>
+      </>}
+      {asks.length > 0 && <ul className="sd-asks">{asks.map((a: any) => <li key={a.id} className={a.status}>
+        <span className={'sd-chip ' + (a.status === 'done' ? 'ok' : a.status === 'failed' ? 'bad' : 'run')}>{a.status === 'done' ? 'Ready' : a.status === 'failed' ? 'Could not make' : 'Requested'}</span>
+        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : 'Video'}:</b> {a.what}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? '. It is in Show or send above.' : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
+        {a.status === 'open' && (me?.owner || a.by === me?.email) && <button className="small ghost" onClick={() => save(l.id, { askCancel: a.id }, 'Request cancelled')} aria-label="Cancel"><Ico n="close" s={15} /></button>}
+      </li>)}</ul>}
+    </div>
+  );
+}
+function Making({ l }: { l: Lead }) {
+  const needs: any[] = Array.isArray(l.needs) ? l.needs : [];
+  const sentN = Array.isArray(l.sent) ? l.sent.length : 0;
+  if (!needs.length && !sentN) return null;
+  return (
+    <div className="sd-making">
+      {needs.length > 0 && <><div className="sd-lbl">Being made for this lead</div>
+        <ul>{needs.map((n: any, k: number) => <li key={k}><b>{NEED_LBL[n.k] || n.k}{n.lang === 'ES' ? ' (Spanish, with English meaning)' : ''}</b><span className="hint">{n.why}</span></li>)}</ul>
+        <p className="hint">Ready after the {nextMakerRun()} run. It appears above, with Show, Download and Send.</p></>}
+      {sentN > 0 && <details><summary className="hint">Sent so far: {sentN}</summary><ul className="sd-ol">{(l.sent as any[]).slice().reverse().map((x: any, k: number) => <li key={k}>{dayTxt(x.at)}: {x.t || x.u}{x.text ? ' (as text)' : ''}{x.via === 'chat' ? ' (seen in the chat)' : ''}</li>)}</ul></details>}
+    </div>
+  );
+}
 function ChatView({ l }: { l: Lead }) {
   const [all, setAll] = useState(false);
   const chat: any[] = Array.isArray(l.chat) ? l.chat : [];
@@ -297,24 +358,28 @@ function enOf(it: any, all: any[] = []): string {
   const twin = all.find((x: any) => x.u === String(it.u || '').replace(/-es\./, '-en.'));
   return twin ? 'The Spanish version of "' + String(twin.t).replace(/\s*\((image|imagen)[^)]*\)/i, '') + '". Same content, in Spanish.' : '';
 }
-function Materials({ items, leadId, say, onShow, onDel, textOnly }: any) {
+/* Logs a Send tap on the lead (the scan later confirms it from the chat). */
+function markSent(save: any, l: Lead, it: any, text: boolean) {
+  save(l.id, { sentItem: { u: it.u, t: it.t, text } });
+}
+function Materials({ items, leadId, say, onShow, onDel, textOnly, onSent }: any) {
   if (!items.length) return <p className="hint">Nothing here yet.</p>;
   return (
     <div className="sd-list">
       {items.map((it: any, k: number) => {
         const kd = KIND[kindOf(it)];
         return (
-          <div key={k} className="sd-mat">
+          <div key={k} className={'sd-mat' + (it.sent ? ' was' : '')}>
             <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
-            <div className="m"><b>{it.t}</b>{leadId && it.msg && <span className="sd-matmsg">{it.msg}{isEsItem(it) && it.msgEn ? <i>{it.msgEn}</i> : null}</span>}{isEsItem(it) && <span className="sd-esnote"><b>Spanish.</b> {enOf(it, items) || 'Ask the desk owner what this says before sending.'}{it.msgEn ? ' Sent with: "' + it.msgEn + '"' : ''}</span>}<span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
+            <div className="m"><b>{it.t}</b>{leadId && it.msg && <span className="sd-matmsg">{it.msg}{isEsItem(it) && it.msgEn ? <i>{it.msgEn}</i> : null}</span>}{isEsItem(it) && <span className="sd-esnote"><b>Spanish.</b> {enOf(it, items) || 'Ask the desk owner what this says before sending.'}{it.msgEn ? ' Sent with: "' + it.msgEn + '"' : ''}</span>}<span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{it.sent && <span className="sd-sentb">Sent {dayTxt(it.sent.at)}{it.sent.via === 'chat' ? ' (seen in the chat)' : it.sent.by ? ' by ' + String(it.sent.by).split('@')[0] : ''}</span>}{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
             <div className="sd-matact">
               {canEmbed(it)
                 ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
                 : <a className="small" href={it.u} target="_blank" rel="noopener noreferrer" title="Opens in a new tab (this site cannot be shown inside the desk)"><Ico n="ext" s={16} /> Open</a>}
               {dlUrl(it) && <a className="small" href={dlUrl(it)} download={dlName(it)} title="Save this file to the phone"><Ico n="down" s={16} /> Download</a>}
               {leadId ? (textOnly && it.msg
-                ? <a className="small wa" href={waLink(leadId, it.msg)} target="_blank" rel="noopener noreferrer" title="Sends the words only, no link or file"><Ico n="send" s={16} /> Send as text</a>
-                : <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>)
+                ? <a className="small wa" href={waLink(leadId, it.msg)} target="_blank" rel="noopener noreferrer" title="Sends the words only, no link or file" onClick={() => onSent && onSent(it, true)}><Ico n="send" s={16} /> {it.sent ? 'Again' : 'Send as text'}</a>
+                : <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer" onClick={() => onSent && onSent(it, false)}><Ico n="send" s={16} /> {it.sent ? 'Send again' : 'Send'}</a>)
                 : <button className="small" onClick={() => copy(it.u, say)}><Ico n="copy" s={16} /> Link</button>}
               {onDel && it.id && <button className="small ghost" onClick={() => onDel(it.id)} aria-label="Remove"><Ico n="close" s={16} /></button>}
             </div>
@@ -338,7 +403,7 @@ function useLockScroll(on: boolean) {
     return () => { b.style.overflow = prev; };
   }, [on]);
 }
-function Viewer({ list, start, onClose, leadId }: any) {
+function Viewer({ list, start, onClose, leadId, onSent }: any) {
   const items: any[] = list && list.length ? list : [];
   const [i, setI] = useState(Math.min(Math.max(0, start || 0), Math.max(0, items.length - 1)));
   const [zoom, setZoom] = useState(false);
@@ -405,7 +470,7 @@ function Viewer({ list, start, onClose, leadId }: any) {
         <div className="vacts">
           {dlUrl(it) && <a className="vsec" href={dlUrl(it)} download={dlName(it)}><Ico n="down" s={18} /> Download</a>}
           {canFile && <button className="vsec" onClick={shareFile}><Ico n="send" s={18} /> Share as file</button>}
-          {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="check" s={20} /> Send in this chat</a>
+          {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer" onClick={() => onSent && onSent(it, false)}><Ico n="check" s={20} /> Send in this chat</a>
             : <button className="vsend" onClick={() => { try { navigator.clipboard.writeText(u); } catch { /* ignore */ } }}><Ico n="copy" s={18} /> Copy link</button>}
         </div>
       </div>
@@ -674,7 +739,7 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
           ))}
         </ol>
         <div className="sd-lbl">Show or send during the call</div>
-        <Materials items={mats} leadId={l.id} say={say} onShow={setShow} />
+        <Materials items={mats.map((it: any) => ({ ...it, sent: sentOf(l, it) }))} leadId={l.id} say={say} onShow={setShow} onSent={(it: any, text: boolean) => markSent(save, l, it, text)} />
         <div className="sd-lbl">If they say</div>
         {objections.map((x: any, k: number) => <details key={k} className="sd-obj"><summary>{x.t}</summary><p className="do">{x.do}</p><p className="sd-msg">{es && x.es ? x.es : x.en}</p></details>)}
         <div className="sd-lbl">Notes (save before you leave)</div>
@@ -682,7 +747,7 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
         {SR && <button className={rec ? 'acc' : ''} onClick={talk}><Ico n="phone" s={17} /> {rec ? 'Listening... tap to stop' : 'Speak the summary (30 seconds)'}</button>}
         <button className="acc" onClick={saveNotes}>Save notes</button>
       </div>
-      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} />}
+      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} onSent={(it: any) => markSent(save, l, it, false)} />}
     </div>
   );
 }
@@ -1078,8 +1143,10 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         <div>
           <div className="sd-lbl">Show or send to this lead</div>
           {!repliedOf(l) && pk.items.length > 0 && <p className="sd-tip">They have not written back yet. Many people do not open pictures or files from a number they have not saved, so send the words first (Send as text). Send the picture after they reply.</p>}
-          {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} textOnly={!repliedOf(l)} />}
+          {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} textOnly={!repliedOf(l)} onSent={(it: any, text: boolean) => markSent(save, l, it, text)} />}
           {pk.note && <p className={pk.items.length ? 'sd-tip' : 'sd-wait'}>{pk.note}</p>}
+          <Making l={l} />
+          <AskBox l={l} save={save} me={me} />
         </div>
       ); })()}
 
@@ -1133,7 +1200,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </details>
       )}
       {call && <CallHelper l={l} meta={meta} save={save} say={say} onClose={() => setCall(false)} />}
-      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} />}
+      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} onSent={(it: any) => markSent(save, l, it, false)} />}
       {sheet && (
         <div className="sd-dock">
           <a className="wa" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={19} /> WhatsApp</a>
@@ -1441,6 +1508,39 @@ function Bars({ data, h = 120, tone = 'var(--acc)', label }: { data: { k: string
     </figure>
   );
 }
+/* Which material gets replies: every send (desk tap or seen in the chat), and whether the lead wrote
+   back within 48 hours. Personal = made for that lead. */
+function matKind(x: any): string {
+  const u = String(x.u || ''); const own = /seoseason\.com\/(m|for)\//.test(u);
+  if (x.text) return 'Words only (no file)';
+  if (/\/for\//.test(u)) return 'Plan page (personal)';
+  if (/\.mp4/i.test(u)) return own ? 'Video (personal)' : 'Video (general)';
+  if (/\.pdf/i.test(u)) return own ? 'PDF (personal)' : 'PDF (general)';
+  if (/\.(png|jpe?g)/i.test(u)) return own ? 'Picture (personal)' : 'Picture (general)';
+  if (/\.pptx?/i.test(u)) return 'Slides';
+  return u ? 'Link' : 'File seen in the chat';
+}
+function MaterialResults({ L }: { L: Lead[] }) {
+  const rows: Record<string, { n: number; r: number }> = {};
+  let total = 0;
+  L.forEach(l => {
+    const chat: any[] = Array.isArray(l.chat) ? l.chat : [];
+    (Array.isArray(l.sent) ? l.sent : []).forEach((x: any) => {
+      const t = Date.parse(x.at); if (!t) return;
+      const k = matKind(x); rows[k] = rows[k] || { n: 0, r: 0 }; rows[k].n++; total++;
+      if (chat.some((m: any) => m.f === 'them' && m.at && Date.parse(m.at) > t && Date.parse(m.at) - t < 48 * 36e5)) rows[k].r++;
+    });
+  });
+  const list = Object.entries(rows).sort((a, b) => b[1].n - a[1].n);
+  return (
+    <div className="sd-card">
+      <div className="sd-row"><h3>Which material gets replies</h3><span className="hint">Every send, and whether the lead wrote back within 48 hours</span></div>
+      {list.length ? <div className="sd-tbl" style={{ marginTop: 8 }}>{list.map(([k, v]) => <div key={k}><span>{k}<br /><span className="hint">{v.n} sent, {v.r} replied</span></span><b className="mono">{Math.round(v.r / v.n * 100)}%</b></div>)}</div>
+        : <p className="hint">Fills in as the team taps Send on the desk and the chat scan sees what went out.</p>}
+      {total > 0 && total < 20 && <p className="hint" style={{ marginTop: 6 }}>Only {total} sends so far: read these as early signs, not results, until each line has 20 or more.</p>}
+    </div>
+  );
+}
 function Dashboard({ leads, meta, team }: any) {
   const [tzv, setTzv] = useState<'us' | 'in'>('us');
   const [bud, setBud] = useState<any>(null);
@@ -1509,11 +1609,14 @@ function Dashboard({ leads, meta, team }: any) {
         {teamRows.length ? <div className="sd-tbl" style={{ marginTop: 8 }}>{teamRows.map(r => <div key={r.email}><span className="sd-row" style={{ gap: 10, flexWrap: 'nowrap' }}><span className="sd-av" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 12, background: 'hsl(' + hue(r.email) + ' 55% 45%)' }}>{r.name.split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</span><span><b>{r.name}</b><br /><span className="hint">{r.leads} leads, {r.sent} messages sent, {r.won} won{r.last ? ', last active ' + ago(r.last) : ''}</span></span></span><b className="mono">{r.today} today</b></div>)}</div>
           : <p className="hint">Activity shows here once your salespeople are added and start working leads.</p>}
       </div>
+      <MaterialResults L={L} />
       <div className="sd-card">
         <h3>The engine</h3>
         <div className="sd-tbl" style={{ marginTop: 8 }}>
           <div><span>Chat scans (10:17 am and 6:17 pm India time)</span><span className={'sd-chip ' + (scanAge < 14 ? 'ok' : 'warn')}>{meta.lastScanAt ? 'Last ' + ago(meta.lastScanAt) + ', ' + (meta.scans || 1) + ' so far' : 'First run due'}</span></div>
-          <div><span>Client-ready pages made</span><b className="mono">{pages}</b></div>
+          <div><span>Made for leads (pictures, PDFs, videos, pages)<br /><span className="hint">The cloud maker runs every 2 hours; team requests go first</span></span><b className="mono">{pages}</b></div>
+          <div><span>Requests from the team, open</span><b className="mono">{L.reduce((a, l) => a + (Array.isArray(l.asks) ? l.asks.filter((x: any) => x.status === 'open').length : 0), 0)}</b></div>
+          <div><span>Waiting to be made</span><b className="mono">{L.reduce((a, l) => a + (Array.isArray(l.needs) ? l.needs.length : 0), 0)}</b></div>
           <div><span>US Google checks saved</span><b className="mono">{checks}</b></div>
           {bud && <div><span>Google checks allowed today<br /><span className="hint">{bud.known ? bud.left.toLocaleString() + ' searches left this month, ' + bud.daysLeft + ' days to go. ' + bud.reserve.toLocaleString() + ' always kept for the SEO Season product, ' + bud.tasksNeed.toLocaleString() + ' held for the product and scheduled tasks at twice their real pace; the rest is spread over the days left.' : 'Plan not readable right now: a safe 10 a day.'}</span></span><b className="mono">{bud.used} of {bud.cap}</b></div>}
           <div><span>Chats checked by the team</span><b className="mono">{L.filter(l => l.check).length}</b></div>
