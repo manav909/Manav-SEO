@@ -472,6 +472,10 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: 
   res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  if ((req.query as any)?.dl) {
+    const base = String(meta.title || "indi-it-file").replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "indi-it-file";
+    res.setHeader("Content-Disposition", 'attachment; filename="' + base + "." + m[2] + '"');
+  }
   const range = String(req.headers.range || "");
   const rm = range.match(/^bytes=(\d*)-(\d*)$/);
   if (rm && (rm[1] || rm[2])) {

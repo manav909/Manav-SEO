@@ -160,6 +160,7 @@ const PATHS: Record<string, string> = {
   video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3',
   doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   close: 'M6 6l12 12M18 6L6 18',
+  down: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 function Ico({ n, s = 22 }: { n: string; s?: number }) {
@@ -169,8 +170,9 @@ function Ico({ n, s = 22 }: { n: string; s?: number }) {
 /* ── materials: show on screen during a call, or send in the chat ── */
 const KIND: Record<string, { label: string; ico: string }> = { image: { label: 'Image', ico: 'image' }, video: { label: 'Video', ico: 'video' }, pdf: { label: 'PDF', ico: 'doc' }, doc: { label: 'Document', ico: 'doc' }, ppt: { label: 'Slides', ico: 'screen' }, page: { label: 'Web page', ico: 'ext' } };
 function kindOf(it: any): string {
-  if (it.kind && KIND[it.kind]) return it.kind;
   const u = String(it.u || it.url || '');
+  const byFile = /\.(png|jpe?g|webp|gif|mp4|pdf|pptx?|docx?)(\?|$)/i.test(u);
+  if (!byFile && it.kind && KIND[it.kind]) return it.kind;
   if (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u)) return 'image';
   if (/youtube\.com|youtu\.be|\.mp4(\?|$)/i.test(u)) return 'video';
   if (/\.pdf(\?|$)/i.test(u)) return 'pdf';
@@ -196,9 +198,22 @@ function canEmbed(it: any): boolean {
   if (/\.pdf(\?|$)/i.test(u)) return true;
   return false;
 }
+/* A file the team can keep on the phone: our own videos, PDFs, decks and pictures download with a
+   readable name (the server names lead videos after their title). Pages and outside links do not. */
+function dlUrl(it: any): string {
+  const u = String(it.u || '');
+  if (!/^https:\/\/(www\.)?seoseason\.com\/(m|desk-media)\/[^?#]+\.(mp4|pdf|png|jpe?g|pptx?)$/i.test(u)) return '';
+  return u + '?dl=1';
+}
+function dlName(it: any): string {
+  const u = String(it.u || ''); const ext = (u.match(/\.([a-z0-9]+)$/i) || [, 'file'])[1];
+  if (/\/desk-media\//.test(u)) return (u.split('/').pop() || 'file');
+  const base = String(it.t || 'file').replace(/\([^)]*\)/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'file';
+  return base + '.' + ext;
+}
 function libFor(meta: any, l?: Lead): any[] {
   const out: any[] = [];
-  (l?.docs || []).forEach((d: any) => d.url && out.push({ t: d.title, u: d.url, w: d.when, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }));
+  (l?.docs || []).forEach((d: any) => d.url && out.push({ t: d.title, u: d.url, w: d.when, msg: d.msg, msgEn: d.msgEn, en: d.en, kind: 'page', g: 'Made for this lead', mine: true }));
   [...(meta?.lib || []), ...(meta?.res || []), ...C.RES].forEach((r: any) => { if (r.u && /^https:\/\//.test(r.u) && !out.some(o => o.u === r.u)) out.push(r); });
   return out;
 }
@@ -222,7 +237,7 @@ function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
   const full = libFor(meta); const lib = full.filter((it: any) => langOk(it, l.lang, full));
   const byU = (re: RegExp) => { const es = l.lang === 'ES'; const all = lib.filter((it: any) => re.test(String(it.u))); return all.find((it: any) => es ? /-es\./.test(it.u) : true) || all[0]; };
   const out: any[] = []; const add = (it: any, why: string) => { if (it && !out.some(o => o.u === it.u)) out.push({ ...it, why }); };
-  (l.docs || []).forEach((d: any) => d.url && add({ t: d.title, u: d.url, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }, d.when || 'Made for this lead'));
+  (l.docs || []).forEach((d: any) => d.url && add({ t: d.title, u: d.url, msg: d.msg, msgEn: d.msgEn, en: d.en, kind: 'page', g: 'Made for this lead', mine: true }, d.when || 'Made for this lead'));
   if (l.stage === 'lost' || l.stage === 'won' || NOT_BUYER.test(String(l.biz || ''))) return { items: out, note: out.length ? '' : (l.stage === 'won' ? 'Won. Send the delivery video when the work is done.' : 'Closed lead: nothing to send.') };
   const all = [...libFor(meta)];
   (l.picks || []).forEach((p: any) => { const it = all.find((x: any) => x.u === p.u) || (l.docs || []).map((d: any) => ({ t: d.title, u: d.url, msg: d.msg, msgEn: d.msgEn, en: d.en, kind: 'page' })).find((d: any) => d.u === p.u); add(it && p.msg ? { ...it, msg: p.msg, msgEn: p.msgEn || it.msgEn } : it, p.why); });
@@ -296,6 +311,7 @@ function Materials({ items, leadId, say, onShow, onDel, textOnly }: any) {
               {canEmbed(it)
                 ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
                 : <a className="small" href={it.u} target="_blank" rel="noopener noreferrer" title="Opens in a new tab (this site cannot be shown inside the desk)"><Ico n="ext" s={16} /> Open</a>}
+              {dlUrl(it) && <a className="small" href={dlUrl(it)} download={dlName(it)} title="Save this file to the phone"><Ico n="down" s={16} /> Download</a>}
               {leadId ? (textOnly && it.msg
                 ? <a className="small wa" href={waLink(leadId, it.msg)} target="_blank" rel="noopener noreferrer" title="Sends the words only, no link or file"><Ico n="send" s={16} /> Send as text</a>
                 : <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>)
@@ -361,7 +377,7 @@ function Viewer({ list, start, onClose, leadId }: any) {
   const shareFile = async () => {
     try {
       const r = await fetch(u); const blob = await r.blob();
-      const name = (u.split('/').pop() || 'file').split('?')[0];
+      const name = dlName(it);
       const f = new File([blob], name, { type: blob.type });
       if ((navigator as any).canShare && (navigator as any).canShare({ files: [f] })) { await (navigator as any).share({ files: [f], text: it.msg || '' }); return; }
     } catch (e: any) { if (e && e.name === 'AbortError') return; }
@@ -387,6 +403,7 @@ function Viewer({ list, start, onClose, leadId }: any) {
       <div className="vbot">
         {isEsItem(it) ? <p className="vw"><b>In Spanish.</b> {enOf(it, items) || it.w}</p> : it.w && <p className="vw">{it.w}</p>}
         <div className="vacts">
+          {dlUrl(it) && <a className="vsec" href={dlUrl(it)} download={dlName(it)}><Ico n="down" s={18} /> Download</a>}
           {canFile && <button className="vsec" onClick={shareFile}><Ico n="send" s={18} /> Share as file</button>}
           {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="check" s={20} /> Send in this chat</a>
             : <button className="vsend" onClick={() => { try { navigator.clipboard.writeText(u); } catch { /* ignore */ } }}><Ico n="copy" s={18} /> Copy link</button>}
