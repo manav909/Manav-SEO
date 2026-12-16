@@ -317,7 +317,7 @@ function GoogleCheck({ l, say, open: startOpen }: any) {
       </div>
       {res && (
         <div className="sd-gres">
-          <p className="hint">{res.mode === 'maps' ? 'Google Maps' : 'Google'}, as seen in {String(res.location).replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. {res.used ? 'Check ' + res.used + ' of ' + res.cap + ' today.' : 'Saved check.'}</p>
+          <p className="hint">{res.mode === 'maps' ? 'Google Maps' : 'Google'}, as seen in {String(res.location).replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. {res.used ? 'Check ' + res.used + ' of ' + res.cap + ' allowed today (from what is left this month).' : 'Saved check.'}</p>
           <div className={'sd-why ' + (res.found ? 'ok' : 'warn')}><span>{res.found ? nameOf(l) + ' shows at #' + res.found + (res.foundPack ? ' in the Maps 3-pack' : '') + '.' : nameOf(l) + ' is not in these results. These businesses get the calls instead.'}</span></div>
           <div className="sd-quick">
             <button className="small wa" onClick={() => shareCheck(res, l, say)}><Ico n="send" s={16} /> Share as image</button>
@@ -1128,6 +1128,8 @@ function Bars({ data, h = 120, tone = 'var(--acc)', label }: { data: { k: string
 }
 function Dashboard({ leads, meta, team }: any) {
   const [tzv, setTzv] = useState<'us' | 'in'>('us');
+  const [bud, setBud] = useState<any>(null);
+  useEffect(() => { api('desk_serp', { budgetOnly: true }).then(j => setBud(j.budget)).catch(() => setBud(null)); }, []);
   const L = leads as Lead[];
   const now = Date.now(); const DAY = 864e5;
   const active = L.filter(l => l.stage !== 'won' && l.stage !== 'lost');
@@ -1198,6 +1200,7 @@ function Dashboard({ leads, meta, team }: any) {
           <div><span>Chat scans (10:17 am and 6:17 pm India time)</span><span className={'sd-chip ' + (scanAge < 14 ? 'ok' : 'warn')}>{meta.lastScanAt ? 'Last ' + ago(meta.lastScanAt) + ', ' + (meta.scans || 1) + ' so far' : 'First run due'}</span></div>
           <div><span>Client-ready pages made</span><b className="mono">{pages}</b></div>
           <div><span>US Google checks saved</span><b className="mono">{checks}</b></div>
+          {bud && <div><span>Google checks allowed today<br /><span className="hint">{bud.known ? bud.left.toLocaleString() + ' searches left this month, ' + bud.daysLeft + ' days to go. ' + bud.reserve.toLocaleString() + ' kept for the SEO Season product and ' + bud.tasksNeed.toLocaleString() + ' for scheduled tasks; the rest is spread over the days left.' : 'Plan not readable right now: a safe 10 a day.'}</span></span><b className="mono">{bud.used} of {bud.cap}</b></div>}
           <div><span>Chats checked by the team</span><b className="mono">{L.filter(l => l.check).length}</b></div>
         </div>
         {meta.scanNote && <p className="hint" style={{ marginTop: 8 }}>{meta.scanNote}</p>}

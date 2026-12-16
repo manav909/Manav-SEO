@@ -157,7 +157,28 @@ async function serpCheck(req: VercelRequest, res: VercelResponse) {
    shown inside the desk, so the desk reads the results from SerpAPI with a US location. Same SerpAPI plan as the
    product: at most 25 desk searches a day, and none while the plan is below its product reserve. */
 const deskSerpUse = { day: "", n: 0 };
-const DESK_SERP_CAP = 25;
+/* Manav, 16 Dec 2026: "use them by calculating unused and the monthly days remaining". The desk's daily allowance is
+   what is left this month after the product reserve (30% of the plan) and the scheduled tasks' own daily share for
+   the rest of the month, spread over the days remaining (today included). Never below 5 while anything is spare, never
+   more than the hourly limit allows. Read from SerpAPI's account endpoint (no search credit). */
+async function deskSerpBudget(key: string) {
+  await serpDailyCap(key);
+  const now = new Date();
+  const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  const daysLeft = daysInMonth - now.getUTCDate() + 1;
+  const day = now.toISOString().slice(0, 10);
+  if (deskSerpUse.day !== day) { deskSerpUse.day = day; deskSerpUse.n = 0; }
+  if (!serpPlan.perMonth) return { perMonth: 0, left: 0, reserve: 0, tasksNeed: 0, daysLeft, cap: 10, used: deskSerpUse.n, known: false };
+  const reserve = Math.ceil(serpPlan.perMonth * SERP_PRODUCT_RESERVE);
+  const taskDaily = Math.floor((serpPlan.perMonth * SERP_TASK_SHARE) / 30);
+  const tasksNeed = taskDaily * daysLeft;
+  const pool = Math.max(0, serpPlan.left - reserve - tasksNeed);
+  const spare = Math.max(0, serpPlan.left - reserve);
+  let cap = Math.floor(pool / daysLeft);
+  if (cap < 5 && spare > daysLeft * 5) cap = 5;
+  cap = Math.min(cap, 200);
+  return { perMonth: serpPlan.perMonth, left: serpPlan.left, reserve, tasksNeed, daysLeft, cap: cap + 0, used: deskSerpUse.n, known: true };
+}
 const serpLocCache = new Map<string, string>();
 const DESK_TASK_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
 async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
@@ -169,16 +190,15 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
   const key = (process.env.SERPAPI_KEY || "").trim();
   if (!key) return res.status(200).json({ error: "The Google results service is not set up on the server" });
   const b = (viaTask ? req.query : req.body || {}) as Record<string, any>;
+  if (b.budgetOnly) { const budget = await deskSerpBudget(key); return res.status(200).json({ ok: true, budget }); }
   const query = String(b.q || "").slice(0, 160).trim();
   const city = String(b.loc || "").slice(0, 120).trim();
   const mode = b.mode === "web" ? "web" : "maps";
   const match = String(b.match || "").toLowerCase().trim();
   if (!query) return res.status(200).json({ error: "Type what customers would search, e.g. kitchen cabinets" });
-  const day = new Date().toISOString().slice(0, 10);
-  if (deskSerpUse.day !== day) { deskSerpUse.day = day; deskSerpUse.n = 0; }
-  if (deskSerpUse.n >= DESK_SERP_CAP) return res.status(200).json({ error: "Today's 25 Google checks are used up. They reset at midnight UTC." });
-  serpPlan.at = serpPlan.at || 0; await serpDailyCap(key);
-  if (serpPlan.perMonth && serpPlan.left < Math.ceil(serpPlan.perMonth * SERP_PRODUCT_RESERVE)) return res.status(200).json({ error: "The Google results plan is low this month, so desk checks are paused to protect the product." });
+  const budget = await deskSerpBudget(key);
+  if (budget.known && serpPlan.left < budget.reserve) return res.status(200).json({ error: "The Google results plan is low this month, so desk checks are paused to protect the product." });
+  if (deskSerpUse.n >= budget.cap) return res.status(200).json({ error: "Today's " + budget.cap + " Google checks are used up (worked out from what is left this month). They reset at midnight UTC.", budget });
   /* SerpAPI wants its own canonical place name; look it up once (the locations endpoint costs no search credit). */
   let location = "";
   if (city) {
@@ -215,7 +235,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
   }
   const norm = (v: any) => String(v || "").toLowerCase();
   const hit = match ? results.find((r) => !r.pack && (norm(r.title).includes(match) || (r.site && match.includes(r.site)) || norm(r.site).includes(match))) || results.find((r) => norm(r.title).includes(match)) : null;
-  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || "United States", results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: DESK_SERP_CAP };
+  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || "United States", results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: budget.cap, budget: { ...budget, used: deskSerpUse.n, left: Math.max(0, budget.left - 1) } };
   /* Keep the latest checks on the lead, so the team and the coach task can reuse them (client pages, calls). */
   const leadId = String(b.id || "").replace(/\D/g, "").slice(0, 16);
   if (leadId.length >= 8) {
