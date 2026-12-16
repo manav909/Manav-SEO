@@ -162,6 +162,7 @@ function SignIn() {
   const [err, setErr] = useState('');
   const send = async (e: React.FormEvent) => {
     e.preventDefault(); setState('busy'); setErr('');
+    try { localStorage.setItem('sd_return', '1'); } catch { /* ignore */ }
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + '/sales-desk' } });
     if (error) { setState('err'); setErr(/not allowed|signups|not found/i.test(error.message) ? 'This email is not on the team yet. Ask Manav to add you.' : error.message); }
     else setState('sent');
@@ -208,6 +209,7 @@ function Desk({ email }: { email: string }) {
   const [checkFor, setCheckFor] = useState<string>('');
   const tRef = useRef<any>(null);
 
+  useEffect(() => { try { localStorage.removeItem('sd_return'); } catch { /* ignore */ } }, []);
   const say = useCallback((s: string) => { setToast(s); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(''), 2600); }, []);
   useEffect(() => { try { sessionStorage.setItem('sd_tab', tab); } catch { /* ignore */ } window.scrollTo(0, 0); }, [tab]);
 

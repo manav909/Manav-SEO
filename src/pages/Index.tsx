@@ -159,6 +159,14 @@ const Marquee = () => {
 export default function Index() {
   const navigate = useNavigate();
   const {user,isApproved,authChecked,loading,signOut} = useAuth();
+  const {staffPermissions,isOwner,accessChecked} = useAuth() as any;
+  /* Sales desk sign-in links can land here: send sales-only staff, or anyone who asked for the desk, to /sales-desk */
+  useEffect(()=>{
+    if(!user||!accessChecked) return;
+    let want=false; try{want=localStorage.getItem('sd_return')==='1';}catch{}
+    const salesOnly=!isOwner&&staffPermissions?.sales_desk&&!Object.entries(staffPermissions).some(([k,v])=>v&&k!=='sales_desk');
+    if(want||salesOnly){try{localStorage.removeItem('sd_return');}catch{} navigate('/sales-desk',{replace:true});}
+  },[user,accessChecked,isOwner,staffPermissions,navigate]);
 
   const [showIntro, setShowIntro] = useState(() => {
     try { return sessionStorage.getItem('intro_seen') !== 'true'; } catch { return true; }
