@@ -11,7 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireAuth } from "./lib/auth.js";
-import { deskPost, deskTaskGet, deskMediaGet, deskDocGet, deskLogin, deskSessionAuth, canUse as deskCanUse } from "./lib/sales-desk.js";
+import { deskPost, deskTaskGet, deskMediaGet, deskMediaPut, deskDocGet, deskLogin, deskSessionAuth, canUse as deskCanUse } from "./lib/sales-desk.js";
 import { createHash } from "crypto";
 
 export const config = { maxDuration: 60 };
@@ -51,7 +51,7 @@ async function auditRetiredCredential(req: VercelRequest): Promise<boolean> {
   try {
     const h = (req.headers || {}) as any;
     const parts = [String(h["authorization"] || ""), String(h["x-sync-token"] || ""), String(h["x-api-key"] || ""),
-      String((req.query as any)?.token || ""), String((req.query as any)?.key || ""), typeof req.body === "string" ? req.body : JSON.stringify(req.body || {})];
+      String((req.query as any)?.token || ""), String((req.query as any)?.key || ""), typeof req.body === "string" ? req.body : Buffer.isBuffer(req.body) ? "" : JSON.stringify(req.body || {})];
     const found = parts.join(" ").match(/ssn_svc_[a-f0-9]{40}/g) || [];
     if (!found.some((t) => createHash("sha256").update(t).digest("hex") === RETIRED_SYNC)) return false;
     const ip = String(h["x-forwarded-for"] || h["x-real-ip"] || "").split(",")[0].trim();
@@ -271,6 +271,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (await auditRetiredCredential(req)) return res.status(401).json({ error: "Unauthorized" });
   if (req.method === "GET" && String((req.query as any)?.action || "") === "serp_check") { try { return await serpCheck(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  if (req.method === "POST" && String((req.query as any)?.action || "") === "desk_media_put") { try { return await deskMediaPut(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "upload failed" }); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_m") { try { return await deskMediaGet(req, res, db()); } catch (e: any) { return res.status(404).send("Not found"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
