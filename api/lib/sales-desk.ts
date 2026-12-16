@@ -207,13 +207,17 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
 
   if (action === "desk_list") {
     const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
-    let team: Json[] = [];
+    let team: Json[] = []; let staff: Json[] = [];
     try {
-      const { data } = await db.from("staff_members").select("name,email,role,permissions,is_active").limit(200);
-      team = (data || []).filter((s: any) => s.is_active !== false && s.email && (s.permissions?.sales_desk || String(s.role) === "sales"))
-        .map((s: any) => ({ name: s.name, email: String(s.email).toLowerCase() }));
+      const { data } = await db.from("staff_members").select("*").limit(300);
+      const rows = (data || []).filter((s: any) => s.is_active !== false && s.email);
+      const onDesk = (s: any) => !!(s.permissions?.sales_desk || String(s.role) === "sales");
+      team = rows.filter(onDesk).map((s: any) => ({ name: s.name, email: String(s.email).toLowerCase() }));
+      /* Manav sees his whole staff list, to switch people on or off the desk */
+      if (who.owner) staff = rows.map((s: any) => ({ name: s.name || String(s.email).split("@")[0], email: String(s.email).toLowerCase(), role: s.role || "", onDesk: onDesk(s), photo: /^https:\/\//.test(String(s.avatar_url || s.photo_url || "")) ? String(s.avatar_url || s.photo_url) : "" }))
+        .sort((a: any, b: any) => Number(b.onDesk) - Number(a.onDesk) || String(a.name).localeCompare(String(b.name)));
     } catch { /* team list is optional */ }
-    return res.status(200).json({ leads, meta: meta || {}, me: { email: who.email, owner: who.owner }, team });
+    return res.status(200).json({ leads, meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
   }
 
   if (action === "desk_save") {
@@ -321,6 +325,20 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     meta.ownerNote = clip(body.note, 1500); meta.ownerNoteAt = nowIso();
     await writeKey(db, META_KEY, meta);
     return res.status(200).json({ ok: true, meta });
+  }
+
+  if (action === "desk_team_toggle") {
+    if (!who.owner) return res.status(200).json({ error: "Only Manav can change who is on the desk" });
+    const email = clip(body.email, 160).trim().toLowerCase();
+    const pattern = email.replace(/[\\%_]/g, (c) => "\\" + c);
+    const { data: ex } = await db.from("staff_members").select("id,permissions,role").ilike("email", pattern).limit(1);
+    if (!ex || !ex[0]) return res.status(200).json({ error: "Not found in the team list" });
+    const perms = { ...(ex[0].permissions || {}), sales_desk: !!body.on };
+    const upd: Json = { permissions: perms };
+    if (!body.on && String(ex[0].role) === "sales") upd.is_active = false;
+    const { error } = await db.from("staff_members").update(upd).eq("id", ex[0].id);
+    if (error) return res.status(200).json({ error: error.message });
+    return res.status(200).json({ ok: true });
   }
 
   if (action === "desk_issue_code") {

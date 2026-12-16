@@ -514,6 +514,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [meta, setMeta] = useState<any>({});
   const [me, setMe] = useState<{ email: string; owner: boolean }>({ email, owner: false });
   const [team, setTeam] = useState<{ name: string; email: string }[]>([]);
+  const [staff, setStaff] = useState<any[]>([]);
   const [state, setState] = useState<'load' | 'ok' | 'err'>('load');
   const [err, setErr] = useState('');
   const [toast, setToast] = useState('');
@@ -529,7 +530,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const load = useCallback(async (quiet?: boolean) => {
     try {
       const j = await api('desk_list');
-      setLeads(j.leads || []); setMeta(j.meta || {}); setMe(j.me || { email, owner: false }); setTeam(j.team || []);
+      setLeads(j.leads || []); setMeta(j.meta || {}); setMe(j.me || { email, owner: false }); setTeam(j.team || []); setStaff(j.staff || []);
       setState('ok');
     } catch (e: any) { if (!quiet) { setState('err'); setErr(e.message); } }
   }, [email]);
@@ -592,7 +593,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} />}
-          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} reload={() => load(true)} say={say} onOpen={setOpen} />}
+          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
       <nav className="sd-tabs" aria-label="Sections">
@@ -1215,19 +1216,27 @@ function Dashboard({ leads, meta, team }: any) {
   );
 }
 
-function TeamRow({ t, n, say }: any) {
+function TeamRow({ t, n, say, reload }: any) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(t.onDesk !== false);
+  const flip = async () => {
+    const next = !on; setOn(next);
+    try { await api('desk_team_toggle', { email: t.email, on: next }); say(next ? t.name + ' is on the desk. Make them a sign-in code.' : t.name + ' is off the desk.'); reload && reload(); }
+    catch (e: any) { setOn(!next); say(e.message); }
+  };
   const make = async () => { setBusy(true); try { const j = await api('desk_issue_code', { email: t.email }); setCode(j.code); } catch (e: any) { say(e.message); } setBusy(false); };
   const msg = 'Hi ' + (t.name || '').split(' ')[0] + ', open https://seoseason.com/sales-desk on your phone, type ' + t.email + ', tap Next and enter this code: ' + code + ' (works for 24 hours).';
   return (
     <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="sd-row" style={{ flexWrap: 'nowrap' }}>
-        <div className="sd-av" style={{ width: 36, height: 36, borderRadius: 11, fontSize: 13, background: 'hsl(' + hue(t.email) + ' 55% 45%)' }}>{String(t.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</div>
-        <div style={{ flex: 1, minWidth: 0 }}><b>{t.name}</b><div className="hint" style={{ wordBreak: 'break-all' }}>{t.email}</div></div>
-        <span className="sd-chip run">{n} leads</span>
+        {t.photo ? <img src={t.photo} alt="" style={{ width: 40, height: 40, borderRadius: 12, objectFit: 'cover', flex: 'none' }} />
+          : <div className="sd-av" style={{ width: 40, height: 40, borderRadius: 12, fontSize: 14, background: 'hsl(' + hue(t.email) + ' 55% 45%)' }}>{String(t.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</div>}
+        <div style={{ flex: 1, minWidth: 0 }}><b>{t.name}</b><div className="hint" style={{ wordBreak: 'break-all' }}>{[t.role, t.email].filter(Boolean).join(' \u00B7 ')}</div></div>
+        {on && <span className="sd-chip run">{n} leads</span>}
+        <button className={'sd-switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label={'On the desk: ' + t.name} onClick={flip}><i /></button>
       </div>
-      {code ? (<>
+      {!on ? null : code ? (<>
         <div className="sd-row"><b className="mono" style={{ fontSize: 26, letterSpacing: 6 }}>{code}</b><span className="hint">Sign-in code, works once, for 24 hours</span></div>
         <div className="sd-quick"><a className="small wa" href={'https://wa.me/?text=' + encodeURIComponent(msg)} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 11px', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Send on WhatsApp</a><button className="small" onClick={() => copy(msg, say)}>Copy message</button></div>
       </>) : <button className="small" onClick={make} disabled={busy} style={{ alignSelf: 'flex-start' }}>{busy ? 'Making...' : 'Make a sign-in code'}</button>}
@@ -1236,7 +1245,7 @@ function TeamRow({ t, n, say }: any) {
 }
 
 /* ── Team (Manav) or Progress (salesperson) ── */
-function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
+function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
   const rep = meta.report || null;
   const [v, setV] = useState({ name: '', email: '' });
   const [busy, setBusy] = useState(false);
@@ -1276,11 +1285,12 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
     </div>
     {me.owner && (
       <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h3>Salespeople</h3>
-        {team.length ? team.map((t: any) => {
+        <div className="sd-row"><h3 style={{ flex: 1 }}>Your team</h3><span className="hint">{staff.filter((x: any) => x.onDesk).length} of {staff.length} on the desk</span></div>
+        <p className="hint">Everyone on your SEO Season staff list. Switch on the people who answer the ad leads, then make each a sign-in code.</p>
+        {staff.length ? staff.map((t: any) => {
           const n = (leads as Lead[]).filter(l => l.owner === t.email && l.stage !== 'won' && l.stage !== 'lost').length;
-          return <TeamRow key={t.email} t={t} n={n} say={say} />;
-        }) : <p className="hint">Nobody added yet. Add each salesperson below, then tap Make a sign-in code and send it to them on WhatsApp.</p>}
+          return <TeamRow key={t.email} t={t} n={n} say={say} reload={reload} />;
+        }) : <p className="hint">No staff found. Add a salesperson below.</p>}
         <form onSubmit={add} className="sd-grid2" style={{ alignItems: 'end' }}>
           <input required value={v.name} onChange={e => setV({ ...v, name: e.target.value })} placeholder="Name" />
           <input required type="email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} placeholder="Their email" />
