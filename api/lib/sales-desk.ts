@@ -320,15 +320,18 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
 
   if (action === "desk_check") {
     const chat = clip(body.chat, 24000).trim();
-    if (chat.length < 20) return res.status(200).json({ error: "Paste the chat first (at least a few lines)" });
     let id = digits(body.id);
     let lead = id ? await readKey(db, LEAD_PREFIX + id) : null;
+    /* The chat saved by the WhatsApp scan is always read first; anything pasted is newer and added after it. */
+    const saved: any[] = lead && Array.isArray(lead.chat) ? lead.chat : [];
+    const savedText = saved.slice(-80).map((m: any) => "[" + (m.w || m.at || "") + "] " + (m.f === "us" ? "Us (Indi IT)" : "Them (the lead)") + ": " + m.t).join("\n");
+    if (chat.length < 20 && !savedText) return res.status(200).json({ error: lead ? "No chat is saved for this lead yet. Paste the chat (or pick the exported file) and check again." : "Choose the lead, or paste the chat first" });
+    const full = (savedText ? "SAVED CHAT (from the WhatsApp scan, oldest first):\n" + savedText : "") + (chat.length >= 20 ? (savedText ? "\n\nNEWER MESSAGES PASTED BY THE SALESPERSON (may repeat some saved ones):\n" : "") + chat : "");
     const metaNow = await readKey(db, META_KEY);
     const lib = libList(metaNow);
-    const result = await aiCheck(chat, lead, lib);
+    const result = await aiCheck(full.slice(-24000), lead, lib);
     if (lead) {
-      const msgs = parseChat(chat, String(result.us || ""));
-      if (msgs.length >= 2) mergeChat(lead, msgs); else lead.pasted = { at: nowIso(), text: clip(chat, 8000) };
+      if (chat.length >= 20) { const msgs = parseChat(chat, String(result.us || "")); if (msgs.length >= 2) mergeChat(lead, msgs); else lead.pasted = { at: nowIso(), text: clip(chat, 8000) }; }
       lead.picks = cleanPicks(result.picks, lead, lib); lead.picksAt = nowIso();
       lead.check = { at: nowIso(), by: who.email, ...result };
       lead.prob = result.prob; lead.band = result.band;

@@ -1250,6 +1250,8 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
   useEffect(() => { if (preset) setId(preset); }, [preset]);
   const sorted = useMemo(() => (leads as Lead[]).slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))), [leads]);
   const lead = (leads as Lead[]).find(l => l.id === id);
+  const savedChat: any[] = lead && Array.isArray(lead.chat) ? lead.chat : [];
+  const savedN = savedChat.length;
 
   const guess = (text: string) => {
     if (id) return;
@@ -1280,15 +1282,21 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
   };
   const r = res;
   return (<>
-    <div><h1>Check a chat</h1><p className="hint">After any new message: copy the chat (or export it) and get the exact reply, the stage and the chance to close. It is saved to the lead.</p></div>
+    <div><h1>Check a chat</h1><p className="hint">Choose the lead: the desk reads their saved WhatsApp chat and gives the exact reply, the stage and the chance to close. Paste only messages newer than the saved ones.</p></div>
     <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <label className="sd-lbl" htmlFor="sd-who">Which lead</label>
       <select id="sd-who" value={id} onChange={e => setId(e.target.value)}>
         <option value="">Choose the lead (or leave it, I will try to match the number)</option>
         {sorted.map(l => <option key={l.id} value={l.id}>{nameOf(l)} {'…' + last4(l.id)}</option>)}
       </select>
-      <label className="sd-lbl" htmlFor="sd-chat">The chat</label>
-      <textarea id="sd-chat" value={chat} onChange={e => { setChat(e.target.value); if (e.target.value.length > 40) guess(e.target.value.slice(0, 4000)); }} placeholder={'Paste the messages here.\nIn WhatsApp: press and hold a message, select the messages, then Copy. Or use the chat menu, Export chat, without media, and pick the file below.'} rows={8} />
+      {lead && savedN > 0 && <div className="sd-savedchat">
+        <div className="sd-row"><b>{savedN} messages saved</b><span className="hint">{lead.chatAt ? 'from the WhatsApp scan, ' + ago(lead.chatAt) : 'from the WhatsApp scan'}</span></div>
+        <div className="sd-chat">{savedChat.slice(-3).map((m: any, k: number) => <div key={k} className={'b ' + (m.f === 'us' ? 'us' : 'them')}><p>{m.t}</p>{m.e && <p className="en">{m.e}</p>}{(m.w || m.at) && <small>{m.w || new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>}</div>)}</div>
+        <p className="hint">The check reads this whole chat. If they wrote after the last message above, paste only the new messages below.</p>
+      </div>}
+      {lead && savedN === 0 && <p className="hint">No chat saved for {nameOf(lead)} yet. Paste it below, or pick the exported file.</p>}
+      <label className="sd-lbl" htmlFor="sd-chat">{lead && savedN > 0 ? 'Newer messages (only if any)' : 'The chat'}</label>
+      <textarea id="sd-chat" value={chat} onChange={e => { setChat(e.target.value); if (e.target.value.length > 40) guess(e.target.value.slice(0, 4000)); }} placeholder={lead && savedN > 0 ? 'Leave empty to check the saved chat.\nNew messages since then? Press and hold a message in WhatsApp, select the new ones, Copy, and paste here.' : 'Paste the messages here.\nIn WhatsApp: press and hold a message, select the messages, then Copy. Or use the chat menu, Export chat, without media, and pick the file below.'} rows={lead && savedN > 0 ? 4 : 8} />
       <div className="sd-row">
         <label className="small" style={{ border: '1px solid var(--line)', borderRadius: 10, padding: '7px 11px', cursor: 'pointer', fontWeight: 600, fontSize: 13, background: 'var(--raise)' }}>
           Pick an exported chat file<input type="file" accept=".txt,.zip,text/plain,application/zip" style={{ display: 'none' }} onChange={e => onFile(e.target.files?.[0])} />
@@ -1296,7 +1304,7 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
         <div className="sd-sp" />
         {chat && <button className="small ghost" onClick={() => { setChat(''); setRes(null); }}>Clear</button>}
       </div>
-      <button className="acc" disabled={busy || chat.trim().length < 20} onClick={run}>{busy ? 'Reading the chat...' : 'Check this chat'}</button>
+      <button className="acc" disabled={busy || (chat.trim().length < 20 && savedN === 0)} onClick={run}>{busy ? 'Reading the chat...' : savedN > 0 && chat.trim().length < 20 ? 'Check the saved chat' : 'Check this chat'}</button>
       {busy && <p className="hint">Takes about 10 to 20 seconds.</p>}
       {err && <div className="sd-why bad"><span>{err}</span></div>}
     </div>

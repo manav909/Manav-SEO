@@ -230,4 +230,5 @@ export const CSS = [
 '.sd-tip{font-size:13px;color:var(--sub);margin-top:8px;padding-left:10px;border-left:3px solid var(--acc)}',
 '.sd-matmsg{display:block;font-size:13.5px;line-height:1.45;background:var(--okbg);border-radius:10px 10px 10px 3px;padding:7px 10px;margin:6px 0 2px;color:var(--ink)}.sd-matmsg i{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:3px}',
 '.sd .sd-viewer .vacts{flex-wrap:wrap}.sd .sd-viewer .vsec{flex:1 1 40%;min-height:46px;font-size:14.5px}.sd .sd-viewer .vsend{flex:1 1 100%}',
+'.sd-savedchat{display:flex;flex-direction:column;gap:8px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px}.sd-savedchat .sd-row{gap:8px;flex-wrap:wrap}',
 ].join('\n');
