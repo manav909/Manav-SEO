@@ -161,6 +161,7 @@ const PATHS: Record<string, string> = {
   doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   close: 'M6 6l12 12M18 6L6 18',
   down: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
   ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 function Ico({ n, s = 22 }: { n: string; s?: number }) {
@@ -402,6 +403,70 @@ function useLockScroll(on: boolean) {
     const b = document.body; const prev = b.style.overflow; b.style.overflow = 'hidden';
     return () => { b.style.overflow = prev; };
   }, [on]);
+}
+/* ── Phone notifications ── */
+function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function isStandalone() { return window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true; }
+function pushState(): 'on' | 'off' | 'blocked' | 'na' | 'install' {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return 'na';
+  if (isIOS() && !isStandalone()) return 'install';
+  if (!('PushManager' in window) || !('Notification' in window)) return 'na';
+  if (Notification.permission === 'denied') return 'blocked';
+  try { return localStorage.getItem('sd_push') === 'on' && Notification.permission === 'granted' ? 'on' : 'off'; } catch { return 'off'; }
+}
+function b64u(s: string) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+function NotifySheet({ pushKey, say, onClose }: any) {
+  const [st, setSt] = useState(pushState());
+  const [from, setFrom] = useState(() => { try { return Number(localStorage.getItem('sd_push_from') ?? 9); } catch { return 9; } });
+  const [to, setTo] = useState(() => { try { return Number(localStorage.getItem('sd_push_to') ?? 23); } catch { return 23; } });
+  const [busy, setBusy] = useState(false);
+  useLockScroll(true);
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const hl = (h: number) => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'Asia/Kolkata'; } })();
+  const turnOn = async (test: boolean) => {
+    setBusy(true);
+    try {
+      if (!pushKey) throw new Error('Notifications are not ready on the server yet. Try again in a minute.');
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { setSt(pushState()); throw new Error('Notifications were not allowed on this phone.'); }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(pushKey) });
+      await api('desk_sub', { sub: sub.toJSON(), tz, from, to, test });
+      try { localStorage.setItem('sd_push', 'on'); localStorage.setItem('sd_push_from', String(from)); localStorage.setItem('sd_push_to', String(to)); } catch { /* ignore */ }
+      setSt('on'); say(test ? 'On. A test notification is on its way.' : 'Saved');
+    } catch (e: any) { say(e.message || 'Could not turn on notifications'); }
+    setBusy(false);
+  };
+  const turnOff = async () => {
+    setBusy(true);
+    try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await api('desk_unsub', { endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch { /* ignore */ }
+    try { localStorage.setItem('sd_push', 'off'); } catch { /* ignore */ }
+    setSt(pushState()); setBusy(false); say('Notifications off on this phone');
+  };
+  const ui = (
+    <div className="sd-modal" role="dialog" aria-label="Notifications" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sd-modalbox">
+        <div className="sd-row"><h3 style={{ flex: 1 }}>Notifications</h3><button className="small ghost" onClick={onClose} aria-label="Close"><Ico n="close" s={18} /></button></div>
+        {st === 'install' && <><p>On iPhone, notifications work only from the desk on your home screen.</p><ol className="sd-ol"><li>Tap the Share button in Safari.</li><li>Tap Add to Home Screen, then Add.</li><li>Open the desk from the new icon and tap the bell again.</li></ol></>}
+        {st === 'na' && <p>This browser cannot show notifications. Use the desk from your phone's home screen (iPhone 16.4 or newer, or Chrome on Android).</p>}
+        {st === 'blocked' && <p>Notifications are blocked for this site. Turn them on in your phone's Settings, under Notifications, for Indi Sales, then come back here.</p>}
+        {(st === 'on' || st === 'off') && <>
+          <p className="hint">You get: a lead wrote or called (right away), something you asked for is ready, material ready to send or a follow-up due (every 2 hours at most), and up to 3 practice questions a day when it is quiet. Never outside your hours.</p>
+          <div className="sd-grid2">
+            <label><span className="sd-lbl">From</span><select value={from} onChange={e => setFrom(Number(e.target.value))}>{hours.map(h => <option key={h} value={h}>{hl(h)}</option>)}</select></label>
+            <label><span className="sd-lbl">Until</span><select value={to} onChange={e => setTo(Number(e.target.value))}>{hours.map(h => <option key={h} value={h}>{hl(h)}</option>)}</select></label>
+          </div>
+          <p className="hint">Your time ({tz.replace(/_/g, ' ')}). Working nights for US leads? Set it to your shift, for example 6 pm until 4 am.</p>
+          {st === 'off' ? <button className="acc" disabled={busy} onClick={() => turnOn(true)}>{busy ? 'Turning on...' : 'Turn on notifications'}</button>
+            : <div className="sd-row" style={{ gap: 8 }}><button className="acc" style={{ flex: 1 }} disabled={busy} onClick={() => turnOn(true)}>Save and send a test</button><button className="ghost" disabled={busy} onClick={turnOff}>Turn off</button></div>}
+        </>}
+      </div>
+    </div>
+  );
+  const host = document.querySelector('.sd');
+  return host ? createPortal(ui, host) : ui;
 }
 function Viewer({ list, start, onClose, leadId, onSent }: any) {
   const items: any[] = list && list.length ? list : [];
@@ -865,6 +930,20 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [undoId, setUndoId] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [checkFor, setCheckFor] = useState<string>('');
+  const [pushKey, setPushKey] = useState('');
+  const [bell, setBell] = useState(false);
+  /* Links from a notification: /sales-desk?lead=<id> opens the lead, ?tab=book&s=drill opens that part of the Playbook */
+  const [bookSec, setBookSec] = useState('');
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const t = q.get('tab'); const ld = q.get('lead'); const sec = q.get('s');
+      if (t && ['today', 'leads', 'check', 'book', 'team'].includes(t)) setTab(t as Tab);
+      if (sec) setBookSec(sec);
+      if (ld && /^\d{8,16}$/.test(ld)) setOpen(ld);
+      if (t || ld) window.history.replaceState(null, '', window.location.pathname);
+    } catch { /* ignore */ }
+  }, []);
   const tRef = useRef<any>(null);
 
   useEffect(() => { try { localStorage.removeItem('sd_return'); } catch { /* ignore */ } }, []);
@@ -874,7 +953,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const load = useCallback(async (quiet?: boolean) => {
     try {
       const j = await api('desk_list');
-      setLeads(j.leads || []); setMeta(j.meta || {}); setMe(j.me || { email, owner: false }); setTeam(j.team || []); setStaff(j.staff || []);
+      setLeads(j.leads || []); setMeta(j.meta || {}); setMe(j.me || { email, owner: false }); setTeam(j.team || []); setStaff(j.staff || []); if (j.pushKey) setPushKey(j.pushKey);
       setState('ok');
     } catch (e: any) { if (!quiet) { setState('err'); setErr(e.message); } }
   }, [email]);
@@ -937,15 +1016,18 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
         <div className="sd-top">
           <div className="t">Indi IT <span>sales desk</span></div>
           <div className="meta"><span className={'sd-dot ' + scanState} />{meta.lastScanAt ? 'Read ' + ago(meta.lastScanAt) : 'Not read yet'}</div>
+          <button className="sd-bell" aria-label="Notifications" onClick={() => setBell(true)}><Ico n="bell" s={20} />{pushState() !== 'on' && <i />}</button>
           <button className="me" title={'Signed in as ' + me.email + '. Tap to sign out.'} onClick={() => { if (window.confirm('Sign out of the sales desk on this phone?')) onSignOut(); }}>{(me.email || '?')[0].toUpperCase()}</button>
         </div>
         <div className="sd-wrap">
+          {bell && <NotifySheet pushKey={pushKey} say={say} onClose={() => setBell(false)} />}
+          {state === 'ok' && tab === 'today' && pushState() === 'off' && <button className="sd-pushban" onClick={() => setBell(true)}><Ico n="bell" s={20} /><span><b>Turn on notifications</b><br />Hear when a lead writes, when something is ready to send, and get a quick practice question when it is quiet.</span></button>}
           {state === 'load' && <div className="sd-empty"><span className="sd-spin" /></div>}
           {state === 'err' && <div className="sd-card"><h3>Could not load the desk</h3><p className="hint" style={{ margin: '6px 0 10px' }}>{err}</p><button onClick={() => load()}>Try again</button></div>}
           {state === 'ok' && tab === 'today' && <Today queue={queue} all={active} meta={meta} save={save} say={say} onOpen={setOpen} />}
           {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
-          {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} />}
+          {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
           {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
@@ -1408,8 +1490,9 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
 }
 
 /* ── Playbook ── */
-function Playbook({ meta, me, say, setMeta }: any) {
-  const [s, setS] = useState('res');
+function Playbook({ meta, me, say, setMeta, start }: any) {
+  const [s, setS] = useState(start || 'res');
+  useEffect(() => { if (start) setS(start); }, [start]);
   const secs: [string, string][] = [['res', 'Show & share'], ['scn', 'What they say'], ['method', 'Method'], ['think', 'How to think'], ['calls', 'Calls'], ['follow', 'Follow-ups'], ['score', 'Close chance'], ['drill', 'Practice'], ['res', 'Resources']];
   return (<>
     <div><h1>Playbook</h1><p className="hint">What to say in every situation, how to think, and practice</p></div>

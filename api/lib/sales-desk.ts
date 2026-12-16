@@ -18,6 +18,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { AuthResult } from "./auth.js";
+import webpush from "web-push";
 
 const DESK_TASK_TOKEN_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
 const LEAD_PREFIX = "idesk_lead_";
@@ -100,6 +101,85 @@ function addSent(lead: Json, items: any[], by: string, via: string) {
     list.push({ u, t, at, by, via, text: !!x.text });
   }
   lead.sent = list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-60);
+}
+
+/* ── Phone notifications (Web Push) ──
+   Everyone who added the desk to their home screen and turned notifications on gets:
+   events right away (a lead is waiting for a reply, something they asked for is ready), and every
+   2 hours (called by the cloud maker) one nudge: the most useful thing to do now, or a practice
+   question when the desk is quiet. Only inside each person's working hours, in their own time zone.
+   The key pair is made once and kept in the database, never in the public code. */
+const SUBS_KEY = "idesk_subs", VAPID_KEY = "idesk_vapid";
+async function vapid(db: Db): Promise<{ pub: string; priv: string }> {
+  let v = await readKey(db, VAPID_KEY);
+  if (!v || !v.pub || !v.priv) { const k = webpush.generateVAPIDKeys(); v = { pub: k.publicKey, priv: k.privateKey, at: nowIso() }; await writeKey(db, VAPID_KEY, v); }
+  return v;
+}
+function hourIn(tz: string): number { try { return Number(new Date().toLocaleString("en-US", { timeZone: tz || "Asia/Kolkata", hour: "numeric", hour12: false })) % 24; } catch { return Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false })) % 24; } }
+function inHours(s: Json): boolean { const h = hourIn(s.tz); const a = Number(s.from ?? 9), b = Number(s.to ?? 23); return a === b ? true : a < b ? h >= a && h < b : h >= a || h < b; }
+type Note = { title: string; body: string; url: string; tag: string; kind: "event" | "nudge" | "practice" | "test" };
+async function notify(db: Db, who: (s: Json) => boolean, note: Note): Promise<number> {
+  const subs: Json[] = (await readKey(db, SUBS_KEY)) || [];
+  if (!subs.length) return 0;
+  const v = await vapid(db);
+  const day = new Date().toISOString().slice(0, 10); let sent = 0; let changed = false;
+  for (const s of subs) {
+    if (s.off || !who(s)) continue;
+    if (note.kind !== "test" && !inHours(s)) continue;
+    const last: Json = s.last || {}; const now = Date.now();
+    if (s.day !== day) { s.day = day; s.cnt = 0; s.pcnt = 0; }
+    if (note.kind === "nudge" && now - (Date.parse(last.nudge || "") || 0) < 100 * 60e3) continue;
+    if (note.kind === "practice" && (now - (Date.parse(last.practice || "") || 0) < 230 * 60e3 || (s.pcnt || 0) >= 3)) continue;
+    if ((s.cnt || 0) >= 14 && note.kind !== "test") continue;
+    try {
+      await webpush.sendNotification(s.sub, JSON.stringify({ title: clip(note.title, 80), body: clip(note.body, 180), url: note.url, tag: note.tag }), { TTL: 3 * 3600, urgency: note.kind === "event" ? "high" : "normal", vapidDetails: { subject: "https://seoseason.com/sales-desk", publicKey: v.pub, privateKey: v.priv } });
+      sent++; s.cnt = (s.cnt || 0) + 1; s.last = { ...last, [note.kind]: nowIso(), any: nowIso() }; if (note.kind === "practice") s.pcnt = (s.pcnt || 0) + 1; changed = true;
+    } catch (e: any) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { s.gone = true; changed = true; } }
+  }
+  if (changed) await writeKey(db, SUBS_KEY, subs.filter((s) => !s.gone));
+  return sent;
+}
+const forLead = (l: Json) => (s: Json) => !l.owner || s.email === l.owner || isOwnerEmail(s.email);
+function leadName(l: Json): string { return String(l.name || bizName(l) || l.place || "A lead").slice(0, 40); }
+async function practicePool(meta: Json): Promise<Note[]> {
+  const out: Note[] = [];
+  for (const t of (Array.isArray(meta.tips) ? meta.tips : []).slice(-12)) if (t && t.t) out.push({ title: clip(t.t, 80), body: clip(t.body || "", 180), url: "/sales-desk?tab=book" + (t.s ? "&s=" + encodeURIComponent(t.s) : ""), tag: "practice", kind: "practice" });
+  for (const x of (Array.isArray(meta.scen) ? meta.scen : []).slice(-10)) if (x && x.t) out.push({ title: "New this week: what would you reply?", body: "The lead says: " + clip(x.t, 120) + ". Think of your reply, then tap to see the best one.", url: "/sales-desk?tab=book&s=scn", tag: "practice", kind: "practice" });
+  try {
+    const C: any = await import("../../src/pages/salesdesk/content.js");
+    for (const x of (C.SCN || [])) out.push({ title: "What would you reply?", body: "The lead says: " + clip(String(x.t).replace(/^"|"$/g, ""), 110) + ". Think first, then tap to check.", url: "/sales-desk?tab=book&s=scn", tag: "practice", kind: "practice" });
+    for (const d of (C.DRILLS || [])) out.push({ title: "Quick practice", body: clip(d.q, 170), url: "/sales-desk?tab=book&s=drill", tag: "practice", kind: "practice" });
+    for (const t of (C.THINK || [])) out.push({ title: "How to think: " + clip(t[0], 60), body: clip(t[1], 170), url: "/sales-desk?tab=book&s=think", tag: "practice", kind: "practice" });
+  } catch { /* the built-in playbook is optional here */ }
+  return out;
+}
+/* The one most useful thing for this person now. */
+function nudgeFor(email: string, leads: Json[]): Note | null {
+  const mine = (l: Json) => !l.owner || l.owner === email || isOwnerEmail(email);
+  const open = leads.filter((l) => l.stage !== "lost" && l.stage !== "won" && mine(l));
+  const now = Date.now();
+  const waiting = open.filter((l) => l.waiting === "us" || l.missedCall).sort((a, b) => (Date.parse(a.lastLeadAt || "") || 0) - (Date.parse(b.lastLeadAt || "") || 0));
+  if (waiting.length) { const l = waiting[0]; return { title: waiting.length === 1 ? leadName(l) + " is waiting for your reply" : waiting.length + " leads are waiting for a reply", body: (l.missedCall ? leadName(l) + " called and nobody called back. " : "Oldest: " + leadName(l) + ". ") + "Open the desk for the exact message to send.", url: "/sales-desk?lead=" + l.id, tag: "waiting", kind: "nudge" }; }
+  const ready = open.map((l) => ({ l, d: (l.docs || []).find((d: Json) => d.at && now - Date.parse(d.at) < 3 * 864e5 && !(l.sent || []).some((x: Json) => x.u === d.url)) })).filter((x) => x.d);
+  if (ready.length) { const { l, d } = ready[0]; return { title: "Ready to send to " + leadName(l), body: clip(d.title, 120) + ". It is on their card with Show, Download and Send.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "nudge" }; }
+  const due = open.filter((l) => l.followAt && Date.parse(l.followAt) <= now);
+  if (due.length) { const l = due[0]; return { title: due.length === 1 ? "Follow-up due: " + leadName(l) : due.length + " follow-ups are due", body: "A short, friendly nudge with one question. The desk has the words ready.", url: "/sales-desk?lead=" + l.id, tag: "follow", kind: "nudge" }; }
+  return null;
+}
+export async function deskNudge(db: Db): Promise<Json> {
+  const subs: Json[] = (await readKey(db, SUBS_KEY)) || [];
+  if (!subs.length) return { people: 0, sent: 0 };
+  const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
+  const pool = await practicePool(meta || {});
+  const emails = Array.from(new Set(subs.filter((s) => !s.off).map((s) => s.email)));
+  let sent = 0; const what: string[] = [];
+  const slot = Math.floor(Date.now() / (2 * 36e5));
+  for (const [i, em] of emails.entries()) {
+    const n = nudgeFor(em, leads);
+    if (n) { const c = await notify(db, (s) => s.email === em, n); sent += c; if (c) what.push(em.split("@")[0] + ": " + n.title); continue; }
+    if (pool.length) { const p0 = pool[(slot + i * 7) % pool.length]; const c = await notify(db, (s) => s.email === em, p0); sent += c; if (c) what.push(em.split("@")[0] + ": practice"); }
+  }
+  return { people: emails.length, sent, what };
 }
 
 async function allLeads(db: Db): Promise<Json[]> {
@@ -316,7 +396,27 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       if (who.owner) staff = rows.map((s: any) => ({ name: s.name || String(s.email).split("@")[0], email: String(s.email).toLowerCase(), role: s.role || "", onDesk: onDesk(s), photo: /^https:\/\//.test(String(s.avatar_url || s.photo_url || "")) ? String(s.avatar_url || s.photo_url) : "" }))
         .sort((a: any, b: any) => Number(b.onDesk) - Number(a.onDesk) || String(a.name).localeCompare(String(b.name)));
     } catch { /* team list is optional */ }
-    return res.status(200).json({ leads: leads.map((l) => ({ ...l, needs: needsFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
+    let pushKey = ""; try { pushKey = (await vapid(db)).pub; } catch { /* push is optional */ }
+    return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, needs: needsFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
+  }
+
+  if (action === "desk_sub") {
+    const sub = body.sub;
+    if (!sub || !/^https:\/\//.test(String(sub.endpoint || "")) || !sub.keys?.p256dh || !sub.keys?.auth) return res.status(200).json({ error: "This phone did not give a notification address. Add the desk to the home screen and try again." });
+    const subs: Json[] = (await readKey(db, SUBS_KEY)) || [];
+    const rest = subs.filter((x) => x.sub?.endpoint !== sub.endpoint);
+    const from = Math.max(0, Math.min(23, Number(body.from ?? 9) || 0)), to = Math.max(0, Math.min(24, Number(body.to ?? 23) || 0));
+    const tz = /^[A-Za-z_]+\/[A-Za-z_\/]+$/.test(String(body.tz || "")) ? clip(body.tz, 50) : "Asia/Kolkata";
+    const old0 = subs.find((x) => x.sub?.endpoint === sub.endpoint) || {};
+    rest.push({ ...old0, email: who.email, sub: { endpoint: clip(sub.endpoint, 600), keys: { p256dh: clip(sub.keys.p256dh, 200), auth: clip(sub.keys.auth, 100) } }, tz, from, to: to % 24, off: !!body.off, at: nowIso() });
+    await writeKey(db, SUBS_KEY, rest.slice(-200));
+    if (body.test) await notify(db, (x) => x.sub?.endpoint === sub.endpoint, { title: "Notifications are on", body: "You will hear about leads waiting for you, material ready to send, and a practice question when it is quiet.", url: "/sales-desk", tag: "test", kind: "test" });
+    return res.status(200).json({ ok: true });
+  }
+  if (action === "desk_unsub") {
+    const subs: Json[] = (await readKey(db, SUBS_KEY)) || [];
+    await writeKey(db, SUBS_KEY, subs.filter((x) => x.sub?.endpoint !== String(body.endpoint || "")));
+    return res.status(200).json({ ok: true });
   }
 
   if (action === "desk_save") {
@@ -613,6 +713,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 1 } : { error: r0.error });
   }
 
+  if (action === "desk_nudge") return res.status(200).json({ ok: true, ...(await deskNudge(db)) });
+
   if (action === "desk_pull") {
     const leads = await allLeads(db);
     return res.status(200).json({
@@ -627,6 +729,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
     catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
     const saved: string[] = [];
+    const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = [];
     let pushLib: Json[] | null = null;
     for (const raw of (Array.isArray(data.leads) ? data.leads : []).slice(0, 12)) {
       const id = digits(raw.id || raw.phone);
@@ -641,6 +744,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.ourStatus) { lead.ourStatus = ["sent", "delivered", "read"].includes(raw.ourStatus) ? raw.ourStatus : ""; lead.ourStatusAt = nowIso(); if (raw.readAt) lead.readAt = clip(raw.readAt, 40); }
       if (raw.tz && /^[A-Za-z_]+\/[A-Za-z_]+$/.test(String(raw.tz))) lead.tz = clip(raw.tz, 40);
       if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
+      if ((raw.waiting === "us" && lead.waiting !== "us") || (raw.missedCall === true && !lead.missedCall)) events.push({ l: lead, missed: raw.missedCall === true });
       if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
       if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
       if (Array.isArray(raw.clear)) for (const k of raw.clear) if (["lastUsAt", "followAt", "readAt", "ourStatus", "prev", "waiting"].includes(k)) delete lead[k];
@@ -663,7 +767,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
       if (Array.isArray(raw.sent)) addSent(lead, raw.sent.slice(0, 20), "coach", "chat");
-      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); } }
+      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { readyAsks.push({ l: lead, a }); a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); } }
       if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "failed"; a.doneAt = nowIso(); a.note = clip(d.why, 300); } }
       if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
       lead.updatedAt = nowIso();
@@ -700,7 +804,16 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       await writeKey(db, META_KEY, meta);
       saved.push("meta");
     }
-    return res.status(200).json({ ok: true, saved, pages, at: nowIso() });
+    let pushed = 0;
+    try {
+      for (const ev of events.slice(0, 8)) {
+        const l = ev.l; if (l.stage === "lost" || l.stage === "won") continue;
+        const lastThem = ((l.chat || []) as Json[]).filter((m) => m.f === "them").slice(-1)[0];
+        pushed += await notify(db, forLead(l), { title: ev.missed ? leadName(l) + " called: call back now" : leadName(l) + " wrote to us", body: ev.missed ? "Nobody called back yet. Open the desk for what to say." : (lastThem ? "\u201C" + clip(lastThem.e || lastThem.t, 110) + "\u201D " : "") + "Tap for the exact reply.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" });
+      }
+      for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: "Ready: what you asked for " + leadName(r0.l), body: clip(r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
+    } catch { /* a failed notification never blocks saving */ }
+    return res.status(200).json({ ok: true, saved, pages, pushed, at: nowIso() });
   }
 
   return res.status(200).json({ error: "Unknown desk task action" });
