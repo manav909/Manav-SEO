@@ -345,7 +345,19 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
   const [now, setNow] = useState(Date.now());
   const [note, setNote] = useState('');
   const [show, setShow] = useState<any>(null);
+  const [rec, setRec] = useState<any>(null);
   useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
+  /* Speak the call summary: the phone types it (Web Speech, Chrome and Safari) */
+  const SR: any = typeof window !== 'undefined' ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : null;
+  const talk = () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      const r = new SR(); r.lang = 'en-IN'; r.continuous = true; r.interimResults = false;
+      r.onresult = (e: any) => { let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript + ' '; if (t) setNote(n => (n ? n.trim() + ' ' : '') + t.trim()); };
+      r.onend = () => setRec(null); r.onerror = () => { setRec(null); say('The microphone did not work. Type the notes instead.'); };
+      r.start(); setRec(r);
+    } catch { say('Speaking notes is not available on this phone. Type them instead.'); }
+  };
   const secs = t0 ? Math.floor((now - t0) / 1000) : 0;
   const mm = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
   const who = l.name || 'there'; const biz = l.biz || 'your business'; const city = l.place || '';
@@ -389,7 +401,8 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
         <div className="sd-lbl">If they say</div>
         {objections.map((x: any, k: number) => <details key={k} className="sd-obj"><summary>{x.t}</summary><p className="do">{x.do}</p><p className="sd-msg">{es && x.es ? x.es : x.en}</p></details>)}
         <div className="sd-lbl">Notes (save before you leave)</div>
-        <textarea rows={4} value={note} onChange={e => setNote(e.target.value)} placeholder="What they said, what you promised, the next step and date" />
+        <textarea rows={4} value={note} onChange={e => setNote(e.target.value)} placeholder="What they said, how interested they sounded, their doubts, what you promised, the next step and date" />
+        {SR && <button className={rec ? 'acc' : ''} onClick={talk}><Ico n="phone" s={17} /> {rec ? 'Listening... tap to stop' : 'Speak the summary (30 seconds)'}</button>}
         <button className="acc" onClick={saveNotes}>Save notes</button>
       </div>
       {show && <Viewer it={show} leadId={l.id} onClose={() => setShow(null)} />}
@@ -543,7 +556,7 @@ function Desk({ email }: { email: string }) {
     { k: 'leads', label: 'Leads', ico: 'leads', cnt: active.length },
     { k: 'check', label: 'Check chat', ico: 'check' },
     { k: 'book', label: 'Playbook', ico: 'book' },
-    { k: 'team', label: me.owner ? 'Team' : 'Progress', ico: 'team' },
+    { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const goCheck = (id: string) => { setCheckFor(id); setOpen(null); setTab('check'); };
@@ -1100,6 +1113,99 @@ function Library({ meta, me, say, setMeta }: any) {
   </>);
 }
 
+/* ── Dashboard (Manav): numbers, charts, team, scans ── */
+function Bars({ data, h = 120, tone = 'var(--acc)', label }: { data: { k: string; v: number; hi?: boolean }[]; h?: number; tone?: string; label: string }) {
+  const max = Math.max(1, ...data.map(d => d.v));
+  const w = 100 / Math.max(1, data.length);
+  return (
+    <figure className="sd-chart" aria-label={label}>
+      <svg viewBox={'0 0 100 ' + (h / 2)} preserveAspectRatio="none" style={{ height: h }}>
+        {data.map((d, i) => { const bh = (d.v / max) * (h / 2 - 6); return <rect key={i} x={i * w + w * 0.15} y={h / 2 - bh} width={w * 0.7} height={Math.max(bh, d.v ? 0.8 : 0)} rx={0.8} fill={d.hi ? 'var(--warn)' : tone}><title>{d.k + ': ' + d.v}</title></rect>; })}
+      </svg>
+      <div className="ax">{data.map((d, i) => <span key={i} style={{ width: w + '%' }}>{(data.length <= 14 || i % 3 === 0) ? d.k : ''}</span>)}</div>
+    </figure>
+  );
+}
+function Dashboard({ leads, meta, team }: any) {
+  const [tzv, setTzv] = useState<'us' | 'in'>('us');
+  const L = leads as Lead[];
+  const now = Date.now(); const DAY = 864e5;
+  const active = L.filter(l => l.stage !== 'won' && l.stage !== 'lost');
+  const won = L.filter(l => l.stage === 'won');
+  const lost = L.filter(l => l.stage === 'lost');
+  const waiting = active.filter(l => urgency(l).kind === 'reply').length;
+  const missed = active.filter(l => l.missedCall).length;
+  const inv = active.filter(l => l.stage === 'invoice').length;
+  const due = active.filter(l => l.followAt && Date.parse(l.followAt) <= now).length;
+  const pipe = Math.round(active.reduce((a, l) => a + (Number(l.prob) || 0) / 100 * 350, 0));
+  const first = (l: Lead) => Date.parse(l.firstAt || l.createdAt || '') || 0;
+  const week = L.filter(l => first(l) >= now - 7 * DAY).length;
+  const buyers = L.length - lost.filter(l => Number(l.prob || 0) === 0).length;
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * DAY); d.setHours(0, 0, 0, 0); return d; });
+  const perDay = days.map(d => ({ k: d.toLocaleDateString([], { day: 'numeric' }), v: L.filter(l => { const t = first(l); return t >= d.getTime() && t < d.getTime() + DAY; }).length, hi: d.getDay() === 0 || d.getDay() === 6 }));
+  const exact = L.filter(l => l.firstExact && l.firstAt);
+  const hourOf = (iso: string) => Number(new Date(iso).toLocaleString('en-US', { timeZone: tzv === 'us' ? 'America/New_York' : 'Asia/Kolkata', hour: 'numeric', hour12: false })) % 24;
+  const perHour = Array.from({ length: 24 }, (_, h) => ({ k: String(h), v: exact.filter(l => hourOf(l.firstAt) === h).length }));
+  const peak = perHour.reduce((a, b) => (b.v > a.v ? b : a), perHour[0]);
+  const funnel = STAGES.map(s0 => ({ ...s0, n: L.filter(l => (l.stage || 'new') === s0.k).length }));
+  const bands = ['Hot', 'Warm', 'Cool', 'Cold'].map(b => ({ b, n: active.filter(l => (l.band || band(l.prob)) === b).length }));
+  const langs = [['EN', 'English'], ['ES', 'Spanish']].map(([k, n]) => ({ n, v: L.filter(l => l.lang === k).length }));
+  const logs = L.flatMap(l => (l.log || []).map((g: any) => ({ ...g, lead: l })));
+  const people = Array.from(new Set(logs.map(g => g.by).filter((b: string) => b && b !== 'coach' && b !== 'system'))) as string[];
+  const teamRows = [...team.map((t: any) => t.email), ...people.filter(p => !team.some((t: any) => t.email === p))].map((email: string) => {
+    const mine = logs.filter(g => g.by === email);
+    const today = mine.filter(g => Date.parse(g.at) >= new Date().setHours(0, 0, 0, 0));
+    const t = team.find((x: any) => x.email === email);
+    return { email, name: t?.name || email.split('@')[0], leads: active.filter(l => l.owner === email).length, sent: mine.filter(g => /Sent the suggested/.test(g.what)).length, today: today.length, last: mine[0]?.at || '', won: won.filter(l => l.owner === email).length };
+  });
+  const scanAge = meta.lastScanAt ? (now - Date.parse(meta.lastScanAt)) / 36e5 : 99;
+  const pages = L.reduce((a, l) => a + (l.docs || []).length, 0);
+  const checks = L.reduce((a, l) => a + (l.gchecks || []).length, 0);
+  const K = (v: any, label: string, note: string, tone = '') => <div className={'sd-kpi ' + tone}><b className="mono">{v}</b><span>{label}</span><small>{note}</small></div>;
+  return (
+    <div className="sd-dash">
+      <div className="sd-kpis">
+        {K(L.length, 'Leads in total', week + ' came in the last 7 days')}
+        {K(waiting + missed, 'Waiting on us now', missed + ' missed calls, ' + waiting + ' unanswered', waiting + missed ? 'bad' : 'ok')}
+        {K(due, 'Follow-ups due', 'Nudges the team owes today', due ? 'warn' : 'ok')}
+        {K(inv, 'Invoices out', 'Sent, not paid yet', inv ? 'warn' : '')}
+        {K(won.length, 'Won', '$' + (won.length * 350).toLocaleString() + ' at the $350 foundation', won.length ? 'ok' : '')}
+        {K('$' + pipe.toLocaleString(), 'Expected pipeline', 'Each active lead x its close chance x $350')}
+      </div>
+      <div className="sd-grid2">
+        <div className="sd-card"><div className="sd-row"><h3>Leads per day</h3><span className="hint">Last 14 days, by first message. Weekends in amber.</span></div><Bars data={perDay} label="Leads per day" /></div>
+        <div className="sd-card">
+          <div className="sd-row"><h3>When leads arrive</h3><div className="sd-sp" /><div className="sd-seg"><button className={tzv === 'us' ? 'on' : ''} onClick={() => setTzv('us')}>US Eastern</button><button className={tzv === 'in' ? 'on' : ''} onClick={() => setTzv('in')}>India</button></div></div>
+          {exact.length ? <><Bars data={perHour} label="Leads by hour" tone="var(--run)" /><p className="hint">Peak hour: {peak.k}:00 {tzv === 'us' ? 'US Eastern' : 'India time'}, from {exact.length} leads with an exact first-message time. Staff the desk around it.</p></>
+            : <p className="hint">Appears once the chat scan has saved exact first-message times.</p>}
+        </div>
+        <div className="sd-card"><h3>Pipeline by stage</h3>
+          <div className="sd-hbars">{funnel.filter(f => f.n).map(f => <div key={f.k}><span>{f.label}</span><i style={{ width: (f.n / Math.max(1, L.length) * 100) + '%' }} className={f.tone} /><b className="mono">{f.n}</b></div>)}</div>
+        </div>
+        <div className="sd-card"><h3>Chance to close (active leads)</h3>
+          <div className="sd-hbars">{bands.map(x => <div key={x.b}><span>{x.b}</span><i style={{ width: (x.n / Math.max(1, active.length) * 100) + '%' }} className={x.b === 'Hot' ? 'bad' : x.b === 'Warm' ? 'warn' : x.b === 'Cool' ? 'run' : ''} /><b className="mono">{x.n}</b></div>)}</div>
+          <p className="hint" style={{ marginTop: 8 }}>{langs.map(x => x.v + ' ' + x.n).join(', ')}. {lost.length} closed, of which {lost.filter(l => Number(l.prob || 0) === 0).length} were never buyers (job seekers, shoppers, sellers). Real buyer leads: {buyers}.</p>
+        </div>
+      </div>
+      <div className="sd-card">
+        <h3>Team today</h3>
+        {teamRows.length ? <div className="sd-tbl" style={{ marginTop: 8 }}>{teamRows.map(r => <div key={r.email}><span className="sd-row" style={{ gap: 10, flexWrap: 'nowrap' }}><span className="sd-av" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 12, background: 'hsl(' + hue(r.email) + ' 55% 45%)' }}>{r.name.split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</span><span><b>{r.name}</b><br /><span className="hint">{r.leads} leads, {r.sent} messages sent, {r.won} won{r.last ? ', last active ' + ago(r.last) : ''}</span></span></span><b className="mono">{r.today} today</b></div>)}</div>
+          : <p className="hint">Activity shows here once your salespeople are added and start working leads.</p>}
+      </div>
+      <div className="sd-card">
+        <h3>The engine</h3>
+        <div className="sd-tbl" style={{ marginTop: 8 }}>
+          <div><span>Chat scans (10:17 am and 6:17 pm India time)</span><span className={'sd-chip ' + (scanAge < 14 ? 'ok' : 'warn')}>{meta.lastScanAt ? 'Last ' + ago(meta.lastScanAt) + ', ' + (meta.scans || 1) + ' so far' : 'First run due'}</span></div>
+          <div><span>Client-ready pages made</span><b className="mono">{pages}</b></div>
+          <div><span>US Google checks saved</span><b className="mono">{checks}</b></div>
+          <div><span>Chats checked by the team</span><b className="mono">{L.filter(l => l.check).length}</b></div>
+        </div>
+        {meta.scanNote && <p className="hint" style={{ marginTop: 8 }}>{meta.scanNote}</p>}
+      </div>
+    </div>
+  );
+}
+
 /* ── Team (Manav) or Progress (salesperson) ── */
 function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
   const rep = meta.report || null;
@@ -1118,8 +1224,9 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
   };
   const mineWon = (leads as Lead[]).filter(l => l.stage === 'won' && (me.owner || l.owner === me.email));
   return (<>
-    <div><h1>{me.owner ? 'Team' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
-    <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>
+    <div><h1>{me.owner ? 'Dashboard' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
+    {me.owner && <Dashboard leads={leads} meta={meta} team={team} />}
+    {!me.owner && <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>}
     {rep && (
       <div className="sd-card">
         <div className="sd-row"><h3>What the chats show</h3><div className="sd-sp" /><span className="hint">{rep.at}</span></div>

@@ -282,6 +282,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       for (const f of ["name", "biz", "place", "lang", "niche", "site"]) if (raw[f]) lead[f] = clip(raw[f], 200);
       if (raw.lastLeadAt) lead.lastLeadAt = clip(raw.lastLeadAt, 40);
       if (raw.firstAt) lead.firstAt = clip(raw.firstAt, 40);
+      if (raw.firstExact !== undefined) lead.firstExact = !!raw.firstExact;
       /* What WhatsApp shows about them: last seen (only if their privacy allows), and our last message's ticks */
       if (raw.seenText !== undefined) { lead.seenText = clip(raw.seenText, 80); lead.seenAt = raw.seenAt ? clip(raw.seenAt, 40) : null; lead.seenRead = nowIso(); }
       if (raw.ourStatus) { lead.ourStatus = ["sent", "delivered", "read"].includes(raw.ourStatus) ? raw.ourStatus : ""; lead.ourStatusAt = nowIso(); if (raw.readAt) lead.readAt = clip(raw.readAt, 40); }
