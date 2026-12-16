@@ -136,7 +136,23 @@ async function api(action: string, data: Record<string, any> = {}) {
   return j;
 }
 
+
+/* ── Activity tracker: what each person does on the desk, for the owner's log ──
+   Batched every few seconds and sent with keepalive, so a tap that opens WhatsApp is still recorded. */
+let ACTQ: any[] = []; let actT: any = null; let CUR_LEAD = '';
+const actSeen: Record<string, number> = {};
+function act(kind: string, lead = '', what = '') {
+  ACTQ.push({ kind, lead, what: String(what).slice(0, 200) });
+  if (!actT) actT = setTimeout(flushAct, 4000);
+}
+function flushAct() {
+  if (actT) { clearTimeout(actT); actT = null; }
+  if (!ACTQ.length) return;
+  const items = ACTQ.splice(0, 30); const ss = getSess(); if (!ss) return;
+  try { fetch('/api/control', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'x-desk-session': ss.token }, body: JSON.stringify({ action: 'desk_act', items }) }).catch(() => { /* best effort */ }); } catch { /* ignore */ }
+}
 function copy(text: string, say: (s: string) => void) {
+  act('copy', CUR_LEAD, 'Copied: ' + String(text).slice(0, 80));
   try { navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Copy failed: press and hold to copy')); }
   catch { say('Copy failed: press and hold to copy'); }
 }
@@ -711,7 +727,7 @@ function SpanishCall({ l, save, say }: any) {
     };
     r.onend = () => { setListen(null); setHeard(''); };
     r.onerror = (e: any) => { setListen(null); if (e?.error !== 'no-speech' && e?.error !== 'aborted') say('The microphone stopped (' + (e?.error || 'error') + '). Tap again.'); };
-    try { r.start(); setListen(r); } catch { say('Could not start the microphone.'); }
+    try { r.start(); setListen(r); act('interp', l.id, 'Used the Spanish interpreter'); } catch { say('Could not start the microphone.'); }
   };
   const sayEs = async (en: string, esReady?: string) => {
     const t = en.trim(); if (!t && !esReady) return;
@@ -949,6 +965,29 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   useEffect(() => { try { localStorage.removeItem('sd_return'); } catch { /* ignore */ } }, []);
   const say = useCallback((s: string, undo?: string) => { setToast(s); setUndoId(undo || ''); clearTimeout(tRef.current); tRef.current = setTimeout(() => { setToast(''); setUndoId(''); }, undo ? 9000 : 2600); }, []);
   useEffect(() => { try { sessionStorage.setItem('sd_tab', tab); } catch { /* ignore */ } window.scrollTo(0, 0); }, [tab]);
+  /* Activity log: opening the desk, opening a lead, and every WhatsApp, call or download tap */
+  useEffect(() => {
+    let lastOpen = 0;
+    const opened = () => { if (Date.now() - lastOpen > 30 * 60e3) { lastOpen = Date.now(); act('signin', '', 'Opened the desk'); } };
+    opened();
+    const onVis = () => { if (document.visibilityState === 'hidden') flushAct(); else opened(); };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement)?.closest?.('a'); if (!a) return;
+      const href = a.getAttribute('href') || '';
+      const m = href.match(/wa\.me\/(\d+)(\?text=)?/);
+      const label = (a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+      if (m) { act('wa', m[1], (m[2] ? 'Opened WhatsApp with a message' : 'Opened the WhatsApp chat') + (label ? ' (' + label + ')' : '')); flushAct(); return; }
+      if (href.startsWith('tel:')) { act('call', CUR_LEAD, 'Tapped to call'); flushAct(); return; }
+      if (a.hasAttribute('download')) act('download', CUR_LEAD, 'Downloaded ' + (a.getAttribute('download') || 'a file'));
+    };
+    document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('click', onClick, true);
+    return () => { document.removeEventListener('visibilitychange', onVis); document.removeEventListener('click', onClick, true); flushAct(); };
+  }, []);
+  useEffect(() => {
+    CUR_LEAD = open || '';
+    if (open && Date.now() - (actSeen[open] || 0) > 10 * 60e3) { actSeen[open] = Date.now(); act('open', open, 'Opened the lead'); }
+  }, [open]);
 
   const load = useCallback(async (quiet?: boolean) => {
     try {
@@ -1739,6 +1778,63 @@ function TeamRow({ t, n, say, reload }: any) {
 }
 
 /* ── Team (Manav) or Progress (salesperson) ── */
+/* ── The owner's activity log: which salesperson did what, and when ── */
+const ACT_LBL: Record<string, string> = { wa: 'WhatsApp', call: 'Calls', interp: 'Spanish interpreter', sent: 'Sent material', stage: 'Stage changes', note: 'Notes', follow: 'Follow-ups set', owner: 'Assigned', ask: 'Requests', check: 'Chat checks', add: 'Leads added', edit: 'Edits', undo: 'Undo', open: 'Leads opened', copy: 'Copied', download: 'Downloads', signin: 'Opened the desk', update: 'Other' };
+const ACT_GROUPS: [string, string, string[]][] = [['all', 'All', []], ['talk', 'Replies and calls', ['wa', 'call', 'interp']], ['sent', 'Sent', ['sent']], ['stage', 'Stages', ['stage', 'owner', 'follow', 'undo']], ['note', 'Notes', ['note', 'edit']], ['ask', 'Requests and checks', ['ask', 'check', 'add']], ['open', 'Opened', ['open', 'signin', 'copy', 'download']]];
+function istDayStr(off = 0) { const d = new Date(Date.now() + 330 * 60e3 - off * 864e5); return d.toISOString().slice(0, 10); }
+function ActivityLog({ leads, team, me, onOpen }: any) {
+  const [day, setDay] = useState(istDayStr(0));
+  const [who, setWho] = useState('all');
+  const [grp, setGrp] = useState('all');
+  const [people, setPeople] = useState<any[] | null>(null);
+  const [err, setErr] = useState('');
+  const [more, setMore] = useState(60);
+  useEffect(() => { let live = true; setPeople(null); setErr(''); api('desk_activity', { day: day.replace(/-/g, '') }).then(j => { if (live) setPeople(j.people || []); }).catch(e => { if (live) setErr(e.message); }); return () => { live = false; }; }, [day]);
+  const nameFor = (em: string) => { if (me && em === me.email) return 'You'; const t = (team || []).find((x: any) => x.email === em); return t?.name || em.split('@')[0]; };
+  const leadName = (id: string) => { const l = (leads as Lead[]).find(x => x.id === id); return l ? nameOf(l) : id ? '…' + id.slice(-4) : ''; };
+  const tm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const all = (people || []).flatMap((p: any) => (p.items || []).map((it: any) => ({ ...it, email: p.email })));
+  const kinds = ACT_GROUPS.find(g => g[0] === grp)?.[2] || [];
+  const rows = all.filter((x: any) => (who === 'all' || x.email === who) && (!kinds.length || kinds.includes(x.kind))).sort((a: any, b: any) => b.at.localeCompare(a.at));
+  const summary = (people || []).map((p: any) => {
+    const it: any[] = p.items || []; const c = (ks: string[]) => it.filter(x => ks.includes(x.kind)).length;
+    const times = it.map(x => x.at).sort();
+    return { email: p.email, first: times[0], last: times[times.length - 1], leads: new Set(it.filter(x => x.lead).map(x => x.lead)).size, wa: c(['wa', 'call', 'interp']), sent: c(['sent']), stage: c(['stage']), notes: c(['note']), asks: c(['ask', 'check']) };
+  }).sort((a: any, b: any) => (b.wa + b.sent + b.stage) - (a.wa + a.sent + a.stage));
+  const csv = () => {
+    const q = (v: any) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const body = ['Time,Person,Email,Action,Lead,Phone,Details', ...rows.slice().reverse().map((x: any) => [new Date(x.at).toLocaleString(), nameFor(x.email), x.email, ACT_LBL[x.kind] || x.kind, leadName(x.lead), x.lead, x.what].map(q).join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = 'sales-desk-activity-' + day + '.csv'; a.click();
+  };
+  return (
+    <div className="sd-card sd-actlog">
+      <div className="sd-row"><h3 style={{ flex: 1 }}>Who did what</h3>{rows.length > 0 && <button className="small ghost" onClick={csv}><Ico n="down" s={16} /> CSV</button>}</div>
+      <div className="sd-grid2">
+        <label><span className="sd-lbl">Day</span><input type="date" value={day} max={istDayStr(0)} onChange={e => e.target.value && setDay(e.target.value)} /></label>
+        <label><span className="sd-lbl">Person</span><select value={who} onChange={e => setWho(e.target.value)}><option value="all">Everyone</option>{(people || []).map((p: any) => <option key={p.email} value={p.email}>{nameFor(p.email)}</option>)}</select></label>
+      </div>
+      <div className="sd-row" style={{ gap: 6, flexWrap: 'wrap' }}><button className={'small' + (day === istDayStr(0) ? '' : ' ghost')} onClick={() => setDay(istDayStr(0))}>Today</button><button className={'small' + (day === istDayStr(1) ? '' : ' ghost')} onClick={() => setDay(istDayStr(1))}>Yesterday</button></div>
+      {err && <p className="sd-wait">{err}</p>}
+      {!people && !err && <div className="sd-empty"><span className="sd-spin" /></div>}
+      {people && people.length === 0 && <p className="hint">Nobody used the desk on this day yet. Actions are recorded from 16 Dec 2026.</p>}
+      {summary.length > 0 && <div className="sd-actsum">{summary.map((p: any) => (
+        <button key={p.email} className={'sd-actp' + (who === p.email ? ' on' : '')} onClick={() => setWho(who === p.email ? 'all' : p.email)}>
+          <div className="sd-row"><b>{nameFor(p.email)}</b><span className="hint">{p.first ? tm(p.first) + ' to ' + tm(p.last) : ''}</span></div>
+          <div className="sd-actn"><span><b className="mono">{p.leads}</b>leads touched</span><span><b className="mono">{p.wa}</b>WhatsApp and calls</span><span><b className="mono">{p.sent}</b>sent</span><span><b className="mono">{p.stage}</b>stages</span><span><b className="mono">{p.notes}</b>notes</span><span><b className="mono">{p.asks}</b>requests and checks</span></div>
+        </button>))}</div>}
+      {people && people.length > 0 && <>
+        <div className="sd-seg sd-actg">{ACT_GROUPS.map(g => <button key={g[0]} className={grp === g[0] ? 'on' : ''} onClick={() => setGrp(g[0])}>{g[1]}</button>)}</div>
+        <ul className="sd-actfeed">{rows.slice(0, more).map((x: any, k: number) => <li key={k}>
+          <span className="t mono">{tm(x.at)}</span>
+          <span className="w"><b>{nameFor(x.email)}</b> {x.what}{x.lead && <> {'\u00B7'} <button className="lk" onClick={() => onOpen(x.lead)}>{leadName(x.lead)}</button></>}</span>
+        </li>)}</ul>
+        {rows.length > more && <button className="ghost" onClick={() => setMore(more + 100)}>Show more ({rows.length - more})</button>}
+        {rows.length === 0 && <p className="hint">Nothing of this kind on this day.</p>}
+        <p className="hint">Opening WhatsApp is recorded when the person taps it on the desk; what they then type in WhatsApp shows up in the chat scan. Times are in your phone's time.</p>
+      </>}
+    </div>
+  );
+}
 function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
   const rep = meta.report || null;
   const [v, setV] = useState({ name: '', email: '' });
@@ -1757,6 +1853,7 @@ function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
   return (<>
     <div><h1>{me.owner ? 'Dashboard' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
     {me.owner && <Dashboard leads={leads} meta={meta} team={team} />}
+    {me.owner && <ActivityLog leads={leads} team={team} me={me} onOpen={onOpen} />}
     {!me.owner && <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>}
     {rep && (
       <div className="sd-card">

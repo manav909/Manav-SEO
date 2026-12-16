@@ -182,6 +182,28 @@ export async function deskNudge(db: Db): Promise<Json> {
   return { people: emails.length, sent, what };
 }
 
+/* ── Activity log: which salesperson did what, when ──
+   One record per person per India day (idesk_act_<YYYYMMDD>_<id>), so two people never overwrite each
+   other. Server actions (stage, sends, notes, requests, checks) are added here; taps the server cannot see
+   (opening WhatsApp to reply or call, opening a lead, copying, downloading) come from the desk. */
+const ACT_PREFIX = "idesk_act_";
+const ACT_KINDS = ["stage", "sent", "note", "follow", "owner", "ask", "check", "add", "edit", "undo", "call", "open", "wa", "copy", "download", "interp", "signin", "update"];
+function istDay(d = new Date()): string { return new Date(d.getTime() + 330 * 60e3).toISOString().slice(0, 10).replace(/-/g, ""); }
+function kindOfLog(what: string): string {
+  if (/^Stage:/.test(what)) return "stage"; if (/^Sent/.test(what)) return "sent"; if (/^Follow-up/.test(what)) return "follow";
+  if (/^(Given to|Unassigned)/.test(what)) return "owner"; if (/^(Asked for|Cancelled a request)/.test(what)) return "ask";
+  if (/^Undone/.test(what)) return "undo"; if (/^Saved a translated call/.test(what)) return "call"; if (/^Checked the chat/.test(what)) return "check";
+  if (/^Added to the desk/.test(what)) return "add"; return "update";
+}
+async function actLog(db: Db, email: string, items: { kind: string; lead?: string; what: string }[]) {
+  if (!email || !items.length) return;
+  const key = ACT_PREFIX + istDay() + "_" + createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 10);
+  const cur = (await readKey(db, key)) || { email: email.toLowerCase(), items: [] };
+  for (const it of items) cur.items.push({ at: nowIso(), kind: ACT_KINDS.includes(it.kind) ? it.kind : "update", lead: digits(it.lead || "") || "", what: clip(it.what, 240) });
+  cur.items = cur.items.slice(-2000);
+  await writeKey(db, key, cur);
+}
+
 async function allLeads(db: Db): Promise<Json[]> {
   const { data, error } = await db.from("bd_settings").select("key,value").like("key", LEAD_PREFIX + "%").limit(2000);
   if (error) throw new Error(error.message);
@@ -400,6 +422,19 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, needs: needsFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
   }
 
+  if (action === "desk_act") {
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).filter((x: any) => ["open", "wa", "copy", "download", "interp", "signin", "call"].includes(String(x.kind)));
+    if (items.length) await actLog(db, who.email, items.map((x: any) => ({ kind: String(x.kind), lead: String(x.lead || ""), what: clip(x.what, 200) })));
+    return res.status(200).json({ ok: true });
+  }
+  if (action === "desk_activity") {
+    if (!who.owner) return res.status(200).json({ error: "Only the owner can see the activity log" });
+    const day = /^\d{8}$/.test(String(body.day || "")) ? String(body.day) : istDay();
+    const { data, error } = await db.from("bd_settings").select("key,value").like("key", ACT_PREFIX + day + "_%").limit(200);
+    if (error) return res.status(200).json({ error: error.message });
+    return res.status(200).json({ ok: true, day, people: (data || []).map((r: any) => r.value).filter((v: any) => v && v.email) });
+  }
+
   if (action === "desk_sub") {
     const sub = body.sub;
     if (!sub || !/^https:\/\//.test(String(sub.endpoint || "")) || !sub.keys?.p256dh || !sub.keys?.auth) return res.status(200).json({ error: "This phone did not give a notification address. Add the desk to the home screen and try again." });
@@ -426,6 +461,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (!lead) return res.status(200).json({ error: "Lead not found" });
     const p: Json = body.patch || {};
     const by = who.email;
+    const t0 = nowIso();
     /* Undo: every tap that changes the lead's status keeps the state before it, so a wrong tap can be taken back */
     const SNAP = ["stage", "stageAt", "stageBy", "followAt", "missedCall", "waiting", "lastUsAt", "owner", "done", "wonAt"];
     if (p.undo) {
@@ -469,6 +505,13 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.biz !== undefined) lead.biz = clip(p.biz, 160);
     lead.updatedAt = nowIso();
     await writeKey(db, LEAD_PREFIX + id, lead);
+    try {
+      const acts = ((lead.log || []) as Json[]).filter((e) => e.by === by && e.at >= t0).reverse().map((e) => ({ kind: kindOfLog(String(e.what)), lead: id, what: String(e.what) }));
+      if (p.note) acts.push({ kind: "note", lead: id, what: "Note: " + clip(p.note, 200) });
+      if (p.name !== undefined || p.biz !== undefined) acts.push({ kind: "edit", lead: id, what: "Edited " + [p.name !== undefined ? "name" : "", p.biz !== undefined ? "business" : ""].filter(Boolean).join(" and ") });
+      if (p.sentAt && !acts.some((a) => a.kind === "sent")) acts.push({ kind: "sent", lead: id, what: "Sent the suggested message" });
+      await actLog(db, by, acts);
+    } catch { /* the log never blocks the save */ }
     return res.status(200).json({ ok: true, lead: { ...lead, needs: needsFor(lead) } });
   }
 
@@ -486,6 +529,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (body.note) lead.notes.push({ at: nowIso(), by: who.email, text: clip(body.note, 1200) });
     pushLog(lead, who.email, "Added to the desk");
     await writeKey(db, LEAD_PREFIX + id, lead);
+    try { await actLog(db, who.email, [{ kind: "add", lead: id, what: "Added a lead to the desk" }]); } catch { /* ignore */ }
     return res.status(200).json({ ok: true, lead });
   }
 
@@ -512,6 +556,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       pushLog(lead, who.email, "Checked the chat: " + result.band + " " + result.prob);
       lead.updatedAt = nowIso();
       await writeKey(db, LEAD_PREFIX + id, lead);
+      try { await actLog(db, who.email, [{ kind: "check", lead: id, what: "Checked the chat: " + result.band + " " + result.prob + "%" }]); } catch { /* ignore */ }
     }
     return res.status(200).json({ ok: true, result, lead });
   }
