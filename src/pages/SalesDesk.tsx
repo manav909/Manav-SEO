@@ -76,20 +76,20 @@ const whenTxt = (iso?: string) => {
 const waLink = (id: string, text?: string) => 'https://wa.me/' + String(id || '').replace(/\D/g, '') + (text ? '?text=' + encodeURIComponent(text) : '');
 const band = (p?: number) => (p === undefined || p === null) ? '' : p >= 70 ? 'Hot' : p >= 40 ? 'Warm' : p >= 15 ? 'Cool' : 'Cold';
 
-function urgency(l: Lead): { score: number; why: string; tone: string } {
+function urgency(l: Lead): { score: number; why: string; tone: string; kind: string } {
   const st = l.stage || 'new'; const now = Date.now();
   const p = (Number(l.prob) || 0) / 100;
-  if (st === 'won' || st === 'lost') return { score: 0, why: st === 'won' ? 'Won. Look after the client.' : 'Closed.', tone: 'ok' };
-  if (l.missedCall) return { score: 100 + p, why: 'They called and nobody answered. Call back now.', tone: 'bad' };
-  if (l.waiting === 'us' && st !== 'new') return { score: 82 + Math.min(12, (now - Date.parse(l.lastLeadAt || l.updatedAt || l.createdAt)) / 36e5) + p, why: 'They wrote ' + (ago(l.lastLeadAt) || 'last') + ' and are waiting for you. Answer first.', tone: 'bad' };
-  if (st === 'new') return { score: 88 + p, why: 'New lead. Reply within 5 minutes with one question.', tone: 'bad' };
-  if (st === 'invoice') return { score: 86 + p, why: 'Invoice sent. Get it paid today.', tone: 'warn' };
-  if (l.followAt && Date.parse(l.followAt) <= now) return { score: 70 + p, why: 'Follow-up ' + whenTxt(l.followAt) + '.', tone: 'warn' };
-  if (st === 'call') return { score: 66 + p, why: 'A call is due.', tone: 'warn' };
-  if (st === 'offer') return { score: 60 + p, why: 'Offer sent. Find out which doubt is holding them.', tone: 'run' };
-  if (st === 'check') return { score: 58 + p, why: 'Their free check is due.', tone: 'run' };
-  if (l.followAt) return { score: 12 + p, why: 'Next follow-up ' + whenTxt(l.followAt) + '.', tone: 'run' };
-  return { score: 30 + p, why: 'Waiting for their reply.', tone: 'run' };
+  if (st === 'won' || st === 'lost') return { score: 0, why: st === 'won' ? 'Won. Look after the client.' : 'Closed.', tone: 'ok', kind: 'done' };
+  if (l.missedCall) return { score: 100 + p, why: 'They called and nobody answered. Call back now.', tone: 'bad', kind: 'call' };
+  if (l.waiting === 'us' && st !== 'new') return { score: 82 + Math.min(12, (now - Date.parse(l.lastLeadAt || l.updatedAt || l.createdAt)) / 36e5) + p, why: 'They wrote ' + (ago(l.lastLeadAt) || 'last') + ' and are waiting for you.', tone: 'bad', kind: 'reply' };
+  if (st === 'new') return { score: 88 + p, why: 'New lead. Reply within 5 minutes with one question.', tone: 'bad', kind: 'reply' };
+  if (st === 'invoice') return { score: 86 + p, why: 'Invoice sent. Get it paid today.', tone: 'warn', kind: 'pay' };
+  if (l.followAt && Date.parse(l.followAt) <= now) return { score: 70 + p, why: 'Follow-up ' + whenTxt(l.followAt) + '.', tone: 'warn', kind: 'follow' };
+  if (st === 'call') return { score: 66 + p, why: 'A call is due.', tone: 'warn', kind: 'move' };
+  if (st === 'offer') return { score: 60 + p, why: 'Offer sent. Find out which doubt is holding them.', tone: 'run', kind: 'move' };
+  if (st === 'check') return { score: 58 + p, why: 'Their free check is due.', tone: 'run', kind: 'move' };
+  if (l.followAt) return { score: 12 + p, why: 'Next follow-up ' + whenTxt(l.followAt) + '.', tone: 'run', kind: 'wait' };
+  return { score: 30 + p, why: 'Waiting for their reply.', tone: 'run', kind: 'wait' };
 }
 
 function bestMessage(l: Lead): { text: string; en: string; src: string } {
@@ -111,6 +111,155 @@ async function api(action: string, data: Record<string, any> = {}) {
 function copy(text: string, say: (s: string) => void) {
   try { navigator.clipboard.writeText(text).then(() => say('Copied'), () => say('Copy failed: press and hold to copy')); }
   catch { say('Copy failed: press and hold to copy'); }
+}
+
+/* ── icons (simple line icons, drawn here) ── */
+const PATHS: Record<string, string> = {
+  today: 'M4 13h4l2 3h4l2-3h4M4 13l2.5-7h11l2.5 7v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
+  leads: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
+  check: 'M21 12a8 8 0 0 1-11.8 7L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 12l2.3 2.3L15.5 9.6',
+  book: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13v-3M8 7h7M8 11h5',
+  team: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  back: 'M15 18l-6-6 6-6',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  copy: 'M9 9h10v11H9zM5 15V4h10',
+  done: 'M5 12.5l4.5 4.5L19 7.5',
+  send: 'M21 3L3 10.5l7 2.5 2.5 7zM21 3l-11 10',
+  plus: 'M12 5v14M5 12h14',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+  screen: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  image: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5a1 1 0 1 0 0-.1',
+  video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3',
+  doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  close: 'M6 6l12 12M18 6L6 18',
+  ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+};
+function Ico({ n, s = 22 }: { n: string; s?: number }) {
+  return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={PATHS[n] || ''} /></svg>;
+}
+
+/* ── materials: show on screen during a call, or send in the chat ── */
+const KIND: Record<string, { label: string; ico: string }> = { image: { label: 'Image', ico: 'image' }, video: { label: 'Video', ico: 'video' }, pdf: { label: 'PDF', ico: 'doc' }, doc: { label: 'Document', ico: 'doc' }, ppt: { label: 'Slides', ico: 'screen' }, page: { label: 'Web page', ico: 'ext' } };
+function kindOf(it: any): string {
+  if (it.kind && KIND[it.kind]) return it.kind;
+  const u = String(it.u || it.url || '');
+  if (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(u)) return 'image';
+  if (/youtube\.com|youtu\.be|\.mp4(\?|$)/i.test(u)) return 'video';
+  if (/\.pdf(\?|$)/i.test(u)) return 'pdf';
+  if (/docs\.google\.com\/presentation|\.pptx?(\?|$)/i.test(u)) return 'ppt';
+  if (/docs\.google\.com\/document|\.docx?(\?|$)/i.test(u)) return 'doc';
+  return 'page';
+}
+function embedUrl(u: string): string {
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+  if (yt) return 'https://www.youtube.com/embed/' + yt[1];
+  if (/drive\.google\.com\/file\/d\//.test(u)) return u.replace(/\/(view|edit)[^]*$/, '/preview');
+  if (/docs\.google\.com\/(document|presentation|spreadsheets)\//.test(u)) return u.replace(/\/(edit|view|pub)[^]*$/, '/preview');
+  return u;
+}
+function libFor(meta: any, l?: Lead): any[] {
+  const out: any[] = [];
+  (l?.docs || []).forEach((d: any) => d.url && out.push({ t: d.title, u: d.url, w: d.when, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }));
+  [...(meta?.lib || []), ...(meta?.res || []), ...C.RES].forEach((r: any) => { if (r.u && /^https:\/\//.test(r.u) && !out.some(o => o.u === r.u)) out.push(r); });
+  return out;
+}
+function Materials({ items, leadId, say, onShow, onDel }: any) {
+  if (!items.length) return <p className="hint">Nothing here yet.</p>;
+  return (
+    <div className="sd-list">
+      {items.map((it: any, k: number) => {
+        const kd = KIND[kindOf(it)];
+        return (
+          <div key={k} className="sd-mat">
+            <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
+            <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{it.w && <span className="w">{it.w}</span>}</div>
+            <div className="sd-matact">
+              <button className="small" onClick={() => onShow(it)} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
+              {leadId ? <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>
+                : <button className="small" onClick={() => copy(it.u, say)}><Ico n="copy" s={16} /> Link</button>}
+              {onDel && it.id && <button className="small ghost" onClick={() => onDel(it.id)} aria-label="Remove"><Ico n="close" s={16} /></button>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function Viewer({ it, onClose, leadId }: any) {
+  const kd = kindOf(it); const u = String(it.u || '');
+  const yt = /youtube|youtu\.be/.test(u);
+  return (
+    <div className="sd-viewer" role="dialog" aria-label={it.t}>
+      <div className="vbar">
+        <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
+        <b>{it.t}</b>
+        <a className="sd-iconbtn" href={u} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab"><Ico n="ext" /></a>
+        {leadId && <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>}
+      </div>
+      <div className="vbody">
+        {kd === 'image' ? <img src={u} alt={it.t} /> : kd === 'video' && !yt ? <video src={u} controls playsInline /> : <iframe src={embedUrl(u)} title={it.t} allow="autoplay; fullscreen" />}
+      </div>
+    </div>
+  );
+}
+
+function CallHelper({ l, meta, save, say, onClose }: any) {
+  const [t0, setT0] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [note, setNote] = useState('');
+  const [show, setShow] = useState<any>(null);
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
+  const secs = t0 ? Math.floor((now - t0) / 1000) : 0;
+  const mm = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+  const who = l.name || 'there'; const biz = l.biz || 'your business'; const city = l.place || '';
+  const es = l.lang === 'ES';
+  const lines: Record<number, string[]> = {
+    0: [es ? 'Hola ' + who + ', le habla [su nombre] de Indi IT Solutions. Gracias por escribirnos sobre ' + biz + '.' : 'Hi ' + who + ', this is [your name] from Indi IT Solutions. Thanks for reaching out about ' + biz + '.', es ? '\u00BFC\u00F3mo va el negocio este mes?' : 'How is business this month?'],
+    1: ['How do customers find you today: Google, Maps, word of mouth, ads?', 'Roughly how many calls or jobs a week? What is one job worth to you?', 'Who shows up above you on Google' + (city ? ' in ' + city : '') + '?', 'What have you tried so far, and what did not work?'],
+    2: ['Share your screen: their Google and Maps result, then the 3 issues on their own site (use Show below).'],
+    3: ['The $350 one-time foundation: fixes titles, pages, schema, Google listing basics and AI search setup, live in 3 to 5 days, with a video walkthrough.', 'One price, one next step. Then stop talking and let them answer.'],
+    4: [es ? '\u00BFLe env\u00EDo la factura ahora y empezamos ma\u00F1ana?' : 'Shall I send the invoice now so we can start tomorrow?', 'Not ready? Agree a date and time for the next step before you hang up.'],
+  };
+  const objections = C.SCN.filter((x: any) => ['price', 'trust', 'close', 'calls'].includes(x.k));
+  const mats = libFor(meta, l);
+  const q = encodeURIComponent([l.biz || l.name, l.place].filter(Boolean).join(' '));
+  const saveNotes = async () => {
+    if (!note.trim()) { say('Write what they said first'); return; }
+    await save(l.id, { note: 'Call' + (t0 ? ' (' + mm + ')' : '') + ': ' + note.trim(), followAt: new Date(Date.now() + 24 * 36e5).toISOString() }, 'Notes saved. Follow-up set for tomorrow');
+    onClose();
+  };
+  return (
+    <div className="sd-viewer sd-call" role="dialog" aria-label={'Call helper for ' + nameOf(l)}>
+      <div className="vbar">
+        <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="back" /></button>
+        <b>Call: {nameOf(l)}</b>
+        <button className={'small ' + (t0 ? '' : 'acc')} onClick={() => setT0(t0 ? null : Date.now())}>{t0 ? mm + ' Stop' : 'Start timer'}</button>
+      </div>
+      <div className="cbody">
+        <div className="sd-quick">
+          <a className="small wa" href={waLink(l.id)} target="_blank" rel="noopener noreferrer"><Ico n="phone" s={16} /> Open chat to call</a>
+          {q && <a className="small" href={'https://www.google.com/search?q=' + q} target="_blank" rel="noopener noreferrer"><Ico n="search" s={16} /> Their Google result</a>}
+          {q && <a className="small" href={'https://www.google.com/maps/search/' + q} target="_blank" rel="noopener noreferrer"><Ico n="ext" s={16} /> Maps</a>}
+        </div>
+        {(l.ai?.win || l.check?.win) && <div className="sd-win"><div className="sd-lbl">How to win them</div><p className="w">{l.check?.win || l.ai?.win}</p></div>}
+        <div className="sd-lbl">The 10-minute call</div>
+        <ol className="sd-callsteps">
+          {C.CALL.map((c: any, k: number) => (
+            <li key={k}><div className="h"><span className="sd-chip">{c[0]}</span><b>{c[1]}</b></div><p className="hint">{c[2]}</p>
+              <ul>{(lines[k] || []).map((x, j) => <li key={j}>{x}</li>)}</ul></li>
+          ))}
+        </ol>
+        <div className="sd-lbl">Show or send during the call</div>
+        <Materials items={mats} leadId={l.id} say={say} onShow={setShow} />
+        <div className="sd-lbl">If they say</div>
+        {objections.map((x: any, k: number) => <details key={k} className="sd-obj"><summary>{x.t}</summary><p className="do">{x.do}</p><p className="sd-msg">{es && x.es ? x.es : x.en}</p></details>)}
+        <div className="sd-lbl">Notes (save before you leave)</div>
+        <textarea rows={4} value={note} onChange={e => setNote(e.target.value)} placeholder="What they said, what you promised, the next step and date" />
+        <button className="acc" onClick={saveNotes}>Save notes</button>
+      </div>
+      {show && <Viewer it={show} leadId={l.id} onClose={() => setShow(null)} />}
+    </div>
+  );
 }
 
 /* ── avatar ── */
@@ -140,7 +289,17 @@ export default function SalesDesk() {
     const hadMeta = !!meta; const prevRobots = meta?.content;
     if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
     meta.content = 'noindex,nofollow';
-    return () => { document.title = prev; if (meta) { if (hadMeta) meta.content = prevRobots || ''; else meta.remove(); } };
+    const added: HTMLElement[] = [];
+    const addTag = (tag: string, attrs: Record<string, string>) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); document.head.appendChild(el); added.push(el); };
+    document.querySelectorAll('link[rel="manifest"]').forEach(el => { (el as HTMLLinkElement).dataset.sdOff = '1'; el.setAttribute('rel', 'manifest-off'); });
+    addTag('link', { rel: 'manifest', href: '/sales-desk.webmanifest' });
+    addTag('link', { rel: 'apple-touch-icon', href: '/sales-desk-180.png' });
+    addTag('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+    addTag('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+    addTag('meta', { name: 'apple-mobile-web-app-title', content: 'Indi Sales' });
+    addTag('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
+    addTag('meta', { name: 'theme-color', content: '#13203d' });
+    return () => { added.forEach(el => el.remove()); document.querySelectorAll('link[data-sd-off]').forEach(el => { el.setAttribute('rel', 'manifest'); delete (el as HTMLLinkElement).dataset.sdOff; }); document.title = prev; if (meta) { if (hadMeta) meta.content = prevRobots || ''; else meta.remove(); } };
   }, []);
 
   const allowed = !!user && accessChecked && (isOwner || !!staffPermissions?.sales_desk);
@@ -240,11 +399,11 @@ function Desk({ email }: { email: string }) {
 
   const scanState = meta.lastScanAt ? (Date.now() - Date.parse(meta.lastScanAt) < 14 * 36e5 ? 'on' : 'mid') : 'off';
   const tabs: { k: Tab; label: string; ico: string; cnt?: number; alert?: boolean }[] = [
-    { k: 'today', label: 'Today', ico: '☀', cnt: queue.length, alert: queue.some(x => x.u.tone === 'bad') },
-    { k: 'leads', label: 'Leads', ico: '☎', cnt: active.length },
-    { k: 'check', label: 'Check chat', ico: '✔' },
-    { k: 'book', label: 'Playbook', ico: '☰' },
-    { k: 'team', label: me.owner ? 'Team' : 'Progress', ico: '⚑' },
+    { k: 'today', label: 'Today', ico: 'today', cnt: queue.length, alert: queue.some(x => x.u.tone === 'bad') },
+    { k: 'leads', label: 'Leads', ico: 'leads', cnt: active.length },
+    { k: 'check', label: 'Check chat', ico: 'check' },
+    { k: 'book', label: 'Playbook', ico: 'book' },
+    { k: 'team', label: me.owner ? 'Team' : 'Progress', ico: 'team' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const goCheck = (id: string) => { setCheckFor(id); setOpen(null); setTab('check'); };
@@ -254,7 +413,7 @@ function Desk({ email }: { email: string }) {
       <aside className="sd-rail">
         <div className="sd-brand">Indi IT <span>sales desk</span><small>Ad leads on WhatsApp</small></div>
         <nav className="sd-nav">
-          {tabs.map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)}><span className="ico">{t.ico}</span>{t.label}{t.cnt ? <span className={'cnt' + (t.alert ? ' alert' : '')}>{t.cnt}</span> : null}</button>)}
+          {tabs.map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)}><span className="ico"><Ico n={t.ico} s={19} /></span>{t.label}{t.cnt ? <span className={'cnt' + (t.alert ? ' alert' : '')}>{t.cnt}</span> : null}</button>)}
         </nav>
         <div className="sd-railfoot">
           <div><span className={'sd-dot ' + scanState} />Chats read {meta.lastScanAt ? ago(meta.lastScanAt) : 'not yet'}</div>
@@ -265,25 +424,26 @@ function Desk({ email }: { email: string }) {
         <div className="sd-top">
           <div className="t">Indi IT <span>sales desk</span></div>
           <div className="meta"><span className={'sd-dot ' + scanState} />{meta.lastScanAt ? 'Read ' + ago(meta.lastScanAt) : 'Not read yet'}</div>
+          <div className="me" title={me.email}>{(me.email || '?')[0].toUpperCase()}</div>
         </div>
         <div className="sd-wrap">
           {state === 'load' && <div className="sd-empty"><span className="sd-spin" /></div>}
           {state === 'err' && <div className="sd-card"><h3>Could not load the desk</h3><p className="hint" style={{ margin: '6px 0 10px' }}>{err}</p><button onClick={() => load()}>Try again</button></div>}
-          {state === 'ok' && tab === 'today' && <Today queue={queue} all={active} meta={meta} me={me} team={team} save={save} say={say} onCheck={goCheck} onOpen={setOpen} />}
-          {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
+          {state === 'ok' && tab === 'today' && <Today queue={queue} all={active} meta={meta} save={save} say={say} onOpen={setOpen} />}
+          {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
-          {state === 'ok' && tab === 'book' && <Playbook meta={meta} say={say} />}
+          {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} />}
           {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
       <nav className="sd-tabs" aria-label="Sections">
-        {tabs.map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}><span className="ico">{t.ico}</span>{t.label}{t.k === 'today' && t.cnt ? <span className="badge">{t.cnt}</span> : null}</button>)}
+        {tabs.map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}><span className="ico"><Ico n={t.ico} /></span>{t.label}{t.k === 'today' && t.cnt ? <span className="badge">{t.cnt}</span> : null}</button>)}
       </nav>
       {openLead && (
         <div className="sd-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
           <div className="in" role="dialog" aria-label={nameOf(openLead)}>
-            <div className="x"><button className="small" onClick={() => setOpen(null)}>{'←'} Back</button></div>
-            <LeadCard l={openLead} me={me} team={team} save={save} say={say} onCheck={goCheck} />
+            <div className="x"><button className="sd-iconbtn" onClick={() => setOpen(null)} aria-label="Back"><Ico n="back" /></button><Av l={openLead} /><div className="xt"><b>{nameOf(openLead)}</b><span>{'\u2026' + last4(openLead.id)} {'\u00B7'} {STAGE[openLead.stage || 'new']?.label}</span></div></div>
+            <LeadCard l={openLead} me={me} team={team} meta={meta} save={save} say={say} onCheck={goCheck} sheet onClose={() => setOpen(null)} />
           </div>
         </div>
       )}
@@ -292,43 +452,77 @@ function Desk({ email }: { email: string }) {
   );
 }
 
-/* ── Today: one lead at a time, in the order to work them ── */
-function Today({ queue, all, meta, me, team, save, say, onCheck, onOpen }: any) {
-  const [i, setI] = useState(0);
-  const [doneIds, setDoneIds] = useState<string[]>([]);
+/* ── Today: one short list, grouped by what to do, most urgent first ── */
+const GROUPS: { k: string; title: string; hint: string; tone: string }[] = [
+  { k: 'call', title: 'Call back now', hint: 'They called us and nobody answered', tone: 'bad' },
+  { k: 'reply', title: 'Reply now', hint: 'They wrote last and are waiting', tone: 'bad' },
+  { k: 'pay', title: 'Get paid', hint: 'Invoice sent, not paid yet', tone: 'warn' },
+  { k: 'follow', title: 'Follow-ups due', hint: 'We wrote last; time to nudge', tone: 'warn' },
+  { k: 'move', title: 'Keep it moving', hint: 'Free check, offer or call due', tone: 'run' },
+];
+function Today({ queue, all, meta, save, say, onOpen }: any) {
+  const [q, setQ] = useState('');
+  const [g, setG] = useState('');
+  const [pending, setPending] = useState<Record<string, boolean>>({});
   const list = queue as { l: Lead; u: any }[];
-  const idx = Math.min(i, Math.max(0, list.length - 1));
-  const cur = list[idx];
+  const norm = (x: any) => String(x || '').toLowerCase();
+  const qq = norm(q).trim(); const qd = qq.replace(/\D/g, '');
+  const shown = list.filter(({ l, u }) => (!g || u.kind === g) && (!qq || (qd.length >= 3 && String(l.id).includes(qd)) || [l.name, l.biz, l.place].some(x => norm(x).includes(qq))));
   const later = (all as Lead[]).length - list.length;
-  const next = () => setI(x => Math.min(x + 1, list.length - 1));
-  const markSent = async (l: Lead) => {
-    setDoneIds(d => d.includes(l.id) ? d : [...d, l.id]);
+  const count = (k: string) => list.filter(x => x.u.kind === k).length;
+  const sent = async (l: Lead) => {
     const follow = new Date(Date.now() + (l.stage === 'new' ? 4 : 24) * 36e5).toISOString();
-    await save(l.id, { sentAt: true, followAt: follow }, 'Saved. Follow-up set ' + whenTxt(follow));
-    next();
+    setPending(p => { const c = { ...p }; delete c[l.id]; return c; });
+    await save(l.id, { sentAt: true, followAt: follow }, 'Saved. Next follow-up ' + whenTxt(follow));
   };
   return (<>
-    <div className="sd-row">
-      <div><h1>Today</h1><p className="hint">{list.length ? list.length + ' leads need you now, most urgent first' : 'Nobody is waiting on you right now'}{later > 0 ? '. ' + later + ' more are waiting on the client.' : ''}</p></div>
-    </div>
+    <div><h1>Today</h1><p className="hint">{list.length ? list.length + ' leads need you, most urgent first' : 'Nobody is waiting on you right now'}{later > 0 ? '. ' + later + ' more are waiting on the client.' : ''}</p></div>
     {meta.ownerNote && <div className="sd-why run"><span>{meta.ownerNote}</span></div>}
-    {!list.length ? (
-      <div className="sd-card sd-empty"><b>All clear</b>New messages and due follow-ups appear here. Use Check chat after any new message.</div>
-    ) : (<>
-      <div className="sd-strip" role="list">
-        {list.map((x, k) => <button key={x.l.id} role="listitem" className={'sd-qchip' + (k === idx ? ' on' : '') + (doneIds.includes(x.l.id) ? ' done' : '')} onClick={() => setI(k)}><Av l={x.l} /><span>{nameOf(x.l)}</span><i className={x.u.tone} /></button>)}
-      </div>
-      {cur && <div className="sd-card"><LeadCard key={cur.l.id} l={cur.l} me={me} team={team} save={save} say={say} onCheck={onCheck} onSent={() => markSent(cur.l)} pos={(idx + 1) + ' of ' + list.length} /></div>}
-      <div className="sd-nav2">
-        <button onClick={() => setI(x => Math.max(0, x - 1))} disabled={idx === 0}>{'←'} Previous</button>
-        <button onClick={next} disabled={idx >= list.length - 1}>Next {'→'}</button>
-      </div>
-    </>)}
+    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a lead: name, business, city or last digits" aria-label="Find a lead" /></div>
+    <div className="sd-tiles">
+      {GROUPS.slice(0, 4).map(x => <button key={x.k} className={'sd-tile ' + x.tone + (g === x.k ? ' on' : '')} onClick={() => setG(g === x.k ? '' : x.k)} aria-pressed={g === x.k}><b className="mono">{count(x.k)}</b><span>{x.title}</span></button>)}
+    </div>
+    {g && <button className="sd-linkbtn" onClick={() => setG('')}>Showing {GROUPS.find(x => x.k === g)?.title}. Show all {list.length}</button>}
+    {!shown.length && <div className="sd-card sd-empty"><b>{list.length ? 'No lead matches' : 'All clear'}</b>{list.length ? 'Try fewer letters or the last 4 digits.' : 'New messages and due follow-ups appear here. Use Check chat after any new message.'}</div>}
+    {GROUPS.map(grp => {
+      const rows = shown.filter(x => x.u.kind === grp.k);
+      if (!rows.length) return null;
+      return (
+        <section key={grp.k} className="sd-group">
+          <div className="sd-ghead"><span className={'sd-gdot ' + grp.tone} /><h3>{grp.title}</h3><span className="sd-gcount">{rows.length}</span><span className="hint sd-ghint">{grp.hint}</span></div>
+          <div className="sd-list">
+            {rows.map(({ l, u }) => {
+              const m = bestMessage(l);
+              return (
+                <div key={l.id} className="sd-trow">
+                  <button className="sd-tmain" onClick={() => onOpen(l.id)} aria-label={'Open ' + nameOf(l)}>
+                    <Av l={l} />
+                    <span className="m">
+                      <span className="n"><span className="nm">{nameOf(l)}</span><span className="sd-tag mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="sd-chip acc">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
+                      <span className="s">{u.why}</span>
+                      <span className="s2">{m.text}</span>
+                    </span>
+                  </button>
+                  <div className="sd-tact">
+                    {pending[l.id]
+                      ? <button className="sd-round acc" onClick={() => sent(l)} aria-label={'Mark sent to ' + nameOf(l)}><Ico n="done" /></button>
+                      : <a className="sd-round wa" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer" onClick={() => setPending(p => ({ ...p, [l.id]: true }))} aria-label={'Open WhatsApp with the message for ' + nameOf(l)}><Ico n={grp.k === 'call' ? 'phone' : 'send'} /></a>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+    <p className="hint">The green button opens that chat in WhatsApp with the message typed in. Read their last message, send, come back and tap the tick. Tap a lead for its full card.</p>
   </>);
 }
 
 /* ── the lead card: the same on Today and in the lead sheet ── */
-function LeadCard({ l, me, team, save, say, onCheck, onSent, pos }: any) {
+function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }: any) {
+  const [call, setCall] = useState(false);
+  const [show, setShow] = useState<any>(null);
   const u = urgency(l);
   const m = bestMessage(l);
   const [showEn, setShowEn] = useState(false);
@@ -359,18 +553,39 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos }: any) {
 
       <div className={'sd-why ' + u.tone}><span>{u.why}</span></div>
 
+      {(ck?.win || l.ai?.win || l.ai?.next) && (
+        <div className="sd-win">
+          <div className="sd-lbl">How to win them</div>
+          <p className="w">{ck?.win || l.ai?.win || l.ai?.next}</p>
+          {(ck?.wants || l.ai?.wants) && <p><b>They want:</b> {ck?.wants || l.ai?.wants}</p>}
+          {(ck?.doubt || l.ai?.doubt) && <p><b>Their doubt:</b> {ck?.doubt || l.ai?.doubt}</p>}
+        </div>
+      )}
+
+      <button className="sd-callbtn" onClick={() => setCall(true)}><Ico n="phone" s={20} /><span><b>Call helper</b><small>Script for this lead, answers to doubts, things to show</small></span></button>
+
+      <div className="sd-facts">
+        <div><span>First contact</span><b>{(l.firstAt || l.createdAt) ? new Date(l.firstAt || l.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '?'}</b></div>
+        <div><span>Last from them</span><b>{l.lastLeadAt ? ago(l.lastLeadAt) : '?'}</b></div>
+        <div><span>Last from us</span><b>{l.lastUsAt ? ago(l.lastUsAt) : '?'}</b></div>
+        <div><span>Language</span><b>{l.lang === 'ES' ? 'Spanish' : l.lang === 'EN' ? 'English' : (l.lang || '?')}</b></div>
+        {l.site && /^https:\/\//.test(l.site) && <div className="wide"><span>Website</span><b><a href={l.site} target="_blank" rel="noopener noreferrer">{l.site.replace(/^https:\/\/(www\.)?/, '')}</a></b></div>}
+        {l.owner && <div className="wide"><span>Salesperson</span><b>{l.owner}</b></div>}
+      </div>
+
       <div>
         <div className="sd-lbl">Send this now <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{m.src}</span></div>
         <div className="sd-msgbox"><div className="sd-msg">{showEn && m.en ? m.en : m.text}</div></div>
         {m.en && <button className="small ghost" style={{ marginTop: 6 }} onClick={() => setShowEn(v => !v)}>{showEn ? 'Show the Spanish to send' : 'What it means in English'}</button>}
       </div>
-      <div className="sd-acts">
+      {!sheet && <div className="sd-acts">
         <a className="wa" role="button" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer" style={{ textAlign: 'center', textDecoration: 'none', padding: '12px 14px', borderRadius: 12, font: '700 15px var(--body)' }}>Open in WhatsApp</a>
         <button onClick={() => copy(m.text, say)}>Copy message</button>
-        <button className="acc" onClick={sent}>I sent it {'✓'}</button>
+        <button className="acc" onClick={sent}>I sent it {'\u2713'}</button>
         <button onClick={() => onCheck(l.id)}>New reply? Check chat</button>
-      </div>
-      <p className="hint">Open in WhatsApp opens this chat with the message typed in. Read their last message first, then press send.</p>
+      </div>}
+      {sheet ? <button className="sd-linkbtn" onClick={() => onCheck(l.id)}><Ico n="check" s={18} /> They replied? Check the chat for the next message</button>
+        : <p className="hint">Open in WhatsApp opens this chat with the message typed in. Read their last message first, then press send.</p>}
 
       {(l.ai?.why || ck?.summary) && (
         <div className="sd-box">
@@ -398,21 +613,10 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos }: any) {
         </ul>
       </div>
 
-      {docs.length > 0 && (
+      {libFor(meta, l).length > 0 && (
         <div>
-          <div className="sd-lbl">Ready to send to this client</div>
-          <div className="sd-list">
-            {docs.map((d: any, k: number) => (
-              <div key={k} className="sd-box">
-                <b>{d.title}</b><p className="hint" style={{ margin: '3px 0 8px' }}>{d.when}</p>
-                <div className="sd-quick">
-                  {d.url && /^https:\/\//.test(d.url) && <a className="small" href={d.url} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 11px', border: '1px solid var(--line)', borderRadius: 10, textDecoration: 'none', color: 'var(--ink)', fontWeight: 600, fontSize: 13 }}>Open</a>}
-                  {d.url && <button className="small" onClick={() => copy(d.url, say)}>Copy link</button>}
-                  {d.url && <a className="small wa" href={waLink(l.id, (d.msg ? d.msg + ' ' : '') + d.url)} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 11px', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Send on WhatsApp</a>}
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="sd-lbl">Show or send</div>
+          <Materials items={libFor(meta, l).slice(0, docs.length + 3)} leadId={l.id} say={say} onShow={setShow} />
         </div>
       )}
 
@@ -463,19 +667,42 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos }: any) {
           <ul className="sd-log" style={{ marginTop: 6 }}>{l.log.slice(0, 15).map((g: any, k: number) => <li key={k}><b>{ago(g.at)}</b> {g.what} <span>({g.by === 'coach' ? 'chat scan' : String(g.by || '').split('@')[0]})</span></li>)}</ul>
         </details>
       )}
+      {call && <CallHelper l={l} meta={meta} save={save} say={say} onClose={() => setCall(false)} />}
+      {show && <Viewer it={show} leadId={l.id} onClose={() => setShow(null)} />}
+      {sheet && (
+        <div className="sd-dock">
+          <a className="wa" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={19} /> WhatsApp</a>
+          <button onClick={() => copy(m.text, say)} aria-label="Copy message"><Ico n="copy" s={19} /></button>
+          <button className="acc" onClick={sent}><Ico n="done" s={19} /> Sent</button>
+        </div>
+      )}
     </div>
   );
 }
 
 /* ── Leads: search and filters ── */
-function Leads({ leads, me, onOpen, onAdded, say }: any) {
+function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: any) {
   const [q, setQ] = useState('');
   const [f, setF] = useState('active');
+  const [d, setD] = useState('all');
+  const [from, setFrom] = useState('');
   const [adding, setAdding] = useState(false);
+  const DAY = 864e5;
+  const startOf = (n: number) => { const t = new Date(); t.setHours(0, 0, 0, 0); return t.getTime() - n * DAY; };
+  const inDate = (l: Lead) => {
+    const t = Date.parse(l.firstAt || l.createdAt || '') || 0;
+    if (d === 'today') return t >= startOf(0);
+    if (d === 'yday') return t >= startOf(1) && t < startOf(0);
+    if (d === '7') return t >= startOf(6);
+    if (d === '30') return t >= startOf(29);
+    if (d === 'from') return !from || t >= Date.parse(from);
+    return true;
+  };
   const norm = (s: any) => String(s || '').toLowerCase();
   const list = useMemo(() => {
     const qq = norm(q).trim(); const qd = qq.replace(/\D/g, '');
     return (leads as Lead[]).filter(l => {
+      if (!inDate(l)) return false;
       if (f === 'active' && (l.stage === 'won' || l.stage === 'lost')) return false;
       if (f === 'mine' && l.owner !== me.email) return false;
       if (!['active', 'mine', 'all'].includes(f) && (l.stage || 'new') !== f) return false;
@@ -483,12 +710,24 @@ function Leads({ leads, me, onOpen, onAdded, say }: any) {
       if (qd.length >= 3 && String(l.id).includes(qd)) return true;
       return [l.name, l.biz, l.place, l.niche, l.site, ...(l.notes || []).map((n: any) => n.text)].some(x => norm(x).includes(qq));
     }).map(l => ({ l, u: urgency(l) })).sort((a, b) => b.u.score - a.u.score);
-  }, [leads, q, f, me]);
+  }, [leads, q, f, me, d, from]);
   const count = (k: string) => (leads as Lead[]).filter(l => (l.stage || 'new') === k).length;
   return (<>
     <div className="sd-row"><div><h1>Leads</h1><p className="hint">Search by name, business, city or the last digits of the number</p></div><div className="sd-sp" /><button className="small acc" onClick={() => setAdding(v => !v)}>{adding ? 'Cancel' : '+ Add lead'}</button></div>
-    {adding && <AddLead onAdded={(l: Lead) => { setAdding(false); onAdded(l); }} say={say} />}
-    <div className="sd-search"><span className="ico">{'⌕'}</span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Andy, cabinets, Houston, 8668" aria-label="Search leads" /></div>
+    {adding && <AddLead phone={q.replace(/\D/g, '').length >= 7 ? '+' + q.replace(/\D/g, '') : ''} onAdded={(l: Lead) => { setAdding(false); onAdded(l); }} say={say} />}
+    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, business, city, or type or paste a number" aria-label="Search leads" /></div>
+    {(() => {
+      const qd = q.replace(/\D/g, '');
+      if (qd.length < 7) return null;
+      const hits = (leads as Lead[]).filter(l => String(l.id).includes(qd) || qd.endsWith(String(l.id).slice(-10)));
+      if (hits.length === 1) return <div className="sd-card sd-found"><div className="sd-lbl">Found by number</div><LeadCard l={hits[0]} me={me} team={team} meta={meta} save={save} say={say} onCheck={onCheck} /></div>;
+      if (hits.length === 0) return <div className="sd-card"><b>{'+' + qd} is not on the desk yet.</b><p className="hint" style={{ margin: '4px 0 10px' }}>Add it, or paste the chat in Check chat and it is read and saved.</p><div className="sd-quick"><button className="small acc" onClick={() => setAdding(true)}>Add this lead</button><button className="small" onClick={() => onCheck('')}>Check a chat</button></div></div>;
+      return null;
+    })()}
+    <div className="sd-pills" aria-label="When they first wrote">
+      {[['all', 'Any date'], ['today', 'Today'], ['yday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['from', 'From date']].map(([k, label]) => <button key={k} className={'sd-pill' + (d === k ? ' on' : '')} onClick={() => setD(k)}>{label}</button>)}
+    </div>
+    {d === 'from' && <input type="date" value={from} onChange={e => setFrom(e.target.value)} aria-label="First wrote on or after" />}
     <div className="sd-pills">
       {[['active', 'Active'], ['mine', 'Mine'], ...STAGES.map(s => [s.k, s.label]), ['all', 'All']].map(([k, label]) => (
         <button key={k} className={'sd-pill' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{label}{STAGE[k] ? <b>{count(k)}</b> : null}</button>
@@ -513,8 +752,8 @@ function Leads({ leads, me, onOpen, onAdded, say }: any) {
   </>);
 }
 
-function AddLead({ onAdded, say }: any) {
-  const [v, setV] = useState({ name: '', phone: '', biz: '', lang: 'EN', note: '' });
+function AddLead({ onAdded, say, phone }: any) {
+  const [v, setV] = useState({ name: '', phone: phone || '', biz: '', lang: 'EN', note: '' });
   const [busy, setBusy] = useState(false);
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -606,6 +845,7 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
           </div>
           <div className={'sd-ring ' + (r.band || band(r.prob))}><span className="mono">{r.prob}</span><small>{r.band || band(r.prob)}</small></div>
         </div>
+        {r.win && <div className="sd-win"><div className="sd-lbl">How to win them</div><p className="w">{r.win}</p></div>}
         <div className="sd-box"><div className="sd-lbl">Where it stands</div><p>{r.summary}</p>{r.wants && <p style={{ marginTop: 6 }}><b>They want:</b> {r.wants}</p>}{r.doubt && <p style={{ marginTop: 4 }}><b>Holding them back:</b> {r.doubt}</p>}</div>
         <div>
           <div className="sd-lbl">Send this now</div>
@@ -628,9 +868,9 @@ function Check({ leads, preset, onDone, say, onOpen }: any) {
 }
 
 /* ── Playbook ── */
-function Playbook({ meta, say }: any) {
-  const [s, setS] = useState('scn');
-  const secs: [string, string][] = [['scn', 'What they say'], ['method', 'Method'], ['think', 'How to think'], ['calls', 'Calls'], ['follow', 'Follow-ups'], ['score', 'Close chance'], ['drill', 'Practice'], ['res', 'Resources']];
+function Playbook({ meta, me, say, setMeta }: any) {
+  const [s, setS] = useState('res');
+  const secs: [string, string][] = [['res', 'Show & share'], ['scn', 'What they say'], ['method', 'Method'], ['think', 'How to think'], ['calls', 'Calls'], ['follow', 'Follow-ups'], ['score', 'Close chance'], ['drill', 'Practice'], ['res', 'Resources']];
   return (<>
     <div><h1>Playbook</h1><p className="hint">What to say in every situation, how to think, and practice</p></div>
     <div className="sd-pills">{secs.map(([k, l]) => <button key={k} className={'sd-pill' + (s === k ? ' on' : '')} onClick={() => setS(k)}>{l}</button>)}</div>
@@ -641,7 +881,7 @@ function Playbook({ meta, say }: any) {
     {s === 'follow' && <div className="sd-list">{C.FOL.map((f: any, k: number) => <div key={k} className="sd-card"><h3>{f[0]}</h3><div className="sd-tbl" style={{ marginTop: 8 }}>{f[1].map((x: any, j: number) => <div key={j}><span>{x[1]}</span><span className="sd-chip run">{x[0]}</span></div>)}</div></div>)}</div>}
     {s === 'score' && <div className="sd-grid2"><div className="sd-card"><h3>Add up the chance to close</h3><div className="sd-tbl" style={{ marginTop: 8 }}>{C.SCORE.map((x: any, k: number) => <div key={k}><span>{x[0]}</span><b className="mono">{x[1]}</b></div>)}</div></div><div className="sd-card"><h3>What to do at each level</h3><div className="sd-tbl" style={{ marginTop: 8 }}>{C.BANDS.map((x: any, k: number) => <div key={k}><span><b>{x[1]}</b> ({x[0]})<br /><span className="hint">{x[2]}</span></span><span /></div>)}</div></div></div>}
     {s === 'drill' && <Drills />}
-    {s === 'res' && <Resources extra={meta.res || []} say={say} />}
+    {s === 'res' && <Library meta={meta} me={me} say={say} setMeta={setMeta} />}
   </>);
 }
 
@@ -650,7 +890,7 @@ function Scenarios({ extra, say }: any) {
   const all = useMemo(() => [...(extra as any[]).map(x => ({ ...x, fresh: true })), ...C.SCN], [extra]);
   const list = all.filter((x: any) => (k === 'all' || x.k === k) && (!q || (x.t + ' ' + x.mean + ' ' + x.do + ' ' + x.en).toLowerCase().includes(q.toLowerCase())));
   return (<>
-    <div className="sd-search"><span className="ico">{'⌕'}</span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="What did they say? e.g. price, call me, Spanish" /></div>
+    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="What did they say? e.g. price, call me, Spanish" /></div>
     <div className="sd-row"><div className="sd-pills" style={{ flex: 1, minWidth: 0 }}>{Object.entries(C.SCK).map(([kk, l]: any) => <button key={kk} className={'sd-pill' + (k === kk ? ' on' : '')} onClick={() => setK(kk)}>{l}</button>)}</div><button className="small" onClick={() => setEs(v => !v)}>{es ? 'English' : 'Español'}</button></div>
     <div className="sd-list">
       {list.map((x: any, i: number) => (
@@ -685,19 +925,34 @@ function Drills() {
   </>);
 }
 
-function Resources({ extra, say }: any) {
-  const items = [...(extra as any[]), ...C.RES];
-  const groups = Array.from(new Set(items.map((r: any) => r.g)));
-  return (<>{groups.map(g => (
-    <div key={g} className="sd-card"><h3>{g}</h3><div className="sd-list" style={{ marginTop: 10 }}>
-      {items.filter((r: any) => r.g === g).map((r: any, k: number) => (
-        <div key={k} className="sd-box">
-          <b>{r.t}</b><p className="hint" style={{ margin: '4px 0 8px' }}>{r.w}</p>
-          {r.u && /^https:\/\//.test(r.u) ? <div className="sd-quick"><a href={r.u} target="_blank" rel="noopener noreferrer" className="small" style={{ padding: '7px 11px', border: '1px solid var(--line)', borderRadius: 10, textDecoration: 'none', color: 'var(--ink)', fontWeight: 600, fontSize: 13 }}>Open</a><button className="small" onClick={() => copy(r.u, say)}>Copy link</button></div> : <span className="hint">{r.u ? '' : 'File kept in WhatsApp'}</span>}
-        </div>
-      ))}
-    </div></div>
-  ))}</>);
+function Library({ meta, me, say, setMeta }: any) {
+  const [show, setShow] = useState<any>(null);
+  const [v, setV] = useState({ t: '', u: '', kind: 'pdf', w: '' });
+  const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const items = libFor(meta);
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    try { const j = await api('desk_lib_add', v); setMeta(j.meta); setV({ t: '', u: '', kind: 'pdf', w: '' }); setAdding(false); say('Added'); } catch (er: any) { say(er.message); }
+    setBusy(false);
+  };
+  const del = async (id: string) => { try { const j = await api('desk_lib_del', { id }); setMeta(j.meta); say('Removed'); } catch (er: any) { say(er.message); } };
+  return (<>
+    <div className="sd-row"><p className="hint" style={{ flex: 1 }}>Show any of these full screen while you share your screen on a call, or send the link in the chat. Open a lead to send straight to them.</p><button className="small acc" onClick={() => setAdding(a => !a)}><Ico n="plus" s={16} /> {adding ? 'Cancel' : 'Add'}</button></div>
+    {adding && (
+      <form className="sd-card" onSubmit={add} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <h3>Add something to show</h3>
+        <input required value={v.u} onChange={e => setV({ ...v, u: e.target.value })} placeholder="Link (https://): Google Drive, YouTube, a PDF, slides, an image" inputMode="url" />
+        <input required value={v.t} onChange={e => setV({ ...v, t: e.target.value })} placeholder="Title, e.g. Roofing case study" />
+        <select value={v.kind} onChange={e => setV({ ...v, kind: e.target.value })}>{Object.entries(KIND).map(([k, x]) => <option key={k} value={k}>{x.label}</option>)}</select>
+        <input value={v.w} onChange={e => setV({ ...v, w: e.target.value })} placeholder="When to use it, e.g. roofers who doubt SEO works" />
+        <button className="acc" disabled={busy}>{busy ? 'Adding...' : 'Add'}</button>
+        <p className="hint">Google Drive files must be shared as 'Anyone with the link' so clients can open them.</p>
+      </form>
+    )}
+    <Materials items={items} say={say} onShow={setShow} onDel={del} />
+    {show && <Viewer it={show} onClose={() => setShow(null)} />}
+  </>);
 }
 
 /* ── Team (Manav) or Progress (salesperson) ── */

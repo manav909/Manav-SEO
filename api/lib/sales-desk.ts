@@ -79,7 +79,7 @@ const CHECK_SYSTEM = [
   "Stages you may use: new, talking, check (free check due or sent), offer, invoice, won, follow (silent, needs follow-up), call (missed or booked call), lost.",
   "Rules for the reply you write: short, warm, plain US English (or Spanish if they wrote in Spanish, then also give the English meaning), one question at a time, use their business and city if known, no em dashes or en dashes, no emojis unless they used them, never sound like a template, never invent facts about their business.",
   "Answer ONLY with JSON, no prose around it, in this shape:",
-  '{"name":"their name or business if seen, else empty","biz":"their business and city if known, else empty","lang":"EN or ES","stage":"one stage","prob":0,"band":"Hot|Warm|Cool|Cold","summary":"2 short sentences: what happened and where it stands","wants":"what the lead wants, in their terms","doubt":"the doubt or blocker, or empty","reply":"the exact next message to send now","replyEn":"English meaning if reply is Spanish, else empty","why":"one sentence: why this reply","think":"one sentence: how to think about this lead","followUp":"when to follow up if no answer, e.g. in 4 hours, tomorrow 10 am their time","callNow":false,"redFlags":["short items"],"score":[["reason","+20"]]}',
+  '{"name":"their name or business if seen, else empty","biz":"their business and city if known, else empty","lang":"EN or ES","stage":"one stage","prob":0,"band":"Hot|Warm|Cool|Cold","summary":"2 short sentences: what happened and where it stands","wants":"what the lead wants, in their terms","doubt":"the doubt or blocker, or empty","reply":"the exact next message to send now","replyEn":"English meaning if reply is Spanish, else empty","why":"one sentence: why this reply","think":"one sentence: how to think about this lead","win":"one or two sentences: what will win this lead (the need to meet, the doubt to remove, the proof or offer that closes them)","followUp":"when to follow up if no answer, e.g. in 4 hours, tomorrow 10 am their time","callNow":false,"redFlags":["short items"],"score":[["reason","+20"]]}',
 ].join("\n");
 
 async function aiCheck(chat: string, lead: Json | null): Promise<Json> {
@@ -170,6 +170,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       stage: "new", stageAt: nowIso(), stageBy: who.email, owner: who.owner ? "" : who.email,
       createdAt: nowIso(), src: "added", waiting: "us", lastLeadAt: nowIso(), notes: [], log: [],
     };
+    lead.firstAt = nowIso();
     if (body.note) lead.notes.push({ at: nowIso(), by: who.email, text: clip(body.note, 1200) });
     pushLog(lead, who.email, "Added to the desk");
     await writeKey(db, LEAD_PREFIX + id, lead);
@@ -193,6 +194,26 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       await writeKey(db, LEAD_PREFIX + id, lead);
     }
     return res.status(200).json({ ok: true, result, lead });
+  }
+
+  if (action === "desk_lib_add") {
+    const u = clip(body.u, 500).trim();
+    if (!/^https:\/\//.test(u)) return res.status(200).json({ error: "Paste a link that starts with https://" });
+    const kinds = ["image", "video", "pdf", "doc", "ppt", "page"];
+    const item = { id: createHash("sha256").update(u + Date.now()).digest("hex").slice(0, 12), t: clip(body.t, 160) || "Untitled", u, w: clip(body.w, 400), g: clip(body.g, 60) || "Show and share", kind: kinds.includes(body.kind) ? body.kind : "page", by: who.email, at: nowIso() };
+    const meta = (await readKey(db, META_KEY)) || {};
+    meta.lib = [item, ...(Array.isArray(meta.lib) ? meta.lib : [])].slice(0, 200);
+    await writeKey(db, META_KEY, meta);
+    return res.status(200).json({ ok: true, meta });
+  }
+  if (action === "desk_lib_del") {
+    const meta = (await readKey(db, META_KEY)) || {};
+    const it = (meta.lib || []).find((x: Json) => x.id === body.id);
+    if (!it) return res.status(200).json({ ok: true, meta });
+    if (!who.owner && it.by !== who.email) return res.status(200).json({ error: "Only Manav or the person who added it can remove it" });
+    meta.lib = (meta.lib || []).filter((x: Json) => x.id !== body.id);
+    await writeKey(db, META_KEY, meta);
+    return res.status(200).json({ ok: true, meta });
   }
 
   if (action === "desk_meta_note" && who.owner) {
@@ -247,6 +268,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       const lead: Json = (await readKey(db, LEAD_PREFIX + id)) || { id, phone: id, createdAt: nowIso(), src: "ad", notes: [], log: [], stage: "new", stageAt: nowIso(), stageBy: "coach" };
       for (const f of ["name", "biz", "place", "lang", "niche", "site"]) if (raw[f]) lead[f] = clip(raw[f], 200);
       if (raw.lastLeadAt) lead.lastLeadAt = clip(raw.lastLeadAt, 40);
+      if (raw.firstAt) lead.firstAt = clip(raw.firstAt, 40);
       if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
       if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
       if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
@@ -255,7 +277,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const a = raw.ai;
         lead.ai = {
           at: nowIso(), why: clip(a.why, 900), next: clip(a.next, 500), msg: clip(a.msg, 1500), msgEn: clip(a.msgEn, 1500),
-          coach: clip(a.coach, 600), steps: (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s: any) => clip(s, 300)),
+          coach: clip(a.coach, 600), win: clip(a.win, 600), wants: clip(a.wants, 300), doubt: clip(a.doubt, 300), steps: (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s: any) => clip(s, 300)),
           research: (Array.isArray(a.research) ? a.research : []).slice(0, 6).map((s: any) => clip(s, 500)),
         };
         if (a.prob !== undefined) { lead.prob = Math.max(0, Math.min(100, Number(a.prob) || 0)); lead.band = clip(a.band, 10); }
@@ -287,7 +309,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     if (data.meta && typeof data.meta === "object") {
       const meta = (await readKey(db, META_KEY)) || {};
       if (data.meta.report) meta.report = data.meta.report;
-      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
+      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
       if (Array.isArray(data.meta.scen)) {
         const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
         for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });

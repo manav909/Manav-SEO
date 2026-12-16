@@ -1,0 +1,22 @@
+{
+ "name": "Indi IT sales desk",
+ "short_name": "Indi Sales",
+ "start_url": "/sales-desk",
+ "scope": "/sales-desk",
+ "display": "standalone",
+ "background_color": "#0b111e",
+ "theme_color": "#13203d",
+ "icons": [
+  {
+   "src": "/sales-desk-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/sales-desk-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
