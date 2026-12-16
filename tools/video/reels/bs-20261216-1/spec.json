@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_fenrir",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 31,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "AUTO, PET OR REPAIR SHOP?",
+   "lines": [
+    "Did Google Maps",
+    "*just call you?*"
+   ],
+   "n": "Did Google Maps just call your shop? It may have been Ask Maps."
+  },
+  {
+   "f": "poster",
+   "pal": "paper",
+   "kicker": "SINCE NOV 16, 2026",
+   "lines": [
+    "Ask Maps can call",
+    "*to find open slots*"
+   ],
+   "n": "Since November sixteenth, Ask Maps can call US beauty, pet care, auto and home repair businesses to find a customer an open slot."
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "Be ready for the call",
+   "items": [
+    "Answer in business hours",
+    "Set holiday hours on Google",
+    "List services with prices"
+   ],
+   "n": "So answer the phone in business hours, set your holiday hours on Google, and list your services in plain words, with prices."
+  },
+  {
+   "f": "cta",
+   "pal": "paper",
+   "headline": "Is Google showing you right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this. And get a free check at businesssanta dot com."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Google",
+   "called you?"
+  ],
+  "sub": "Ask Maps calls US shops for open slots",
+  "pal": "navy"
+ }
+}
