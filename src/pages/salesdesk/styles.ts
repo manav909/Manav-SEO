@@ -227,4 +227,6 @@ export const CSS = [
 '.sd-eslines{display:flex;flex-direction:column;gap:6px;margin-top:8px}.sd .sd-eslines button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px}.sd-eslines b{font:600 14px var(--body)}.sd-eslines span{font:500 12.5px var(--body);color:var(--muted)}',
 '.sd-esnote{display:block;font-size:12.5px;line-height:1.4;color:var(--sub);background:var(--accbg);border-radius:8px;padding:6px 8px;margin-top:4px}.sd-esnote b{color:var(--acc)}',
 '.sd-chat .b p.en{font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}',
+'.sd-tip{font-size:13px;color:var(--sub);margin-top:8px;padding-left:10px;border-left:3px solid var(--acc)}',
+'.sd-matmsg{display:block;font-size:13.5px;line-height:1.45;background:var(--okbg);border-radius:10px 10px 10px 3px;padding:7px 10px;margin:6px 0 2px;color:var(--ink)}.sd-matmsg i{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:3px}',
 ].join('\n');

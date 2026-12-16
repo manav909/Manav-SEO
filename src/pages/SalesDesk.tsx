@@ -189,6 +189,7 @@ function embedUrl(u: string): string {
    these preview in the viewer; everything else opens in a new tab. */
 function canEmbed(it: any): boolean {
   const u = String(it.u || ''); const k = kindOf(it);
+  if (/\.(pptx?|docx?)(\?|$)/i.test(u)) return false;
   if (k === 'image' || k === 'video') return true;
   if (/^https:\/\/(www\.)?seoseason\.com\//.test(u)) return true;
   if (/drive\.google\.com\/file\/d\/|docs\.google\.com\/(document|presentation|spreadsheets)\//.test(u)) return true;
@@ -210,6 +211,13 @@ function langOk(it: any, lang: string, lib: any[] = []): boolean {
   if (lang === 'ES') { if (/-en\./.test(u)) { const es = u.replace(/-en\./, '-es.'); return !lib.some((x: any) => x.u === es); } return true; }
   return !/-es\./.test(u) && !/espa[nñ]ol/i.test(String(it.t || ''));
 }
+/* Have they written back after our first message? Until then, many people do not open pictures or
+   files from a number they have not saved, so the desk sends words first. */
+function repliedOf(l: Lead): boolean {
+  const c: any[] = Array.isArray(l.chat) ? l.chat : [];
+  if (c.length) { const firstUs = c.findIndex(m => m.f === 'us'); return firstUs >= 0 && c.slice(firstUs + 1).some(m => m.f === 'them'); }
+  return !['new', 'follow'].includes(l.stage || 'new') || !!l.biz || !!l.site;
+}
 function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
   const full = libFor(meta); const lib = full.filter((it: any) => langOk(it, l.lang, full));
   const byU = (re: RegExp) => { const es = l.lang === 'ES'; const all = lib.filter((it: any) => re.test(String(it.u))); return all.find((it: any) => es ? /-es\./.test(it.u) : true) || all[0]; };
@@ -217,7 +225,7 @@ function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
   (l.docs || []).forEach((d: any) => d.url && add({ t: d.title, u: d.url, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }, d.when || 'Made for this lead'));
   if (l.stage === 'lost' || l.stage === 'won' || NOT_BUYER.test(String(l.biz || ''))) return { items: out, note: out.length ? '' : (l.stage === 'won' ? 'Won. Send the delivery video when the work is done.' : 'Closed lead: nothing to send.') };
   const all = [...libFor(meta)];
-  (l.picks || []).forEach((p: any) => add(all.find((it: any) => it.u === p.u) || (l.docs || []).map((d: any) => ({ t: d.title, u: d.url, msg: d.msg, kind: 'page' })).find((d: any) => d.u === p.u), p.why));
+  (l.picks || []).forEach((p: any) => { const it = all.find((x: any) => x.u === p.u) || (l.docs || []).map((d: any) => ({ t: d.title, u: d.url, msg: d.msg, msgEn: d.msgEn, en: d.en, kind: 'page' })).find((d: any) => d.u === p.u); add(it && p.msg ? { ...it, msg: p.msg, msgEn: p.msgEn || it.msgEn } : it, p.why); });
   if (out.length) return { items: out, note: '' };
   const said = (l.chat || []).filter((m: any) => m.f === 'them').map((m: any) => m.t).join(' ').toLowerCase() + ' ' + String(l.ai?.why || '').toLowerCase();
   const doubt = String(l.check?.doubt || l.ai?.doubt || '').toLowerCase();
@@ -225,17 +233,28 @@ function pickFor(meta: any, l: Lead): { items: any[]; note: string } {
   const price = /price|cost|how much|cu[aá]nto|precio|\$/.test(said) || /price|cost|expensive|budget/.test(doubt);
   if (/chatgpt|\bai\b|artificial/.test(said + ' ' + doubt)) add(byU(/ai-picks-from-maps/), 'They mentioned AI: shows why Google Maps decides what ChatGPT and Google AI recommend.');
   if (/trust|scam|real|legit|proof|results/.test(doubt)) add(byU(/local-search-statistics/), 'They doubt it works: every fact links to the original study.');
+  const replied = repliedOf(l);
+  const asked = /service|what do you (do|offer)|how does it work|how it works|info|informaci[oó]n|qu[eé] (hacen|ofrecen)|servicios/.test(said);
+  const free = byU(/free-check/);
   switch (l.stage) {
     case 'invoice': add(byU(/foundation-350/), 'Reminds them exactly what the $350 pays for.'); add(byU(/\.pdf$/), 'Something to forward to a partner before paying.'); break;
     case 'offer': add(byU(/foundation-350/), 'The offer in one picture: price and everything included.'); add(byU(/how-it-works/), 'Removes the fear of what happens after they pay.'); break;
-    case 'check': add(byU(/how-it-works/), 'Shows where the free check leads.'); break;
-    case 'call': add(byU(/how-it-works/), 'Share your screen with this on the call.'); if (price) add(byU(/foundation-350/), 'They asked about price.'); break;
-    case 'follow': if (known) add(byU(/customers-check-first/), 'A reason to reply: what their customers do before calling.'); break;
-    default: if (known) { add(byU(/how-it-works/), 'They told us their business: show the steps next.'); if (price) add(byU(/foundation-350/), 'They asked about price.'); }
-      else if (price) add(byU(/foundation-350/), 'They asked about price: answer with the picture, then ask their business.');
+    case 'check': if (known) add(byU(/how-it-works/), 'Shows where the free check leads.'); else add(free, 'We still need their website or business: this asks for it.'); break;
+    case 'call': add(byU(/call-deck-(en|es)\.pdf$/), 'Share your screen with these 6 slides on the call.'); add(byU(/how-it-works/), 'One picture of the steps, if they prefer it.'); if (!known) add(free, 'Ends the call with a clear next step: send us your website.'); if (price) add(byU(/foundation-350/), 'They asked about price.'); break;
+    case 'follow':
+      if (known) add(byU(/customers-check-first/), 'A reason to reply: what their customers do before calling.');
+      else add(free, 'A no-pressure reason to reply: a free check of their business.');
+      if (replied) add(byU(/why-get-found-(en|es)\.mp4$/), 'A fresh reason to reply: a 30-second video they can watch on the go.');
+      break;
+    default:
+      if (!known) add(free, 'The best first picture: it asks for their website or business and city, the one thing we need.');
+      if (asked || known) add(byU(/how-it-works/), asked ? 'They asked what we do: this answers it in one look.' : 'They told us their business: show the steps next.');
+      if (price) add(byU(/foundation-350/), 'They asked about price.');
+      if (known) add(byU(/customers-check-first/), 'Proof that their customers look them up online first.');
+      if (replied && (asked || known)) add(byU(/why-get-found-(en|es)\.mp4$/), 'A 30-second video: why customers must find them, what we fix, the free check.');
   }
-  if (!out.length) return { items: out, note: known ? '' : 'Nothing to send yet. Ask what business they run and in which city first: pictures sent before that read like a template. Material appears here once we know them.' };
-  return { items: out, note: '' };
+  if (!out.length) add(free, 'A free check is always a good next step.');
+  return { items: out, note: known ? '' : 'Send it with one question: what business do you run, and in which city?' };
 }
 function ChatView({ l }: { l: Lead }) {
   const [all, setAll] = useState(false);
@@ -263,7 +282,7 @@ function enOf(it: any, all: any[] = []): string {
   const twin = all.find((x: any) => x.u === String(it.u || '').replace(/-es\./, '-en.'));
   return twin ? 'The Spanish version of "' + String(twin.t).replace(/\s*\((image|imagen)[^)]*\)/i, '') + '". Same content, in Spanish.' : '';
 }
-function Materials({ items, leadId, say, onShow, onDel }: any) {
+function Materials({ items, leadId, say, onShow, onDel, textOnly }: any) {
   if (!items.length) return <p className="hint">Nothing here yet.</p>;
   return (
     <div className="sd-list">
@@ -272,12 +291,14 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
         return (
           <div key={k} className="sd-mat">
             <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
-            <div className="m"><b>{it.t}</b>{isEsItem(it) && <span className="sd-esnote"><b>Spanish.</b> {enOf(it, items) || 'Ask the desk owner what this says before sending.'}{it.msgEn ? ' Sent with: "' + it.msgEn + '"' : ''}</span>}<span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
+            <div className="m"><b>{it.t}</b>{leadId && it.msg && <span className="sd-matmsg">{it.msg}{isEsItem(it) && it.msgEn ? <i>{it.msgEn}</i> : null}</span>}{isEsItem(it) && <span className="sd-esnote"><b>Spanish.</b> {enOf(it, items) || 'Ask the desk owner what this says before sending.'}{it.msgEn ? ' Sent with: "' + it.msgEn + '"' : ''}</span>}<span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
             <div className="sd-matact">
               {canEmbed(it)
                 ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
                 : <a className="small" href={it.u} target="_blank" rel="noopener noreferrer" title="Opens in a new tab (this site cannot be shown inside the desk)"><Ico n="ext" s={16} /> Open</a>}
-              {leadId ? <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>
+              {leadId ? (textOnly && it.msg
+                ? <a className="small wa" href={waLink(leadId, it.msg)} target="_blank" rel="noopener noreferrer" title="Sends the words only, no link or file"><Ico n="send" s={16} /> Send as text</a>
+                : <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>)
                 : <button className="small" onClick={() => copy(it.u, say)}><Ico n="copy" s={16} /> Link</button>}
               {onDel && it.id && <button className="small ghost" onClick={() => onDel(it.id)} aria-label="Remove"><Ico n="close" s={16} /></button>}
             </div>
@@ -346,7 +367,7 @@ function Viewer({ list, start, onClose, leadId }: any) {
     } catch (e: any) { if (e && e.name === 'AbortError') return; }
     window.open(u, '_blank', 'noopener');
   };
-  const canFile = kd === 'image' || kd === 'pdf';
+  const canFile = kd === 'image' || kd === 'pdf' || (kd === 'video' && /\.mp4(\?|$)/i.test(u));
   if (!items.length) return null;
   const host = (typeof document !== 'undefined' && document.querySelector('.sd')) || null;
   const ui = (
@@ -1039,8 +1060,9 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
       {(() => { const pk = pickFor(meta, l); return (
         <div>
           <div className="sd-lbl">Show or send to this lead</div>
-          {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} />}
-          {pk.note && <p className="sd-wait">{pk.note}</p>}
+          {!repliedOf(l) && pk.items.length > 0 && <p className="sd-tip">They have not written back yet. Many people do not open pictures or files from a number they have not saved, so send the words first (Send as text). Send the picture after they reply.</p>}
+          {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} textOnly={!repliedOf(l)} />}
+          {pk.note && <p className={pk.items.length ? 'sd-tip' : 'sd-wait'}>{pk.note}</p>}
         </div>
       ); })()}
 

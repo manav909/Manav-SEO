@@ -202,7 +202,7 @@ function libList(meta: Json | null): Json[] {
 }
 function cleanPicks(arr: any, lead: Json, lib: Json[]): Json[] {
   const ok = new Set([...lib.map((r) => r.u), ...((lead.docs || []) as any[]).map((d: any) => d.url)]);
-  return (Array.isArray(arr) ? arr : []).filter((x: any) => x && ok.has(String(x.u || ""))).slice(0, 5).map((x: any) => ({ u: clip(x.u, 400), why: clip(x.why, 240) }));
+  return (Array.isArray(arr) ? arr : []).filter((x: any) => x && ok.has(String(x.u || ""))).slice(0, 5).map((x: any) => ({ u: clip(x.u, 400), why: clip(x.why, 240), msg: clip(x.msg, 600), msgEn: clip(x.msgEn, 600) }));
 }
 
 async function aiCheck(chat: string, lead: Json | null, lib: Json[] = []): Promise<Json> {
