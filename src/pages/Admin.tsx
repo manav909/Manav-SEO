@@ -75,7 +75,7 @@ export default function Admin() {
     dashboard: true, playground: true, data_room: true,
     audit_tools: true, algorithm_intel: false, brain_learning: false,
     morning_brief: true, system_control: false,
-    bde_panel: false, staff_command: false, lead_intel: false,
+    bde_panel: false, staff_command: false, lead_intel: false, sales_desk: false,
   });
   const [creatingPm,      setCreatingPm]      = useState(false);
   const [inviteLink,      setInviteLink]       = useState<string|null>(null);
@@ -310,6 +310,7 @@ export default function Admin() {
     bde_panel:       'BDE Sales Panel',
     staff_command:   'Staff Command',
     lead_intel:      'Lead Intake',
+    sales_desk:      'Indi IT Sales Desk',
   };
 
   const createPmAccount = async () => {
@@ -1606,7 +1607,7 @@ export default function Admin() {
                       <button onClick={() => setPmPerms({
                         dashboard:true, playground:true, data_room:true, audit_tools:true,
                         morning_brief:true, algorithm_intel:false, brain_learning:false,
-                        system_control:false, bde_panel:false, staff_command:false, lead_intel:false,
+                        system_control:false, bde_panel:false, staff_command:false, lead_intel:false, sales_desk:false,
                       })}
                         className="text-xs text-cyan-400 hover:underline font-mono">PM preset</button>
                     </div>

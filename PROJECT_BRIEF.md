@@ -2,6 +2,10 @@
 
 ---
 
+## INDI IT SALES DESK (16 Dec 2026)
+
+Route `/sales-desk` (src/pages/SalesDesk.tsx, src/pages/salesdesk/content.ts + styles.ts). Phone-first desk for the Indi IT sales team that answers Meta ad leads on the WhatsApp Business number. Sign-in by email link; access = owner or staff permission `sales_desk` (new key in Admin; StaffGuard sends sales-only staff to /sales-desk). Server: `api/lib/sales-desk.ts`, routed from `api/control.ts` (no new function, still 12): POST desk_list, desk_save, desk_add, desk_check (Claude reads a pasted chat), desk_team_add; GET desk_push / desk_pull for the WhatsApp coach task (token, sha256 in code); GET desk_doc renders client-ready pages at `/for/:id` (vercel.json rewrite). Data in bd_settings keys `idesk_lead_<digits>`, `idesk_meta`, `idesk_doc_<id>`; no migration. Lead phone numbers never go in this public repo.
+
 ## CURRENT DEPLOY STATE (verified 2026-07-30 against live main)
 
 **Main branch:** `beb4c26` (2026-07-24, Build 12.99). Builds 13.00 through 13.08 are staged and awaiting push as of 2026-07-30. Builds 13.06 and 13.08 REQUIRE qa_module_migration_7.sql and qa_module_migration_8.sql to be run in Supabase first — verified by re-clone. API functions = 12 (ceiling intact). `api/lib/*.ts` = 145.

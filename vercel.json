@@ -87,6 +87,10 @@
       "destination": "/api/$1"
     },
     {
+      "source": "/for/:id",
+      "destination": "/api/control?action=desk_doc&id=:id"
+    },
+    {
       "source": "/businesssanta",
       "destination": "/businesssanta/index.html"
     },

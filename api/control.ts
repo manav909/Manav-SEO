@@ -2,6 +2,7 @@
  * control.ts — merged: project-context + system-control
  * Routes by: action
  * Actions: get_context | get_state | log_change | check_fingerprint | save_with_fingerprint
+ * Sales desk (lib/sales-desk.ts): desk_list | desk_save | desk_add | desk_check | desk_team_add | GET desk_push | GET desk_pull
  *
  * BUNDLE-VERSION: 2026-05-15-standalone
  * Inlined db() — previous ./lib/db import was crashing Vercel Lambda at cold start
@@ -10,6 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireAuth } from "./lib/auth.js";
+import { deskPost, deskTaskGet, deskDocGet } from "./lib/sales-desk.js";
 import { createHash } from "crypto";
 
 export const config = { maxDuration: 60 };
@@ -154,7 +156,11 @@ async function serpCheck(req: VercelRequest, res: VercelResponse) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (await auditRetiredCredential(req)) return res.status(401).json({ error: "Unauthorized" });
   if (req.method === "GET" && String((req.query as any)?.action || "") === "serp_check") { try { return await serpCheck(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
-  if (!(await requireAuth(req, res))) return;
+  if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
+  if (req.method === "GET" && /^desk_(push|pull)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+  if (req.method === "POST" && String((req.body as any)?.action || "").startsWith("desk_")) { try { return await deskPost(req, res, auth, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   try { return await _controlHandler(req, res); }
   catch (e: any) { try { res.status(200).json({ error: e?.message || "unknown" }); } catch (_) {} }
 }

@@ -1,0 +1,333 @@
+/* ════════════════════════════════════════════════════════════════
+   api/lib/sales-desk.ts
+   Indi IT sales desk (Manav, 16 Dec 2026). Leads from the Meta ads that
+   arrive on the dedicated WhatsApp Business number, worked by the sales
+   team from their phones at seoseason.com/sales-desk.
+
+   Storage: bd_settings, one row per lead (key "idesk_lead_<phone digits>")
+   plus "idesk_meta" (team report, extra scenarios, scan times). No new
+   table and no new serverless function: control.ts routes "desk_*".
+
+   Who may call:
+     • staff with the sales_desk permission, and owners (POST actions);
+     • the WhatsApp coach scheduled task, with the task token whose
+       sha256 is below (GET desk_push / desk_pull, since tasks can only
+       web-fetch). Lead phone numbers never go into this public repo.
+═══════════════════════════════════════════════════════════════ */
+
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { createHash } from "crypto";
+import type { AuthResult } from "./auth.js";
+
+const DESK_TASK_TOKEN_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
+const LEAD_PREFIX = "idesk_lead_";
+const META_KEY = "idesk_meta";
+const STAGES = ["new", "talking", "check", "offer", "invoice", "won", "follow", "call", "lost"];
+
+type Db = any;
+type Json = Record<string, any>;
+
+const nowIso = () => new Date().toISOString();
+const clip = (v: any, n: number) => String(v ?? "").slice(0, n);
+const digits = (v: any) => String(v ?? "").replace(/\D/g, "").slice(0, 16);
+
+async function readKey(db: Db, key: string): Promise<any> {
+  const { data } = await db.from("bd_settings").select("value").eq("key", key).maybeSingle();
+  return data?.value ?? null;
+}
+async function writeKey(db: Db, key: string, value: any): Promise<void> {
+  const { error } = await db.from("bd_settings").upsert({ key, value, updated_at: nowIso() }, { onConflict: "key" });
+  if (error) throw new Error(error.message);
+}
+async function allLeads(db: Db): Promise<Json[]> {
+  const { data, error } = await db.from("bd_settings").select("key,value").like("key", LEAD_PREFIX + "%").limit(2000);
+  if (error) throw new Error(error.message);
+  return (data || []).map((r: any) => r.value).filter((v: any) => v && v.id);
+}
+
+function pushLog(lead: Json, by: string, what: string) {
+  const log = Array.isArray(lead.log) ? lead.log : [];
+  log.unshift({ at: nowIso(), by: clip(by, 80), what: clip(what, 240) });
+  lead.log = log.slice(0, 40);
+}
+
+/* The coach (or a check) suggests a stage. A person's stage choice wins for
+   24 hours, so a scan never undoes what the salesperson just did. */
+function applyAiStage(lead: Json, aiStage: string) {
+  if (!STAGES.includes(aiStage)) return;
+  const personal = lead.stageBy && lead.stageBy !== "coach" && lead.stageBy !== "check";
+  const fresh = lead.stageAt && Date.now() - Date.parse(lead.stageAt) < 24 * 36e5;
+  if (personal && fresh) return;
+  if (lead.stage !== aiStage) { lead.stage = aiStage; lead.stageAt = nowIso(); lead.stageBy = "coach"; }
+}
+
+function canUse(r: AuthResult): { ok: boolean; owner: boolean; email: string } {
+  if (!r.ok) return { ok: false, owner: false, email: "" };
+  if (r.kind === "cron" || r.kind === "internal") return { ok: true, owner: true, email: "system" };
+  if (r.kind !== "user") return { ok: false, owner: false, email: "" };
+  const a = r.access;
+  const owner = !!a.isOwner;
+  return { ok: owner || !!a.permissions?.sales_desk, owner, email: (r.email || "").toLowerCase() };
+}
+
+/* ── AI check of a chat (on demand from the phone) ─────────────────── */
+const CHECK_SYSTEM = [
+  "You coach a salesperson at Indi IT Solutions. The company runs Meta ads for SEO and digital marketing for US local businesses (roofers, home services, shops, clinics, cabinetry and more). Leads write first on WhatsApp. Most are not experts and many are busy owners.",
+  "What we sell first: the entry offer is a 350 dollar one-time SEO and GEO foundation, done in 3 to 5 days, with a short video walking through every fix. After it, a monthly plan. We also build websites when they have none. Never promise rankings, positions or a number of calls.",
+  "The method: 1 Open (thank them, ask one question: what business, which city). 2 Qualify (website? how customers find them now? what they want more of). 3 Diagnose (free check of their site and Google listing, top 3 issues in plain words). 4 Offer (the 350 dollar foundation, one price, one next step). 5 Close (invoice in the same reply as the yes, start date, access needed). 6 Deliver and grow.",
+  "Close chance rubric, add up: ad enquiry +10; real business confirmed +20; website shared +20; replied 2 or more times +15; asked price, scope or what is next +20; agreed to a call or called us +15; asked for the invoice or how to pay +25; language mismatch not fixed -10; no reply for 3 days -15; no reply for 7 days -30; job seeker, shopper, seller or accidental tap = 0. Clamp 0 to 100. Bands: 70+ Hot, 40 to 69 Warm, 15 to 39 Cool, below 15 Cold.",
+  "Stages you may use: new, talking, check (free check due or sent), offer, invoice, won, follow (silent, needs follow-up), call (missed or booked call), lost.",
+  "Rules for the reply you write: short, warm, plain US English (or Spanish if they wrote in Spanish, then also give the English meaning), one question at a time, use their business and city if known, no em dashes or en dashes, no emojis unless they used them, never sound like a template, never invent facts about their business.",
+  "Answer ONLY with JSON, no prose around it, in this shape:",
+  '{"name":"their name or business if seen, else empty","biz":"their business and city if known, else empty","lang":"EN or ES","stage":"one stage","prob":0,"band":"Hot|Warm|Cool|Cold","summary":"2 short sentences: what happened and where it stands","wants":"what the lead wants, in their terms","doubt":"the doubt or blocker, or empty","reply":"the exact next message to send now","replyEn":"English meaning if reply is Spanish, else empty","why":"one sentence: why this reply","think":"one sentence: how to think about this lead","followUp":"when to follow up if no answer, e.g. in 4 hours, tomorrow 10 am their time","callNow":false,"redFlags":["short items"],"score":[["reason","+20"]]}',
+].join("\n");
+
+async function aiCheck(chat: string, lead: Json | null): Promise<Json> {
+  const key = process.env.ANTHROPIC_API_KEY || "";
+  if (!key) throw new Error("The AI key is not set on the server.");
+  const known = lead ? "What the desk already knows about this lead: " + JSON.stringify({ name: lead.name, biz: lead.biz, place: lead.place, stage: lead.stage, lang: lead.lang, notes: (lead.notes || []).slice(0, 5).map((n: any) => n.text) }) : "This lead is not on the desk yet.";
+  const today = new Date().toUTCString();
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1400,
+      system: CHECK_SYSTEM,
+      messages: [{ role: "user", content: "Now (UTC): " + today + "\n" + known + "\n\nThe WhatsApp chat, copied by the salesperson (oldest first). Lines from the business number are ours:\n<chat>\n" + chat + "\n</chat>" }],
+    }),
+    signal: AbortSignal.timeout(50000),
+  });
+  const j: any = await r.json();
+  if (!r.ok) throw new Error(j?.error?.message || "AI check failed");
+  const text = (j.content || []).map((c: any) => c.text || "").join("");
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("AI answer could not be read");
+  const out = JSON.parse(m[0]);
+  out.prob = Math.max(0, Math.min(100, Number(out.prob) || 0));
+  if (!STAGES.includes(out.stage)) out.stage = "talking";
+  out.reply = clip(out.reply, 1500).replace(/[\u2013\u2014]/g, ",");
+  out.replyEn = clip(out.replyEn, 1500).replace(/[\u2013\u2014]/g, ",");
+  return out;
+}
+
+/* ── POST actions from the desk page ──────────────────────────────── */
+export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthResult, db: Db) {
+  const who = canUse(r);
+  if (!who.ok) return res.status(403).json({ error: "You do not have access to the sales desk. Ask Manav to add you." });
+  const body: Json = (req.body as Json) || {};
+  const action = String(body.action || "");
+
+  if (action === "desk_list") {
+    const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
+    let team: Json[] = [];
+    try {
+      const { data } = await db.from("staff_members").select("name,email,role,permissions,is_active").limit(200);
+      team = (data || []).filter((s: any) => s.is_active !== false && s.email && (s.permissions?.sales_desk || String(s.role) === "sales"))
+        .map((s: any) => ({ name: s.name, email: String(s.email).toLowerCase() }));
+    } catch { /* team list is optional */ }
+    return res.status(200).json({ leads, meta: meta || {}, me: { email: who.email, owner: who.owner }, team });
+  }
+
+  if (action === "desk_save") {
+    const id = digits(body.id);
+    if (!id) return res.status(200).json({ error: "Lead not found" });
+    const lead = await readKey(db, LEAD_PREFIX + id);
+    if (!lead) return res.status(200).json({ error: "Lead not found" });
+    const p: Json = body.patch || {};
+    const by = who.email;
+    if (p.stage !== undefined && STAGES.includes(p.stage) && p.stage !== lead.stage) {
+      pushLog(lead, by, "Stage: " + (lead.stage || "new") + " to " + p.stage);
+      lead.stage = p.stage; lead.stageAt = nowIso(); lead.stageBy = by;
+      if (p.stage === "won") lead.wonAt = nowIso();
+    }
+    if (p.owner !== undefined) {
+      if (!who.owner && p.owner && p.owner !== by) return res.status(200).json({ error: "Only Manav can give a lead to someone else" });
+      lead.owner = clip(p.owner, 120).toLowerCase(); pushLog(lead, by, p.owner ? "Given to " + p.owner : "Unassigned");
+    }
+    if (p.followAt !== undefined) { lead.followAt = p.followAt ? clip(p.followAt, 40) : null; pushLog(lead, by, p.followAt ? "Follow-up set " + p.followAt : "Follow-up cleared"); }
+    if (p.done !== undefined && Array.isArray(p.done)) lead.done = p.done.slice(0, 20).map((x: any) => Number(x) || 0);
+    if (p.sentAt) { lead.lastUsAt = nowIso(); lead.waiting = "lead"; lead.missedCall = false; pushLog(lead, by, "Sent the suggested message"); }
+    if (p.note) {
+      const notes = Array.isArray(lead.notes) ? lead.notes : [];
+      notes.unshift({ at: nowIso(), by, text: clip(p.note, 1200) });
+      lead.notes = notes.slice(0, 60);
+    }
+    if (p.name !== undefined) lead.name = clip(p.name, 80);
+    if (p.biz !== undefined) lead.biz = clip(p.biz, 160);
+    lead.updatedAt = nowIso();
+    await writeKey(db, LEAD_PREFIX + id, lead);
+    return res.status(200).json({ ok: true, lead });
+  }
+
+  if (action === "desk_add") {
+    const id = digits(body.phone);
+    if (id.length < 8) return res.status(200).json({ error: "Enter the full number with country code" });
+    const old = await readKey(db, LEAD_PREFIX + id);
+    if (old) return res.status(200).json({ ok: true, lead: old, existed: true });
+    const lead: Json = {
+      id, phone: id, name: clip(body.name, 80), biz: clip(body.biz, 160), lang: body.lang === "ES" ? "ES" : "EN",
+      stage: "new", stageAt: nowIso(), stageBy: who.email, owner: who.owner ? "" : who.email,
+      createdAt: nowIso(), src: "added", waiting: "us", lastLeadAt: nowIso(), notes: [], log: [],
+    };
+    if (body.note) lead.notes.push({ at: nowIso(), by: who.email, text: clip(body.note, 1200) });
+    pushLog(lead, who.email, "Added to the desk");
+    await writeKey(db, LEAD_PREFIX + id, lead);
+    return res.status(200).json({ ok: true, lead });
+  }
+
+  if (action === "desk_check") {
+    const chat = clip(body.chat, 24000).trim();
+    if (chat.length < 20) return res.status(200).json({ error: "Paste the chat first (at least a few lines)" });
+    let id = digits(body.id);
+    let lead = id ? await readKey(db, LEAD_PREFIX + id) : null;
+    const result = await aiCheck(chat, lead);
+    if (lead) {
+      lead.check = { at: nowIso(), by: who.email, ...result };
+      lead.prob = result.prob; lead.band = result.band;
+      if (result.name && !lead.name) lead.name = clip(result.name, 80);
+      if (result.biz && !lead.biz) lead.biz = clip(result.biz, 160);
+      applyAiStage(lead, result.stage);
+      pushLog(lead, who.email, "Checked the chat: " + result.band + " " + result.prob);
+      lead.updatedAt = nowIso();
+      await writeKey(db, LEAD_PREFIX + id, lead);
+    }
+    return res.status(200).json({ ok: true, result, lead });
+  }
+
+  if (action === "desk_meta_note" && who.owner) {
+    const meta = (await readKey(db, META_KEY)) || {};
+    meta.ownerNote = clip(body.note, 1500); meta.ownerNoteAt = nowIso();
+    await writeKey(db, META_KEY, meta);
+    return res.status(200).json({ ok: true, meta });
+  }
+
+  if (action === "desk_team_add") {
+    if (!who.owner) return res.status(200).json({ error: "Only Manav can add people" });
+    const name = clip(body.name, 80).trim(); const email = clip(body.email, 160).trim().toLowerCase();
+    if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(200).json({ error: "Name and a valid email are needed" });
+    const { data: ex } = await db.from("staff_members").select("id,permissions").ilike("email", email).limit(1);
+    if (ex && ex[0]) {
+      const perms = { ...(ex[0].permissions || {}), sales_desk: true };
+      await db.from("staff_members").update({ permissions: perms, is_active: true }).eq("id", ex[0].id);
+    } else {
+      const initials = name.split(" ").map((n: string) => n[0] || "").join("").toUpperCase().slice(0, 2);
+      const { error } = await db.from("staff_members").insert({ name, email, role: "sales", timezone: "Asia/Kolkata", permissions: { sales_desk: true }, avatar_initials: initials });
+      if (error) return res.status(200).json({ error: error.message });
+    }
+    return res.status(200).json({ ok: true });
+  }
+
+  return res.status(200).json({ error: "Unknown desk action" });
+}
+
+/* ── GET actions for the WhatsApp coach task (token, web-fetch) ───── */
+export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: Db) {
+  const q = (req.query || {}) as Json;
+  const tok = String(q.t || "");
+  if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
+  const action = String(q.action || "");
+
+  if (action === "desk_pull") {
+    const leads = await allLeads(db);
+    return res.status(200).json({
+      at: nowIso(),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text) })),
+    });
+  }
+
+  if (action === "desk_push") {
+    let data: Json;
+    try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
+    catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
+    const saved: string[] = [];
+    for (const raw of (Array.isArray(data.leads) ? data.leads : []).slice(0, 12)) {
+      const id = digits(raw.id || raw.phone);
+      if (id.length < 8) continue;
+      const lead: Json = (await readKey(db, LEAD_PREFIX + id)) || { id, phone: id, createdAt: nowIso(), src: "ad", notes: [], log: [], stage: "new", stageAt: nowIso(), stageBy: "coach" };
+      for (const f of ["name", "biz", "place", "lang", "niche", "site"]) if (raw[f]) lead[f] = clip(raw[f], 200);
+      if (raw.lastLeadAt) lead.lastLeadAt = clip(raw.lastLeadAt, 40);
+      if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
+      if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
+      if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
+      if (raw.followAt && (raw.seed || !lead.followAt || lead.stageBy === "coach")) lead.followAt = clip(raw.followAt, 40);
+      if (raw.ai && typeof raw.ai === "object") {
+        const a = raw.ai;
+        lead.ai = {
+          at: nowIso(), why: clip(a.why, 900), next: clip(a.next, 500), msg: clip(a.msg, 1500), msgEn: clip(a.msgEn, 1500),
+          coach: clip(a.coach, 600), steps: (Array.isArray(a.steps) ? a.steps : []).slice(0, 8).map((s: any) => clip(s, 300)),
+          research: (Array.isArray(a.research) ? a.research : []).slice(0, 6).map((s: any) => clip(s, 500)),
+        };
+        if (a.prob !== undefined) { lead.prob = Math.max(0, Math.min(100, Number(a.prob) || 0)); lead.band = clip(a.band, 10); }
+        if (a.stage) applyAiStage(lead, String(a.stage));
+      }
+      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400) })).filter((d: any) => d.title);
+      if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
+      if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
+      lead.updatedAt = nowIso();
+      await writeKey(db, LEAD_PREFIX + id, lead);
+      saved.push(id.slice(-4));
+    }
+    /* Client-ready pages (research, plan, audit summary) shown at seoseason.com/for/<id> */
+    const pages: Json[] = [];
+    for (const pg of (Array.isArray(data.pages) ? data.pages : []).slice(0, 3)) {
+      if (!pg || !pg.title) continue;
+      const pid = /^[a-z0-9]{16,40}$/.test(String(pg.id || "")) ? String(pg.id) : createHash("sha256").update(String(Math.random()) + Date.now() + JSON.stringify(pg).slice(0, 200)).digest("hex").slice(0, 22);
+      const page = {
+        id: pid, lead: digits(pg.lead), title: clip(pg.title, 160), for: clip(pg.for, 160), intro: clip(pg.intro, 1500), lang: pg.lang === "ES" ? "ES" : "EN",
+        sections: (Array.isArray(pg.sections) ? pg.sections : []).slice(0, 12).map((x: any) => ({
+          h: clip(x.h, 160), p: clip(x.p, 2000), items: (Array.isArray(x.items) ? x.items : []).slice(0, 12).map((i: any) => clip(i, 400)),
+          img: /^https:\/\//.test(String(x.img || "")) ? clip(x.img, 400) : "", alt: clip(x.alt, 200),
+        })),
+        cta: clip(pg.cta, 300), at: nowIso(),
+      };
+      await writeKey(db, "idesk_doc_" + pid, page);
+      pages.push({ id: pid, url: "https://seoseason.com/for/" + pid });
+    }
+    if (data.meta && typeof data.meta === "object") {
+      const meta = (await readKey(db, META_KEY)) || {};
+      if (data.meta.report) meta.report = data.meta.report;
+      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
+      if (Array.isArray(data.meta.scen)) {
+        const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
+        for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });
+        meta.scen = Array.from(byK.values()).slice(-80);
+      }
+      if (data.meta.scanAt) { meta.lastScanAt = clip(data.meta.scanAt, 40); meta.scans = (Number(meta.scans) || 0) + 1; }
+      if (data.meta.scanNote !== undefined) meta.scanNote = clip(data.meta.scanNote, 600);
+      await writeKey(db, META_KEY, meta);
+      saved.push("meta");
+    }
+    return res.status(200).json({ ok: true, saved, pages, at: nowIso() });
+  }
+
+  return res.status(200).json({ error: "Unknown desk task action" });
+}
+
+/* ── Public client-ready page: seoseason.com/for/<id> (random id, noindex) ── */
+const esc = (v: any) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
+export async function deskDocGet(req: VercelRequest, res: VercelResponse, db: Db) {
+  const id = String((req.query as Json)?.id || "");
+  const page = /^[a-z0-9]{16,40}$/.test(id) ? await readKey(db, "idesk_doc_" + id) : null;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  if (!page) return res.status(404).send("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>Not found</title><p style='font-family:sans-serif;padding:24px'>This page is not available.</p>");
+  const secs = (page.sections || []).map((x: Json) =>
+    "<section>" + (x.h ? "<h2>" + esc(x.h) + "</h2>" : "") + (x.p ? x.p.split(/\n+/).map((t: string) => "<p>" + esc(t) + "</p>").join("") : "") +
+    (x.items && x.items.length ? "<ul>" + x.items.map((i: string) => "<li>" + esc(i) + "</li>").join("") + "</ul>" : "") +
+    (x.img ? "<img src=\"" + esc(x.img) + "\" alt=\"" + esc(x.alt) + "\" loading=lazy>" : "") + "</section>").join("");
+  const date = new Date(page.at || Date.now()).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const html = "<!doctype html><html lang=\"" + (page.lang === "ES" ? "es" : "en") + "\"><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><meta name=robots content=\"noindex,nofollow\">" +
+    "<title>" + esc(page.title) + "</title><meta property=\"og:title\" content=\"" + esc(page.title) + "\"><meta property=\"og:description\" content=\"" + esc((page.intro || "").slice(0, 180)) + "\">" +
+    "<link rel=preconnect href=https://fonts.googleapis.com><link rel=stylesheet href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap\">" +
+    "<style>:root{--ink:#111a2e;--muted:#5a6479;--line:#d9dee8;--acc:#4f46e5;--bg:#f6f8fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif}" +
+    "header{background:#13203d;color:#fff;padding:28px 20px}header .w,main{max-width:760px;margin:0 auto}header small{color:#c9d2e6;font-weight:600;letter-spacing:.5px;text-transform:uppercase;font-size:12px}" +
+    "h1{font:700 28px/1.2 'Space Grotesk',sans-serif;margin:8px 0 6px}header p{color:#c9d2e6;margin:0}main{padding:20px}section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 14px}" +
+    "h2{font:700 19px/1.3 'Space Grotesk',sans-serif;margin:0 0 8px}p{margin:0 0 10px}ul{margin:0;padding-left:20px}li{margin:4px 0}img{max-width:100%;border-radius:10px;margin-top:10px;border:1px solid var(--line)}" +
+    ".intro{font-size:17px;margin:0 0 16px}.cta{background:var(--acc);color:#fff;border-radius:16px;padding:18px 20px;font-weight:600}footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 40px}</style></head><body>" +
+    "<header><div class=w><small>Indi IT Solutions</small><h1>" + esc(page.title) + "</h1><p>" + (page.for ? "Prepared for " + esc(page.for) + ", " : "") + esc(date) + "</p></div></header><main>" +
+    (page.intro ? "<p class=intro>" + esc(page.intro) + "</p>" : "") + secs + (page.cta ? "<div class=cta>" + esc(page.cta) + "</div>" : "") +
+    "</main><footer>Indi IT Solutions. Reply on WhatsApp with any question.</footer></body></html>";
+  return res.status(200).send(html);
+}

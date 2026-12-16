@@ -17,6 +17,7 @@ import BrandStudio                     from "./pages/BrandStudio";
 import ClientWorkspace                 from "./pages/ClientWorkspace";
 import InviteRedeem                    from "./pages/InviteRedeem";
 import Oval                            from "./pages/Oval";
+import SalesDesk                       from "./pages/SalesDesk";
 import { DemoProvider }          from "@/contexts/DemoContext";
 import { ErrorBoundary }         from "@/components/ErrorBoundary";
 import { BrainErrorBoundary }    from "@/components/BrainErrorBoundary";
@@ -116,6 +117,8 @@ const StaffGuard = ({ children, perm }: { children: React.ReactNode; perm: strin
   if (!user || !isApproved)    return <Navigate to="/" replace />;
   if (!accessChecked)          return <Spinner label="Checking access..." />;
   if (!isStaff)                return <NoAccess />;
+  /* Sales team members who only have the Indi IT sales desk land there (16 Dec 2026) */
+  if (!isOwner && staffPermissions?.sales_desk && !Object.entries(staffPermissions).some(([k, v]) => v && k !== 'sales_desk')) return <Navigate to="/sales-desk" replace />;
   if (isOwner || perm === 'staff') return <>{children}</>;
   if (perm === 'hod_only' || !staffPermissions?.[perm]) {
     // bde_panel is the fallback home, so redirecting there would loop
@@ -138,6 +141,7 @@ const AppRoutes = () => {
         {/* Public routes */}
         <Route path="/"               element={<B name="index">         <Index />                                          </B>} />
         <Route path="/tour"           element={<B name="tour">          <GuestTour />                                      </B>} />
+        <Route path="/sales-desk"     element={<B name="sales-desk">    <SalesDesk />                                      </B>} />
         <Route path="/r/:token"       element={<B name="client-report"> <ClientReportView />                              </B>} />
         <Route path="/c/home"         element={<B name="client-home">   <ClientPanel section="home" />                     </B>} />
         <Route path="/c/talk"         element={<B name="client-talk">   <ClientPanel section="talk" />                     </B>} />

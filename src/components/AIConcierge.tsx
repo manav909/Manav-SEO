@@ -61,6 +61,7 @@ export default function AIConcierge() {
      attention and covers content on /command. List of routes where the
      Season Orb is the canonical AI surface — keep them out of Concierge. */
   const HIDE_ON_PATHS = new Set([
+    '/sales-desk',
     '/command',
     '/data-room',
     '/bde-panel',
