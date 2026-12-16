@@ -459,10 +459,15 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse) {
   const { url, key } = storageBase();
   if (!url || !key) return res.status(200).json({ error: "Storage is not set up" });
   const H = { Authorization: "Bearer " + key, apikey: key };
-  await fetch(url + "/storage/v1/bucket", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ id: MEDIA_BUCKET, name: MEDIA_BUCKET, public: false }) }).catch(() => null);
+  let made = "";
+  const bk = await fetch(url + "/storage/v1/bucket/" + MEDIA_BUCKET, { headers: H }).catch(() => null);
+  if (!bk || !bk.ok) {
+    const cr = await fetch(url + "/storage/v1/bucket", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ id: MEDIA_BUCKET, name: MEDIA_BUCKET, public: false, file_size_limit: 10485760 }) }).catch((e: any) => ({ ok: false, text: async () => String(e?.message || e) } as any));
+    made = cr.ok ? "created" : "create failed: " + (await cr.text()).slice(0, 200);
+  }
   const name = createHash("sha256").update(tok + Date.now() + Math.random() + body.length).digest("hex").slice(0, 24) + "." + ext;
   const up = await fetch(url + "/storage/v1/object/" + MEDIA_BUCKET + "/" + name, { method: "POST", headers: { ...H, "content-type": MEDIA_TYPES[ext], "x-upsert": "false" }, body });
-  if (!up.ok) return res.status(200).json({ error: "Upload failed: " + (await up.text()).slice(0, 200) });
+  if (!up.ok) return res.status(200).json({ error: "Upload failed: " + (await up.text()).slice(0, 200), bucket: made });
   return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: body.length });
 }
 export async function deskMediaGet(req: VercelRequest, res: VercelResponse, _db: Db) {
