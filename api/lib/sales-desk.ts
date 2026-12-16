@@ -115,6 +115,17 @@ async function sendMail(to: string, subject: string, text: string) {
   });
   if (!r.ok) throw new Error("The email could not be sent");
 }
+/* A sign-in code made by the owner (from the desk) or by Claude for the owner (task token): shared by WhatsApp or chat.
+   Valid 24 hours, one use, 5 tries. Works with or without an email service. */
+export async function issueCode(db: Db, emRaw: string, hours = 24): Promise<{ ok: boolean; code?: string; error?: string }> {
+  const em = String(emRaw || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return { ok: false, error: "Type a valid email" };
+  const member = await teamMember(db, em);
+  if (!member.ok) return { ok: false, error: "Add this email to the team first" };
+  const code = String(randomInt(0, 1000000)).padStart(6, "0");
+  await writeKey(db, "idesk_otp_" + sha(em).slice(0, 32), { codeHash: sha(em + ":" + code), exp: Date.now() + hours * 36e5, tries: 0, sentAt: nowIso(), issued: true });
+  return { ok: true, code };
+}
 export async function deskLogin(req: VercelRequest, res: VercelResponse, db: Db) {
   const body: Json = (req.body as Json) || {};
   const em = String(body.email || "").trim().toLowerCase().slice(0, 160);
@@ -123,9 +134,10 @@ export async function deskLogin(req: VercelRequest, res: VercelResponse, db: Db)
   if (body.action === "desk_login_start") {
     const member = await teamMember(db, em);
     /* Same answer whether or not the email is on the team, so nobody can test which emails are */
-    if (!member.ok) return res.status(200).json({ ok: true });
+    if (!member.ok) return res.status(200).json({ ok: true, noEmail: !process.env.RESEND_API_KEY });
     const old = await readKey(db, key);
     if (old && old.sentAt && Date.now() - Date.parse(old.sentAt) < 45000) return res.status(200).json({ ok: true });
+    if (!process.env.RESEND_API_KEY) return res.status(200).json({ ok: true, noEmail: true });
     const code = String(randomInt(0, 1000000)).padStart(6, "0");
     await writeKey(db, key, { codeHash: sha(em + ":" + code), exp: Date.now() + 10 * 60000, tries: 0, sentAt: nowIso() });
     await sendMail(em, code + " is your Indi IT sales desk code", "Your sign-in code for the Indi IT sales desk is " + code + "\n\nType it on the sign-in screen at https://seoseason.com/sales-desk . It works for 10 minutes.\n\nDid not ask for it? Ignore this email.");
@@ -311,6 +323,12 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     return res.status(200).json({ ok: true, meta });
   }
 
+  if (action === "desk_issue_code") {
+    if (!who.owner) return res.status(200).json({ error: "Only Manav can make sign-in codes" });
+    const r0 = await issueCode(db, body.email, 24);
+    return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 24 } : { error: r0.error });
+  }
+
   if (action === "desk_team_add") {
     if (!who.owner) return res.status(200).json({ error: "Only Manav can add people" });
     const name = clip(body.name, 80).trim(); const email = clip(body.email, 160).trim().toLowerCase();
@@ -338,6 +356,11 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
   const tok = String(q.t || "");
   if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
   const action = String(q.action || "");
+
+  if (action === "desk_issue_code") {
+    const r0 = await issueCode(db, String(q.email || ""), 1);
+    return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 1 } : { error: r0.error });
+  }
 
   if (action === "desk_pull") {
     const leads = await allLeads(db);

@@ -471,9 +471,10 @@ function SignIn({ onIn }: { onIn: (s0: Sess) => void }) {
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [noEmail, setNoEmail] = useState(false);
   const start = async (e?: React.FormEvent) => {
     e?.preventDefault(); setBusy(true); setErr('');
-    try { await api('desk_login_start', { email }); try { localStorage.setItem('sd_email', email.trim().toLowerCase()); } catch { /* ignore */ } setStep('code'); setCode(''); }
+    try { const j = await api('desk_login_start', { email }); setNoEmail(!!j.noEmail); try { localStorage.setItem('sd_email', email.trim().toLowerCase()); } catch { /* ignore */ } setStep('code'); setCode(''); }
     catch (er: any) { setErr(er.message); }
     setBusy(false);
   };
@@ -490,10 +491,12 @@ function SignIn({ onIn }: { onIn: (s0: Sess) => void }) {
         {step === 'email' ? (<>
           <label className="hint" htmlFor="sd-em">Your work email</label>
           <input id="sd-em" type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
-          <button className="acc" disabled={busy}>{busy ? 'Sending...' : 'Send me a code'}</button>
-          <p className="hint">Only people on the sales team get a code. You stay signed in on this phone for 30 days.</p>
+          <button className="acc" disabled={busy}>{busy ? 'Please wait...' : 'Next'}</button>
+          <button type="button" className="small ghost" onClick={() => { if (email.trim()) { try { localStorage.setItem('sd_email', email.trim().toLowerCase()); } catch { /* ignore */ } setStep('code'); setNoEmail(true); } }}>I already have a code</button>
+          <p className="hint">Only people on the sales team can sign in. You stay signed in on this phone for 30 days.</p>
         </>) : (<>
-          <p>If <b>{email}</b> is on the team, a 6-digit code is on its way. It can take a minute; check spam too.</p>
+          {noEmail ? <p>Type the 6-digit sign-in code Manav gave you for <b>{email}</b> (he makes it in the desk under Dashboard, Salespeople).</p>
+            : <p>If <b>{email}</b> is on the team, a 6-digit code is on its way. It can take a minute; check spam too. Manav can also give you a code.</p>}
           <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); }} placeholder="6-digit code" aria-label="6-digit code" style={{ fontSize: 26, letterSpacing: 8, textAlign: 'center', fontFamily: 'var(--display)' }} autoFocus />
           <button className="acc" disabled={busy || code.length !== 6}>{busy ? 'Checking...' : 'Sign in'}</button>
           <div className="sd-row"><button type="button" className="small ghost" onClick={() => start()} disabled={busy}>Send a new code</button><div className="sd-sp" /><button type="button" className="small ghost" onClick={() => { setStep('email'); setErr(''); }}>Change email</button></div>
@@ -1212,6 +1215,26 @@ function Dashboard({ leads, meta, team }: any) {
   );
 }
 
+function TeamRow({ t, n, say }: any) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const make = async () => { setBusy(true); try { const j = await api('desk_issue_code', { email: t.email }); setCode(j.code); } catch (e: any) { say(e.message); } setBusy(false); };
+  const msg = 'Hi ' + (t.name || '').split(' ')[0] + ', open https://seoseason.com/sales-desk on your phone, type ' + t.email + ', tap Next and enter this code: ' + code + ' (works for 24 hours).';
+  return (
+    <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-row" style={{ flexWrap: 'nowrap' }}>
+        <div className="sd-av" style={{ width: 36, height: 36, borderRadius: 11, fontSize: 13, background: 'hsl(' + hue(t.email) + ' 55% 45%)' }}>{String(t.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</div>
+        <div style={{ flex: 1, minWidth: 0 }}><b>{t.name}</b><div className="hint" style={{ wordBreak: 'break-all' }}>{t.email}</div></div>
+        <span className="sd-chip run">{n} leads</span>
+      </div>
+      {code ? (<>
+        <div className="sd-row"><b className="mono" style={{ fontSize: 26, letterSpacing: 6 }}>{code}</b><span className="hint">Sign-in code, works once, for 24 hours</span></div>
+        <div className="sd-quick"><a className="small wa" href={'https://wa.me/?text=' + encodeURIComponent(msg)} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 11px', borderRadius: 10, textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>Send on WhatsApp</a><button className="small" onClick={() => copy(msg, say)}>Copy message</button></div>
+      </>) : <button className="small" onClick={make} disabled={busy} style={{ alignSelf: 'flex-start' }}>{busy ? 'Making...' : 'Make a sign-in code'}</button>}
+    </div>
+  );
+}
+
 /* ── Team (Manav) or Progress (salesperson) ── */
 function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
   const rep = meta.report || null;
@@ -1222,7 +1245,7 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
     e.preventDefault(); setBusy(true);
     try {
       const j = await api('desk_team_add', v);
-      say(j.mailed === false ? 'Added. The welcome email did not send: tell them to open seoseason.com/sales-desk and use this email.' : 'Added. A welcome email with how to sign in went to ' + v.email.trim());
+      say(j.mailed === false ? 'Added. Now tap Make a sign-in code next to their name and send it to them on WhatsApp.' : 'Added. A welcome email went to ' + v.email.trim() + '. You can also make them a sign-in code here.');
       setV({ name: '', email: '' }); reload();
     } catch (er: any) { say(er.message); }
     setBusy(false);
@@ -1256,8 +1279,8 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
         <h3>Salespeople</h3>
         {team.length ? team.map((t: any) => {
           const n = (leads as Lead[]).filter(l => l.owner === t.email && l.stage !== 'won' && l.stage !== 'lost').length;
-          return <div key={t.email} className="sd-row"><div className="sd-av" style={{ width: 36, height: 36, borderRadius: 11, fontSize: 13, background: 'hsl(' + hue(t.email) + ' 55% 45%)' }}>{String(t.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</div><div style={{ flex: 1, minWidth: 0 }}><b>{t.name}</b><div className="hint" style={{ wordBreak: 'break-all' }}>{t.email}</div></div><span className="sd-chip run">{n} leads</span></div>;
-        }) : <p className="hint">Nobody added yet. Add each salesperson below: they get a welcome email, then sign in on their phone with a 6-digit code.</p>}
+          return <TeamRow key={t.email} t={t} n={n} say={say} />;
+        }) : <p className="hint">Nobody added yet. Add each salesperson below, then tap Make a sign-in code and send it to them on WhatsApp.</p>}
         <form onSubmit={add} className="sd-grid2" style={{ alignItems: 'end' }}>
           <input required value={v.name} onChange={e => setV({ ...v, name: e.target.value })} placeholder="Name" />
           <input required type="email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} placeholder="Their email" />
