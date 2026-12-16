@@ -16,7 +16,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { createHash } from "crypto";
+import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { AuthResult } from "./auth.js";
 
 const DESK_TASK_TOKEN_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
@@ -68,6 +68,81 @@ export function canUse(r: AuthResult): { ok: boolean; owner: boolean; email: str
   const a = r.access;
   const owner = !!a.isOwner;
   return { ok: owner || !!a.permissions?.sales_desk, owner, email: (r.email || "").toLowerCase() };
+}
+
+/* ── The desk's own sign-in (Manav, 16 Dec 2026) ─────────────────────
+   Supabase email links went to localhost and are clumsy on phones. The desk now signs people in with a 6-digit code
+   sent by email, only to emails on the team list (owners, and staff with the sales desk permission). A signed session
+   token (30 days) is kept on the phone and sent as x-desk-session. Nobody else can get a code. */
+const OWNER_SHA = "fe03bce7b899367f1978c370810a0fe4ebb81e4cec055e2dff87d2083884cb2f";
+const SESSION_DAYS = 30;
+const sha = (v: string) => createHash("sha256").update(v).digest("hex");
+function sessionSecret(): string { return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.CRON_SECRET || ""; }
+function isOwnerEmail(em: string): boolean {
+  const owners = String(process.env.OWNER_EMAILS || "").split(",").map(e => e.trim().toLowerCase()).filter(Boolean);
+  return owners.includes(em) || sha(em) === OWNER_SHA;
+}
+async function teamMember(db: Db, em: string): Promise<{ ok: boolean; owner: boolean; name: string }> {
+  if (isOwnerEmail(em)) return { ok: true, owner: true, name: "Manav" };
+  try {
+    const pattern = em.replace(/[\\%_]/g, (c) => "\\" + c);
+    const { data } = await db.from("staff_members").select("name,role,permissions,is_active").ilike("email", pattern).limit(1);
+    const r = data && data[0];
+    if (r && r.is_active !== false && (r.permissions?.sales_desk || String(r.role) === "sales" || String(r.role).toLowerCase() === "hod")) return { ok: true, owner: String(r.role).toLowerCase() === "hod", name: r.name || "" };
+  } catch { /* not on the team */ }
+  return { ok: false, owner: false, name: "" };
+}
+function signSession(email: string, owner: boolean): string {
+  const payload = Buffer.from(JSON.stringify({ e: email, o: owner ? 1 : 0, x: Date.now() + SESSION_DAYS * 864e5 })).toString("base64url");
+  return payload + "." + createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
+}
+export function deskSessionAuth(req: VercelRequest): AuthResult | null {
+  const tok = String(req.headers["x-desk-session"] || "");
+  const [payload, sig] = tok.split(".");
+  if (!payload || !sig || !sessionSecret()) return null;
+  const want = createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
+  try { if (want.length !== sig.length || !timingSafeEqual(Buffer.from(want), Buffer.from(sig))) return null; } catch { return null; }
+  let p: any; try { p = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")); } catch { return null; }
+  if (!p?.e || !p.x || p.x < Date.now()) return null;
+  return { ok: true, kind: "user", userId: "desk:" + p.e, email: p.e, access: { isStaff: true, isOwner: !!p.o, role: p.o ? "hod" : "sales", permissions: { sales_desk: true }, enforced: true } } as AuthResult;
+}
+async function sendMail(to: string, subject: string, text: string) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("Email is not set up on the server");
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "Indi IT sales desk <noreply@seoseason.com>", to: [to], subject, text }),
+  });
+  if (!r.ok) throw new Error("The email could not be sent");
+}
+export async function deskLogin(req: VercelRequest, res: VercelResponse, db: Db) {
+  const body: Json = (req.body as Json) || {};
+  const em = String(body.email || "").trim().toLowerCase().slice(0, 160);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return res.status(200).json({ error: "Type a valid email" });
+  const key = "idesk_otp_" + sha(em).slice(0, 32);
+  if (body.action === "desk_login_start") {
+    const member = await teamMember(db, em);
+    /* Same answer whether or not the email is on the team, so nobody can test which emails are */
+    if (!member.ok) return res.status(200).json({ ok: true });
+    const old = await readKey(db, key);
+    if (old && old.sentAt && Date.now() - Date.parse(old.sentAt) < 45000) return res.status(200).json({ ok: true });
+    const code = String(randomInt(0, 1000000)).padStart(6, "0");
+    await writeKey(db, key, { codeHash: sha(em + ":" + code), exp: Date.now() + 10 * 60000, tries: 0, sentAt: nowIso() });
+    await sendMail(em, code + " is your Indi IT sales desk code", "Your sign-in code for the Indi IT sales desk is " + code + "\n\nType it on the sign-in screen at https://seoseason.com/sales-desk . It works for 10 minutes.\n\nDid not ask for it? Ignore this email.");
+    return res.status(200).json({ ok: true });
+  }
+  if (body.action === "desk_login_verify") {
+    const code = String(body.code || "").replace(/\D/g, "");
+    const rec = await readKey(db, key);
+    if (!rec || !rec.codeHash || Date.now() > rec.exp) return res.status(200).json({ error: "That code has expired. Ask for a new one." });
+    if ((rec.tries || 0) >= 5) return res.status(200).json({ error: "Too many tries. Ask for a new code." });
+    if (sha(em + ":" + code) !== rec.codeHash) { rec.tries = (rec.tries || 0) + 1; await writeKey(db, key, rec); return res.status(200).json({ error: "That code is not right. Check the latest email." }); }
+    const member = await teamMember(db, em);
+    if (!member.ok) return res.status(200).json({ error: "This email is not on the sales team" });
+    await writeKey(db, key, { used: nowIso() });
+    return res.status(200).json({ ok: true, token: signSession(em, member.owner), email: em, owner: member.owner, days: SESSION_DAYS });
+  }
+  return res.status(200).json({ error: "Unknown sign-in step" });
 }
 
 /* ── AI check of a chat (on demand from the phone) ─────────────────── */
@@ -249,7 +324,9 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       const { error } = await db.from("staff_members").insert({ name, email, role: "sales", timezone: "Asia/Kolkata", permissions: { sales_desk: true }, avatar_initials: initials });
       if (error) return res.status(200).json({ error: error.message });
     }
-    return res.status(200).json({ ok: true });
+    let mailed = true;
+    try { await sendMail(email, "You are on the Indi IT sales desk", "Hi " + name + ",\n\nYou have been added to the Indi IT sales desk, where we answer our ad leads on WhatsApp.\n\n1. On your phone, open https://seoseason.com/sales-desk\n2. Type this email (" + email + ") and tap Send me a code\n3. Type the 6-digit code from your email\n\nTip: in Chrome, tap the menu and Add to Home screen, so the desk opens like an app.\n\nManav"); } catch { mailed = false; }
+    return res.status(200).json({ ok: true, mailed });
   }
 
   return res.status(200).json({ error: "Unknown desk action" });

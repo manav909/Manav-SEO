@@ -139,7 +139,7 @@ export const CSS = [
 '.sd-callsteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}.sd-callsteps>li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}',
 '.sd-callsteps .h{display:flex;gap:8px;align-items:center}.sd-callsteps ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}',
 '.sd-obj{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sd-obj summary{cursor:pointer;font-weight:600}.sd-obj .do{color:var(--acc);font-weight:600;margin:6px 0}',
-'.sd-top .me{width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--accink);display:flex;align-items:center;justify-content:center;font:700 14px var(--display);flex:none}',
+'.sd .sd-top .me{border:0;padding:0;cursor:pointer;width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--accink);display:flex;align-items:center;justify-content:center;font:700 14px var(--display);flex:none}',
 '.sd-found{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}',
 '.sd-gcheck{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--run);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}',
 '.sd-gcheck.full{position:fixed;inset:0;z-index:90;border-radius:0;overflow:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}',

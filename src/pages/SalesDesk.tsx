@@ -10,8 +10,6 @@
    Data: api/control.ts desk_* (api/lib/sales-desk.ts).
 ═══════════════════════════════════════════════════════════════ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabase';
 import * as C from './salesdesk/content';
 import { CSS } from './salesdesk/styles';
 
@@ -123,8 +121,15 @@ function bestMessage(l: Lead): { text: string; en: string; src: string } {
   return l.lang === 'ES' ? { text: C.ES_Q, en: C.EN_Q, src: 'Opening script' } : { text: C.EN_Q, en: '', src: 'Opening script' };
 }
 
+/* The desk's own session (code by email, 30 days), kept on this phone */
+type Sess = { token: string; email: string; owner: boolean; exp: number };
+function getSess(): Sess | null { try { const s0 = JSON.parse(localStorage.getItem('sd_session') || 'null'); return s0 && s0.token && s0.exp > Date.now() ? s0 : null; } catch { return null; } }
+function setSess(s0: Sess | null) { try { if (s0) localStorage.setItem('sd_session', JSON.stringify(s0)); else localStorage.removeItem('sd_session'); } catch { /* private mode */ } }
 async function api(action: string, data: Record<string, any> = {}) {
-  const r = await fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...data }) });
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
+  const ss = getSess(); if (ss) h['x-desk-session'] = ss.token;
+  const r = await fetch('/api/control', { method: 'POST', headers: h, body: JSON.stringify({ action, ...data }) });
+  if ((r.status === 401 || r.status === 403) && !action.startsWith('desk_login')) { setSess(null); window.dispatchEvent(new Event('sd-signout')); }
   let j: any = {}; try { j = await r.json(); } catch { /* keep empty */ }
   if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong (' + r.status + ')');
   return j;
@@ -423,7 +428,8 @@ function StageChip({ k }: { k: string }) {
 
 /* ════════════════════════════════════════════════════════════════ */
 export default function SalesDesk() {
-  const { user, authChecked, loading, isOwner, staffPermissions, accessChecked, signOut } = useAuth() as any;
+  const [sess, setS] = useState<Sess | null>(() => getSess());
+  useEffect(() => { const f = () => setS(null); window.addEventListener('sd-signout', f); return () => window.removeEventListener('sd-signout', f); }, []);
 
   useEffect(() => {
     const id = 'sd-fonts';
@@ -450,60 +456,56 @@ export default function SalesDesk() {
     return () => { added.forEach(el => el.remove()); document.querySelectorAll('link[data-sd-off]').forEach(el => { el.setAttribute('rel', 'manifest'); delete (el as HTMLLinkElement).dataset.sdOff; }); document.title = prev; if (meta) { if (hadMeta) meta.content = prevRobots || ''; else meta.remove(); } };
   }, []);
 
-  const allowed = !!user && accessChecked && (isOwner || !!staffPermissions?.sales_desk);
   return (
     <div className="sd">
       <style>{CSS}</style>
-      {(!authChecked || (loading && !user)) ? <div className="sd-login"><span className="sd-spin" /></div>
-        : !user ? <SignIn />
-        : !accessChecked ? <div className="sd-login"><span className="sd-spin" /></div>
-        : !allowed ? <NoAccess email={user.email} signOut={signOut} />
-        : <Desk email={(user.email || '').toLowerCase()} />}
+      {!sess ? <SignIn onIn={(s0: Sess) => { setSess(s0); setS(s0); }} />
+        : <Desk email={sess.email} onSignOut={() => { setSess(null); setS(null); }} />}
     </div>
   );
 }
 
-function SignIn() {
-  const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'err'>('idle');
+function SignIn({ onIn }: { onIn: (s0: Sess) => void }) {
+  const [email, setEmail] = useState(() => { try { return localStorage.getItem('sd_email') || ''; } catch { return ''; } });
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault(); setState('busy'); setErr('');
-    try { localStorage.setItem('sd_return', '1'); } catch { /* ignore */ }
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: window.location.origin + '/sales-desk' } });
-    if (error) { setState('err'); setErr(/not allowed|signups|not found/i.test(error.message) ? 'This email is not on the team yet. Ask Manav to add you.' : error.message); }
-    else setState('sent');
+  const start = async (e?: React.FormEvent) => {
+    e?.preventDefault(); setBusy(true); setErr('');
+    try { await api('desk_login_start', { email }); try { localStorage.setItem('sd_email', email.trim().toLowerCase()); } catch { /* ignore */ } setStep('code'); setCode(''); }
+    catch (er: any) { setErr(er.message); }
+    setBusy(false);
+  };
+  const verify = async (e?: React.FormEvent) => {
+    e?.preventDefault(); if (code.replace(/\D/g, '').length !== 6) return; setBusy(true); setErr('');
+    try { const j = await api('desk_login_verify', { email, code }); onIn({ token: j.token, email: j.email, owner: !!j.owner, exp: Date.now() + (j.days || 30) * 864e5 }); }
+    catch (er: any) { setErr(er.message); }
+    setBusy(false);
   };
   return (
     <div className="sd-login">
-      <form className="sd-card" onSubmit={send}>
+      <form className="sd-card" onSubmit={step === 'email' ? start : verify}>
         <div className="sd-brand" style={{ color: 'var(--ink)', padding: 0 }}>Indi IT <span style={{ color: 'var(--acc)' }}>sales desk</span><small style={{ color: 'var(--muted)' }}>For the team that answers our ad leads on WhatsApp</small></div>
-        {state === 'sent' ? (
-          <div className="sd-why ok"><span>Check your email on this phone and tap the sign-in link. It opens the desk.</span></div>
-        ) : (<>
+        {step === 'email' ? (<>
           <label className="hint" htmlFor="sd-em">Your work email</label>
           <input id="sd-em" type="email" required autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" />
-          <button className="acc" disabled={state === 'busy'}>{state === 'busy' ? 'Sending...' : 'Send me a sign-in link'}</button>
-          {state === 'err' && <div className="sd-why bad"><span>{err}</span></div>}
-          <p className="hint">No password needed. The link works once and signs you in on this device.</p>
+          <button className="acc" disabled={busy}>{busy ? 'Sending...' : 'Send me a code'}</button>
+          <p className="hint">Only people on the sales team get a code. You stay signed in on this phone for 30 days.</p>
+        </>) : (<>
+          <p>If <b>{email}</b> is on the team, a 6-digit code is on its way. It can take a minute; check spam too.</p>
+          <input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); }} placeholder="6-digit code" aria-label="6-digit code" style={{ fontSize: 26, letterSpacing: 8, textAlign: 'center', fontFamily: 'var(--display)' }} autoFocus />
+          <button className="acc" disabled={busy || code.length !== 6}>{busy ? 'Checking...' : 'Sign in'}</button>
+          <div className="sd-row"><button type="button" className="small ghost" onClick={() => start()} disabled={busy}>Send a new code</button><div className="sd-sp" /><button type="button" className="small ghost" onClick={() => { setStep('email'); setErr(''); }}>Change email</button></div>
         </>)}
+        {err && <div className="sd-why bad"><span>{err}</span></div>}
       </form>
     </div>
   );
 }
 
-function NoAccess({ email, signOut }: { email: string; signOut: () => void }) {
-  return (
-    <div className="sd-login"><div className="sd-card">
-      <h2>No access yet</h2>
-      <p>{email} is signed in but is not on the sales team. Ask Manav to add this email in the sales desk.</p>
-      <button onClick={() => signOut()}>Sign out</button>
-    </div></div>
-  );
-}
-
 /* ════════════════════════════════════════════════════════════════ */
-function Desk({ email }: { email: string }) {
+function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [tab, setTab] = useState<Tab>(() => { try { return (sessionStorage.getItem('sd_tab') as Tab) || 'today'; } catch { return 'today'; } });
   const [leads, setLeads] = useState<Lead[]>([]);
   const [meta, setMeta] = useState<any>({});
@@ -571,13 +573,14 @@ function Desk({ email }: { email: string }) {
         <div className="sd-railfoot">
           <div><span className={'sd-dot ' + scanState} />Chats read {meta.lastScanAt ? ago(meta.lastScanAt) : 'not yet'}</div>
           <div style={{ wordBreak: 'break-all' }}>{me.email}</div>
+          <button className="small ghost" style={{ color: 'var(--railink)', alignSelf: 'flex-start', padding: '4px 0' }} onClick={() => { if (window.confirm('Sign out of the sales desk?')) onSignOut(); }}>Sign out</button>
         </div>
       </aside>
       <main className="sd-main">
         <div className="sd-top">
           <div className="t">Indi IT <span>sales desk</span></div>
           <div className="meta"><span className={'sd-dot ' + scanState} />{meta.lastScanAt ? 'Read ' + ago(meta.lastScanAt) : 'Not read yet'}</div>
-          <div className="me" title={me.email}>{(me.email || '?')[0].toUpperCase()}</div>
+          <button className="me" title={'Signed in as ' + me.email + '. Tap to sign out.'} onClick={() => { if (window.confirm('Sign out of the sales desk on this phone?')) onSignOut(); }}>{(me.email || '?')[0].toUpperCase()}</button>
         </div>
         <div className="sd-wrap">
           {state === 'load' && <div className="sd-empty"><span className="sd-spin" /></div>}
@@ -1218,9 +1221,8 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
   const add = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
-      await api('desk_team_add', v);
-      const { error } = await supabase.auth.signInWithOtp({ email: v.email.trim(), options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + '/sales-desk' } });
-      say(error ? 'Added. The email did not send: ' + error.message : 'Added. A sign-in link went to ' + v.email.trim());
+      const j = await api('desk_team_add', v);
+      say(j.mailed === false ? 'Added. The welcome email did not send: tell them to open seoseason.com/sales-desk and use this email.' : 'Added. A welcome email with how to sign in went to ' + v.email.trim());
       setV({ name: '', email: '' }); reload();
     } catch (er: any) { say(er.message); }
     setBusy(false);
@@ -1255,11 +1257,11 @@ function Team({ leads, meta, me, team, reload, say, onOpen }: any) {
         {team.length ? team.map((t: any) => {
           const n = (leads as Lead[]).filter(l => l.owner === t.email && l.stage !== 'won' && l.stage !== 'lost').length;
           return <div key={t.email} className="sd-row"><div className="sd-av" style={{ width: 36, height: 36, borderRadius: 11, fontSize: 13, background: 'hsl(' + hue(t.email) + ' 55% 45%)' }}>{String(t.name || '?').split(' ').map((x: string) => x[0]).join('').slice(0, 2).toUpperCase()}</div><div style={{ flex: 1, minWidth: 0 }}><b>{t.name}</b><div className="hint" style={{ wordBreak: 'break-all' }}>{t.email}</div></div><span className="sd-chip run">{n} leads</span></div>;
-        }) : <p className="hint">Nobody added yet. Add each salesperson below: they get a sign-in link by email and open the desk on their phone.</p>}
+        }) : <p className="hint">Nobody added yet. Add each salesperson below: they get a welcome email, then sign in on their phone with a 6-digit code.</p>}
         <form onSubmit={add} className="sd-grid2" style={{ alignItems: 'end' }}>
           <input required value={v.name} onChange={e => setV({ ...v, name: e.target.value })} placeholder="Name" />
           <input required type="email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} placeholder="Their email" />
-          <button className="acc" disabled={busy}>{busy ? 'Adding...' : 'Add and send sign-in link'}</button>
+          <button className="acc" disabled={busy}>{busy ? 'Adding...' : 'Add to the team'}</button>
         </form>
         <p className="hint">To give a lead to someone, open the lead and pick the salesperson. Leads with nobody picked show for everyone.</p>
       </div>

@@ -11,7 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireAuth } from "./lib/auth.js";
-import { deskPost, deskTaskGet, deskDocGet, canUse as deskCanUse } from "./lib/sales-desk.js";
+import { deskPost, deskTaskGet, deskDocGet, deskLogin, deskSessionAuth, canUse as deskCanUse } from "./lib/sales-desk.js";
 import { createHash } from "crypto";
 
 export const config = { maxDuration: 60 };
@@ -264,6 +264,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   if (req.method === "GET" && /^desk_(push|pull)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  /* Sales desk: its own sign-in (code by email) and session header, independent of the Supabase login */
+  const deskAction = req.method === "POST" ? String((req.body as any)?.action || "") : "";
+  if (deskAction === "desk_login_start" || deskAction === "desk_login_verify") { try { return await deskLogin(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  const deskAuth = deskAction.startsWith("desk_") ? deskSessionAuth(req) : null;
+  if (deskAuth) {
+    if (deskAction === "desk_serp") { try { return await deskSerp(req, res, deskAuth); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+    try { return await deskPost(req, res, deskAuth, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); }
+  }
   const auth = await requireAuth(req, res);
   if (!auth) return;
   if (req.method === "POST" && String((req.body as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, auth); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
