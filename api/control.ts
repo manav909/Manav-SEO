@@ -231,7 +231,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
   u.searchParams.set("engine", mode === "maps" ? "google_maps" : "google");
   /* Maps results follow the place named in the search itself, so the city always goes into the query. */
   u.searchParams.set("q", mode === "maps" && city && !query.toLowerCase().includes(city.split(",")[0].toLowerCase()) ? query + " in " + city : query);
-  if (location) u.searchParams.set("location", location);
+  if (location) { u.searchParams.set("location", location); if (mode === "maps") u.searchParams.set("z", "13"); }
   u.searchParams.set("gl", "us"); u.searchParams.set("hl", "en");
   if (mode === "maps") u.searchParams.set("type", "search"); else u.searchParams.set("num", "10");
   u.searchParams.set("api_key", key);
