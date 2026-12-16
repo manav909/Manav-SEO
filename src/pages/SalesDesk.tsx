@@ -157,6 +157,16 @@ function embedUrl(u: string): string {
   if (/docs\.google\.com\/(document|presentation|spreadsheets)\//.test(u)) return u.replace(/\/(edit|view|pub)[^]*$/, '/preview');
   return u;
 }
+/* Most sites (Google Search, Maps, business sites) refuse to be shown inside another page, so only
+   these preview in the viewer; everything else opens in a new tab. */
+function canEmbed(it: any): boolean {
+  const u = String(it.u || ''); const k = kindOf(it);
+  if (k === 'image' || k === 'video') return true;
+  if (/^https:\/\/(www\.)?seoseason\.com\//.test(u)) return true;
+  if (/drive\.google\.com\/file\/d\/|docs\.google\.com\/(document|presentation|spreadsheets)\//.test(u)) return true;
+  if (/\.pdf(\?|$)/i.test(u)) return true;
+  return false;
+}
 function libFor(meta: any, l?: Lead): any[] {
   const out: any[] = [];
   (l?.docs || []).forEach((d: any) => d.url && out.push({ t: d.title, u: d.url, w: d.when, msg: d.msg, kind: 'page', g: 'Made for this lead', mine: true }));
@@ -174,7 +184,9 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
             <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
             <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{it.w && <span className="w">{it.w}</span>}</div>
             <div className="sd-matact">
-              <button className="small" onClick={() => onShow(it)} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
+              {canEmbed(it)
+                ? <button className="small" onClick={() => onShow(it)} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
+                : <a className="small" href={it.u} target="_blank" rel="noopener noreferrer" title="Opens in a new tab (this site cannot be shown inside the desk)"><Ico n="ext" s={16} /> Open</a>}
               {leadId ? <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>
                 : <button className="small" onClick={() => copy(it.u, say)}><Ico n="copy" s={16} /> Link</button>}
               {onDel && it.id && <button className="small ghost" onClick={() => onDel(it.id)} aria-label="Remove"><Ico n="close" s={16} /></button>}
@@ -193,9 +205,10 @@ function Viewer({ it, onClose, leadId }: any) {
       <div className="vbar">
         <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
         <b>{it.t}</b>
-        <a className="sd-iconbtn" href={u} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab"><Ico n="ext" /></a>
+        <a className="small" href={u} target="_blank" rel="noopener noreferrer"><Ico n="ext" s={16} /> Open in new tab</a>
         {leadId && <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>}
       </div>
+      <p className="vnote">Blank below? This file does not allow a preview here: use Open in new tab.</p>
       <div className="vbody">
         {kd === 'image' ? <img src={u} alt={it.t} /> : kd === 'video' && !yt ? <video src={u} controls playsInline /> : <iframe src={embedUrl(u)} title={it.t} allow="autoplay; fullscreen" />}
       </div>
