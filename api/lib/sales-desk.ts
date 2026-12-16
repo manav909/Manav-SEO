@@ -86,7 +86,7 @@ async function teamMember(db: Db, em: string): Promise<{ ok: boolean; owner: boo
   if (isOwnerEmail(em)) return { ok: true, owner: true, name: "Manav" };
   try {
     const pattern = em.replace(/[\\%_]/g, (c) => "\\" + c);
-    const { data } = await db.from("staff_members").select("name,role,permissions,is_active").ilike("email", pattern).limit(1);
+    const { data } = await db.from("staff_members").select("*").ilike("email", pattern).limit(1);
     const r = data && data[0];
     if (r && r.is_active !== false && (r.permissions?.sales_desk || String(r.role) === "sales" || String(r.role).toLowerCase() === "hod")) return { ok: true, owner: String(r.role).toLowerCase() === "hod", name: r.name || "" };
   } catch { /* not on the team */ }
@@ -398,7 +398,6 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (!ex || !ex[0]) return res.status(200).json({ error: "Not found in the team list" });
     const perms = { ...(ex[0].permissions || {}), sales_desk: !!body.on };
     const upd: Json = { permissions: perms };
-    if (!body.on && String(ex[0].role) === "sales") upd.is_active = false;
     const { error } = await db.from("staff_members").update(upd).eq("id", ex[0].id);
     if (error) return res.status(200).json({ error: error.message });
     return res.status(200).json({ ok: true });
@@ -417,7 +416,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     const { data: ex } = await db.from("staff_members").select("id,permissions").ilike("email", email).limit(1);
     if (ex && ex[0]) {
       const perms = { ...(ex[0].permissions || {}), sales_desk: true };
-      await db.from("staff_members").update({ permissions: perms, is_active: true }).eq("id", ex[0].id);
+      await db.from("staff_members").update({ permissions: perms }).eq("id", ex[0].id);
     } else {
       const initials = name.split(" ").map((n: string) => n[0] || "").join("").toUpperCase().slice(0, 2);
       const { error } = await db.from("staff_members").insert({ name, email, role: "sales", timezone: "Asia/Kolkata", permissions: { sales_desk: true }, avatar_initials: initials });
