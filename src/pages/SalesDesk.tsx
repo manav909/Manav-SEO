@@ -1200,7 +1200,7 @@ function Dashboard({ leads, meta, team }: any) {
           <div><span>Chat scans (10:17 am and 6:17 pm India time)</span><span className={'sd-chip ' + (scanAge < 14 ? 'ok' : 'warn')}>{meta.lastScanAt ? 'Last ' + ago(meta.lastScanAt) + ', ' + (meta.scans || 1) + ' so far' : 'First run due'}</span></div>
           <div><span>Client-ready pages made</span><b className="mono">{pages}</b></div>
           <div><span>US Google checks saved</span><b className="mono">{checks}</b></div>
-          {bud && <div><span>Google checks allowed today<br /><span className="hint">{bud.known ? bud.left.toLocaleString() + ' searches left this month, ' + bud.daysLeft + ' days to go. ' + bud.reserve.toLocaleString() + ' kept for the SEO Season product and ' + bud.tasksNeed.toLocaleString() + ' for scheduled tasks; the rest is spread over the days left.' : 'Plan not readable right now: a safe 10 a day.'}</span></span><b className="mono">{bud.used} of {bud.cap}</b></div>}
+          {bud && <div><span>Google checks allowed today<br /><span className="hint">{bud.known ? bud.left.toLocaleString() + ' searches left this month, ' + bud.daysLeft + ' days to go. ' + bud.reserve.toLocaleString() + ' always kept for the SEO Season product, ' + bud.tasksNeed.toLocaleString() + ' held for the product and scheduled tasks at twice their real pace; the rest is spread over the days left.' : 'Plan not readable right now: a safe 10 a day.'}</span></span><b className="mono">{bud.used} of {bud.cap}</b></div>}
           <div><span>Chats checked by the team</span><b className="mono">{L.filter(l => l.check).length}</b></div>
         </div>
         {meta.scanNote && <p className="hint" style={{ marginTop: 8 }}>{meta.scanNote}</p>}

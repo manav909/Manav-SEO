@@ -171,13 +171,17 @@ async function deskSerpBudget(key: string) {
   if (!serpPlan.perMonth) return { perMonth: 0, left: 0, reserve: 0, tasksNeed: 0, daysLeft, cap: 10, used: deskSerpUse.n, known: false };
   const reserve = Math.ceil(serpPlan.perMonth * SERP_PRODUCT_RESERVE);
   const taskDaily = Math.floor((serpPlan.perMonth * SERP_TASK_SHARE) / 30);
-  const tasksNeed = taskDaily * daysLeft;
+  /* What the product and scheduled tasks really use: this month's pace so far, doubled for safety, never above their share */
+  const daysGone = Math.max(1, now.getUTCDate() - 1);
+  const pace = Math.max(0, serpPlan.perMonth - serpPlan.left) / daysGone;
+  const otherDaily = Math.min(taskDaily, Math.max(2, Math.ceil(pace * 2)));
+  const tasksNeed = otherDaily * daysLeft;
   const pool = Math.max(0, serpPlan.left - reserve - tasksNeed);
   const spare = Math.max(0, serpPlan.left - reserve);
   let cap = Math.floor(pool / daysLeft);
   if (cap < 5 && spare > daysLeft * 5) cap = 5;
   cap = Math.min(cap, 200);
-  return { perMonth: serpPlan.perMonth, left: serpPlan.left, reserve, tasksNeed, daysLeft, cap: cap + 0, used: deskSerpUse.n, known: true };
+  return { perMonth: serpPlan.perMonth, left: serpPlan.left, reserve, tasksNeed, otherDaily, daysLeft, cap, used: deskSerpUse.n, known: true };
 }
 const serpLocCache = new Map<string, string>();
 const DESK_TASK_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
