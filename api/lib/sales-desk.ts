@@ -431,31 +431,12 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
 }
 
 /* ── GET actions for the WhatsApp coach task (token, web-fetch) ───── */
-/* ── Lead media (personal videos, pictures, PDFs made for one lead): kept in the site's own private
-   storage (Supabase bucket "desk-media"), uploaded by the desk task with its token, served here at
-   seoseason.com/m/<random>.<ext> with range support so phones can play video and the desk can share
-   it as a file. Nothing is public anywhere else. ── */
+/* ── Lead media (personal videos, pictures, PDFs made for one lead): kept privately in this site's own
+   database (bd_settings, split into parts), uploaded by the desk task with its token, served here at
+   seoseason.com/m/<random>.<ext> with range support so phones can play video and the desk can share it
+   as a file. Nothing is public anywhere else, and the CDN caches each file after the first view. ── */
 const MEDIA_TYPES: Record<string, string> = { mp4: "video/mp4", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf" };
-const MEDIA_BUCKET = "desk-media";
-/* Storage needs the service-role key; several env names exist across this project, so use the first
-   one that storage accepts for creating the bucket, and remember it. */
-let storageKey = "";
-function storageBase(): { url: string; key: string } {
-  return { url: String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, ""), key: storageKey || String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY || "") };
-}
-async function ensureBucket(url: string): Promise<string> {
-  const keys = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_KEY, process.env.VITE_SUPABASE_SERVICE_ROLE_KEY, process.env.VITE_SUPABASE_SERVICE_KEY].map((k) => String(k || "")).filter((k, i, a) => k && a.indexOf(k) === i);
-  const notes: string[] = [];
-  for (const key of keys) {
-    const H = { Authorization: "Bearer " + key, apikey: key };
-    const bk = await fetch(url + "/storage/v1/bucket/" + MEDIA_BUCKET, { headers: H }).catch(() => null);
-    if (bk && bk.ok) { storageKey = key; return "exists"; }
-    const cr = await fetch(url + "/storage/v1/bucket", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ id: MEDIA_BUCKET, name: MEDIA_BUCKET, public: false, file_size_limit: 10485760 }) }).catch(() => null);
-    if (cr && cr.ok) { storageKey = key; return "created"; }
-    notes.push(cr ? String(cr.status) : "no answer");
-  }
-  return "no key could create the bucket (" + notes.join(", ") + ")";
-}
+const MEDIA_PART = 700_000;
 async function readBody(req: VercelRequest): Promise<Buffer> {
   const b: any = (req as any).body;
   if (Buffer.isBuffer(b)) return b;
@@ -464,7 +445,7 @@ async function readBody(req: VercelRequest): Promise<Buffer> {
   for await (const c of req as any) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
   return Buffer.concat(chunks);
 }
-export async function deskMediaPut(req: VercelRequest, res: VercelResponse) {
+export async function deskMediaPut(req: VercelRequest, res: VercelResponse, db: Db) {
   const q = (req.query || {}) as Json;
   const tok = String(q.t || "");
   if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
@@ -472,26 +453,21 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse) {
   if (!MEDIA_TYPES[ext]) return res.status(200).json({ error: "ext must be mp4, png, jpg or pdf" });
   const body = await readBody(req);
   if (body.length < 100 || body.length > 4_300_000) return res.status(200).json({ error: "File must be under 4.3 MB" });
-  const { url, key } = storageBase();
-  if (!url || !key) return res.status(200).json({ error: "Storage is not set up" });
-  const made = storageKey ? "known" : await ensureBucket(url);
-  const sk = storageKey || key;
-  const H = { Authorization: "Bearer " + sk, apikey: sk };
   const name = createHash("sha256").update(tok + Date.now() + Math.random() + body.length).digest("hex").slice(0, 24) + "." + ext;
-  const up = await fetch(url + "/storage/v1/object/" + MEDIA_BUCKET + "/" + name, { method: "POST", headers: { ...H, "content-type": MEDIA_TYPES[ext], "x-upsert": "false" }, body });
-  if (!up.ok) return res.status(200).json({ error: "Upload failed: " + (await up.text()).slice(0, 200), bucket: made });
-  return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: body.length });
+  const parts = Math.ceil(body.length / MEDIA_PART);
+  for (let i = 0; i < parts; i++) await writeKey(db, "idesk_m_" + name + "_" + i, { b: body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: body.length, parts, at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
+  return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: body.length, parts });
 }
-export async function deskMediaGet(req: VercelRequest, res: VercelResponse, _db: Db) {
+export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const n = String((req.query as any)?.n || "");
   const m = n.match(/^([a-f0-9]{24})\.(mp4|png|jpg|pdf)$/);
   if (!m) return res.status(404).send("Not found");
-  const { url } = storageBase();
-  if (!storageKey) await ensureBucket(url);
-  const key = storageBase().key;
-  const r = await fetch(url + "/storage/v1/object/" + MEDIA_BUCKET + "/" + n, { headers: { Authorization: "Bearer " + key, apikey: key }, signal: AbortSignal.timeout(25000) });
-  if (!r.ok) return res.status(404).send("Not found");
-  const body = Buffer.from(await r.arrayBuffer());
+  const meta = await readKey(db, "idesk_m_" + n);
+  if (!meta || !meta.parts) return res.status(404).send("Not found");
+  const bufs: Buffer[] = [];
+  for (let i = 0; i < meta.parts; i++) { const p = await readKey(db, "idesk_m_" + n + "_" + i); if (!p || !p.b) return res.status(404).send("Not found"); bufs.push(Buffer.from(p.b, "base64")); }
+  const body = Buffer.concat(bufs);
   res.setHeader("Content-Type", MEDIA_TYPES[m[2]]);
   res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");

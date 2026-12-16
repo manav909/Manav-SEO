@@ -271,7 +271,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (await auditRetiredCredential(req)) return res.status(401).json({ error: "Unauthorized" });
   if (req.method === "GET" && String((req.query as any)?.action || "") === "serp_check") { try { return await serpCheck(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
-  if (req.method === "POST" && String((req.query as any)?.action || "") === "desk_media_put") { try { return await deskMediaPut(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "upload failed" }); } }
+  if (req.method === "POST" && String((req.query as any)?.action || "") === "desk_media_put") { try { return await deskMediaPut(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "upload failed" }); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_m") { try { return await deskMediaGet(req, res, db()); } catch (e: any) { return res.status(404).send("Not found"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
