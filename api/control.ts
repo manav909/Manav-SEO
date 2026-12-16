@@ -11,7 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireAuth } from "./lib/auth.js";
-import { deskPost, deskTaskGet, deskDocGet, deskLogin, deskSessionAuth, canUse as deskCanUse } from "./lib/sales-desk.js";
+import { deskPost, deskTaskGet, deskMediaGet, deskDocGet, deskLogin, deskSessionAuth, canUse as deskCanUse } from "./lib/sales-desk.js";
 import { createHash } from "crypto";
 
 export const config = { maxDuration: 60 };
@@ -210,17 +210,27 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
     if (serpLocCache.has(ck)) location = serpLocCache.get(ck) || "";
     else {
       try {
-        const lr = await fetch("https://serpapi.com/locations.json?limit=3&q=" + encodeURIComponent(city.replace(/,?\s*(USA|US|United States)$/i, "")), { signal: AbortSignal.timeout(8000) });
-        const la: any[] = await lr.json();
-        const hit = (Array.isArray(la) ? la : []).find((x: any) => x.country_code === "US") || null;
-        location = hit?.canonical_name || "";
+        /* "Santa Ana, CA" finds nothing there; "Santa Ana, California" does. Try the full state name, then the city alone. */
+        const ST: Record<string, string> = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", DC: "District of Columbia" };
+        const base = city.replace(/,?\s*(USA|US|United States)$/i, "").trim();
+        const m = base.match(/^(.*?),\s*([A-Za-z]{2})$/);
+        const stateName = m ? (ST[m[2].toUpperCase()] || "") : "";
+        const tries = [m && stateName ? m[1] + ", " + stateName : base, m ? m[1] : ""].filter(Boolean);
+        for (const q of tries) {
+          const lr = await fetch("https://serpapi.com/locations.json?limit=10&q=" + encodeURIComponent(q), { signal: AbortSignal.timeout(8000) });
+          const la: any[] = await lr.json();
+          const us = (Array.isArray(la) ? la : []).filter((x: any) => x.country_code === "US");
+          const hit = us.find((x: any) => !stateName || String(x.canonical_name || "").includes(stateName)) || (stateName ? null : us[0]) || null;
+          if (hit?.canonical_name) { location = hit.canonical_name; break; }
+        }
         serpLocCache.set(ck, location);
       } catch { /* search without a city */ }
     }
   }
   const u = new URL("https://serpapi.com/search");
   u.searchParams.set("engine", mode === "maps" ? "google_maps" : "google");
-  u.searchParams.set("q", query);
+  /* Maps results follow the place named in the search itself, so the city always goes into the query. */
+  u.searchParams.set("q", mode === "maps" && city && !query.toLowerCase().includes(city.split(",")[0].toLowerCase()) ? query + " in " + city : query);
   if (location) u.searchParams.set("location", location);
   u.searchParams.set("gl", "us"); u.searchParams.set("hl", "en");
   if (mode === "maps") u.searchParams.set("type", "search"); else u.searchParams.set("num", "10");
@@ -239,7 +249,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
   }
   const norm = (v: any) => String(v || "").toLowerCase();
   const hit = match ? results.find((r) => !r.pack && (norm(r.title).includes(match) || (r.site && match.includes(r.site)) || norm(r.site).includes(match))) || results.find((r) => norm(r.title).includes(match)) : null;
-  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || "United States", results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: budget.cap, budget: { ...budget, used: deskSerpUse.n, left: Math.max(0, budget.left - 1) } };
+  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || (city ? city + " (no exact location found)" : "United States"), results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: budget.cap, budget: { ...budget, used: deskSerpUse.n, left: Math.max(0, budget.left - 1) } };
   /* Keep the latest checks on the lead, so the team and the coach task can reuse them (client pages, calls). */
   const leadId = String(b.id || "").replace(/\D/g, "").slice(0, 16);
   if (leadId.length >= 8) {
@@ -261,6 +271,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (await auditRetiredCredential(req)) return res.status(401).json({ error: "Unauthorized" });
   if (req.method === "GET" && String((req.query as any)?.action || "") === "serp_check") { try { return await serpCheck(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_m") { try { return await deskMediaGet(req, res, db()); } catch (e: any) { return res.status(404).send("Not found"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   if (req.method === "GET" && /^desk_(push|pull|issue_code)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }

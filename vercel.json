@@ -91,6 +91,10 @@
       "destination": "/sales-desk.html"
     },
     {
+      "source": "/m/:n",
+      "destination": "/api/control?action=desk_m&n=:n"
+    },
+    {
       "source": "/for/:id",
       "destination": "/api/control?action=desk_doc&id=:id"
     },

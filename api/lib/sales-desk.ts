@@ -432,6 +432,38 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
 }
 
 /* ── GET actions for the WhatsApp coach task (token, web-fetch) ───── */
+/* ── Lead media (personal videos, pictures, PDFs made for one lead): kept in Manav's Google Drive
+   (shared by link only) and served here at seoseason.com/m/<drive file id>.<ext>, same-origin and with
+   range support, so phones can play the video and the desk can share it as a file. ── */
+const MEDIA_TYPES: Record<string, string> = { mp4: "video/mp4", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf" };
+export async function deskMediaGet(req: VercelRequest, res: VercelResponse, _db: Db) {
+  const n = String((req.query as any)?.n || "");
+  const m = n.match(/^([A-Za-z0-9_-]{20,80})\.(mp4|png|jpg|pdf)$/);
+  if (!m) return res.status(404).send("Not found");
+  const r = await fetch("https://drive.google.com/uc?export=download&id=" + m[1], { redirect: "follow", signal: AbortSignal.timeout(25000) });
+  const ct = String(r.headers.get("content-type") || "");
+  if (!r.ok || /text\/html/.test(ct)) return res.status(404).send("Not found");
+  const body = Buffer.from(await r.arrayBuffer());
+  if (body.length > 4_200_000) return res.redirect(302, "https://drive.google.com/file/d/" + m[1] + "/view");
+  res.setHeader("Content-Type", MEDIA_TYPES[m[2]]);
+  res.setHeader("Accept-Ranges", "bytes");
+  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  const range = String(req.headers.range || "");
+  const rm = range.match(/^bytes=(\d*)-(\d*)$/);
+  if (rm && (rm[1] || rm[2])) {
+    let a = rm[1] ? parseInt(rm[1], 10) : body.length - parseInt(rm[2], 10);
+    let b = rm[1] && rm[2] ? parseInt(rm[2], 10) : body.length - 1;
+    a = Math.max(0, a); b = Math.min(body.length - 1, b);
+    if (a > b) { res.setHeader("Content-Range", "bytes */" + body.length); return res.status(416).end(); }
+    res.setHeader("Content-Range", "bytes " + a + "-" + b + "/" + body.length);
+    res.setHeader("Content-Length", String(b - a + 1));
+    return res.status(206).send(body.subarray(a, b + 1));
+  }
+  res.setHeader("Content-Length", String(body.length));
+  return res.status(200).send(body);
+}
+
 export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const q = (req.query || {}) as Json;
   const tok = String(q.t || "");
