@@ -11,7 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { requireAuth } from "./lib/auth.js";
-import { deskPost, deskTaskGet, deskDocGet } from "./lib/sales-desk.js";
+import { deskPost, deskTaskGet, deskDocGet, canUse as deskCanUse } from "./lib/sales-desk.js";
 import { createHash } from "crypto";
 
 export const config = { maxDuration: 60 };
@@ -152,14 +152,97 @@ async function serpCheck(req: VercelRequest, res: VercelResponse) {
   return res.status(200).json({ checkedAt: new Date().toISOString(), source: "Google via SerpAPI", mode, query, location, gl, matched: match ? (hit ? hit.position : null) : undefined, results, usedToday: serpUse.n, dailyCap: cap });
 }
 
+/* ── Sales desk US Google check (Manav, 16 Dec 2026) ──
+   The team shows a lead, on a call, who Google puts above them in the lead's own US city. Google and Maps cannot be
+   shown inside the desk, so the desk reads the results from SerpAPI with a US location. Same SerpAPI plan as the
+   product: at most 25 desk searches a day, and none while the plan is below its product reserve. */
+const deskSerpUse = { day: "", n: 0 };
+const DESK_SERP_CAP = 25;
+const serpLocCache = new Map<string, string>();
+const DESK_TASK_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
+async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
+  const viaTask = req.method === "GET";
+  if (viaTask) {
+    const tok = String((req.query as any)?.t || "");
+    if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_SHA) return res.status(401).json({ error: "Unauthorized" });
+  } else if (!deskCanUse(auth).ok) return res.status(403).json({ error: "No access to the sales desk" });
+  const key = (process.env.SERPAPI_KEY || "").trim();
+  if (!key) return res.status(200).json({ error: "The Google results service is not set up on the server" });
+  const b = (viaTask ? req.query : req.body || {}) as Record<string, any>;
+  const query = String(b.q || "").slice(0, 160).trim();
+  const city = String(b.loc || "").slice(0, 120).trim();
+  const mode = b.mode === "web" ? "web" : "maps";
+  const match = String(b.match || "").toLowerCase().trim();
+  if (!query) return res.status(200).json({ error: "Type what customers would search, e.g. kitchen cabinets" });
+  const day = new Date().toISOString().slice(0, 10);
+  if (deskSerpUse.day !== day) { deskSerpUse.day = day; deskSerpUse.n = 0; }
+  if (deskSerpUse.n >= DESK_SERP_CAP) return res.status(200).json({ error: "Today's 25 Google checks are used up. They reset at midnight UTC." });
+  serpPlan.at = serpPlan.at || 0; await serpDailyCap(key);
+  if (serpPlan.perMonth && serpPlan.left < Math.ceil(serpPlan.perMonth * SERP_PRODUCT_RESERVE)) return res.status(200).json({ error: "The Google results plan is low this month, so desk checks are paused to protect the product." });
+  /* SerpAPI wants its own canonical place name; look it up once (the locations endpoint costs no search credit). */
+  let location = "";
+  if (city) {
+    const ck = city.toLowerCase();
+    if (serpLocCache.has(ck)) location = serpLocCache.get(ck) || "";
+    else {
+      try {
+        const lr = await fetch("https://serpapi.com/locations.json?limit=3&q=" + encodeURIComponent(city.replace(/,?\s*(USA|US|United States)$/i, "")), { signal: AbortSignal.timeout(8000) });
+        const la: any[] = await lr.json();
+        const hit = (Array.isArray(la) ? la : []).find((x: any) => x.country_code === "US") || null;
+        location = hit?.canonical_name || "";
+        serpLocCache.set(ck, location);
+      } catch { /* search without a city */ }
+    }
+  }
+  const u = new URL("https://serpapi.com/search");
+  u.searchParams.set("engine", mode === "maps" ? "google_maps" : "google");
+  u.searchParams.set("q", query);
+  if (location) u.searchParams.set("location", location);
+  u.searchParams.set("gl", "us"); u.searchParams.set("hl", "en");
+  if (mode === "maps") u.searchParams.set("type", "search"); else u.searchParams.set("num", "10");
+  u.searchParams.set("api_key", key);
+  deskSerpUse.n++;
+  let j: any;
+  try { const r = await fetch(u.toString(), { signal: AbortSignal.timeout(25000) }); j = await r.json(); }
+  catch (e: any) { return res.status(200).json({ error: "Google results did not load: " + (e?.message || "unknown") }); }
+  if (j?.error) return res.status(200).json({ error: String(j.error) });
+  const host = (x: string) => { try { return new URL(x).hostname.replace(/^www\./, ""); } catch { return ""; } };
+  let results: any[] = [];
+  if (mode === "maps") results = (j.local_results || (j.place_results ? [j.place_results] : [])).slice(0, 10).map((x: any, i: number) => ({ position: x.position || i + 1, title: x.title, rating: x.rating, reviews: x.reviews, type: x.type, address: x.address, site: host(x.website || "") }));
+  else {
+    const lp = (j.local_results?.places || []).slice(0, 3).map((x: any, i: number) => ({ position: i + 1, title: x.title, rating: x.rating, reviews: x.reviews, type: x.type, address: x.address, pack: true }));
+    results = [...lp, ...(j.organic_results || []).slice(0, 10).map((x: any, i: number) => ({ position: x.position || i + 1, title: x.title, site: host(x.link || ""), snippet: String(x.snippet || "").slice(0, 200) }))];
+  }
+  const norm = (v: any) => String(v || "").toLowerCase();
+  const hit = match ? results.find((r) => !r.pack && (norm(r.title).includes(match) || (r.site && match.includes(r.site)) || norm(r.site).includes(match))) || results.find((r) => norm(r.title).includes(match)) : null;
+  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || "United States", results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: DESK_SERP_CAP };
+  /* Keep the latest checks on the lead, so the team and the coach task can reuse them (client pages, calls). */
+  const leadId = String(b.id || "").replace(/\D/g, "").slice(0, 16);
+  if (leadId.length >= 8) {
+    try {
+      const sb = db(); const k = "idesk_lead_" + leadId;
+      const { data } = await sb.from("bd_settings").select("value").eq("key", k).maybeSingle();
+      const lead = data?.value;
+      if (lead) {
+        const g = { at: out.at, mode, query, location: out.location, found: out.found, foundPack: out.foundPack, results: results.slice(0, 10) };
+        lead.gchecks = [g, ...(Array.isArray(lead.gchecks) ? lead.gchecks : []).filter((x: any) => !(x.mode === mode && x.query === query && x.location === g.location))].slice(0, 6);
+        await sb.from("bd_settings").upsert({ key: k, value: lead, updated_at: new Date().toISOString() }, { onConflict: "key" });
+      }
+    } catch { /* the check still returns */ }
+  }
+  return res.status(200).json(out);
+}
+
 /* ── Safe export ── */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (await auditRetiredCredential(req)) return res.status(401).json({ error: "Unauthorized" });
   if (req.method === "GET" && String((req.query as any)?.action || "") === "serp_check") { try { return await serpCheck(req, res); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
+  if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   if (req.method === "GET" && /^desk_(push|pull)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   const auth = await requireAuth(req, res);
   if (!auth) return;
+  if (req.method === "POST" && String((req.body as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, auth); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   if (req.method === "POST" && String((req.body as any)?.action || "").startsWith("desk_")) { try { return await deskPost(req, res, auth, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   try { return await _controlHandler(req, res); }
   catch (e: any) { try { res.status(200).json({ error: e?.message || "unknown" }); } catch (_) {} }

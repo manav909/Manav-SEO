@@ -76,6 +76,28 @@ const whenTxt = (iso?: string) => {
 const waLink = (id: string, text?: string) => 'https://wa.me/' + String(id || '').replace(/\D/g, '') + (text ? '?text=' + encodeURIComponent(text) : '');
 const band = (p?: number) => (p === undefined || p === null) ? '' : p >= 70 ? 'Hot' : p >= 40 ? 'Warm' : p >= 15 ? 'Cool' : 'Cold';
 
+/* The lead's own clock: from the time zone the scan saved, else from the state in their place name. */
+const STATE_TZ: Record<string, string> = { AL: 'America/Chicago', AK: 'America/Anchorage', AZ: 'America/Phoenix', AR: 'America/Chicago', CA: 'America/Los_Angeles', CO: 'America/Denver', CT: 'America/New_York', DE: 'America/New_York', FL: 'America/New_York', GA: 'America/New_York', HI: 'Pacific/Honolulu', ID: 'America/Boise', IL: 'America/Chicago', IN: 'America/Indiana/Indianapolis', IA: 'America/Chicago', KS: 'America/Chicago', KY: 'America/New_York', LA: 'America/Chicago', ME: 'America/New_York', MD: 'America/New_York', MA: 'America/New_York', MI: 'America/Detroit', MN: 'America/Chicago', MS: 'America/Chicago', MO: 'America/Chicago', MT: 'America/Denver', NE: 'America/Chicago', NV: 'America/Los_Angeles', NH: 'America/New_York', NJ: 'America/New_York', NM: 'America/Denver', NY: 'America/New_York', NC: 'America/New_York', ND: 'America/Chicago', OH: 'America/New_York', OK: 'America/Chicago', OR: 'America/Los_Angeles', PA: 'America/New_York', RI: 'America/New_York', SC: 'America/New_York', SD: 'America/Chicago', TN: 'America/Chicago', TX: 'America/Chicago', UT: 'America/Denver', VT: 'America/New_York', VA: 'America/New_York', WA: 'America/Los_Angeles', WV: 'America/New_York', WI: 'America/Chicago', WY: 'America/Denver', DC: 'America/New_York' };
+const REGION_TZ: [RegExp, string][] = [[/virginia/i, 'America/New_York'], [/california/i, 'America/Los_Angeles'], [/florida panhandle/i, 'America/Chicago'], [/florida/i, 'America/New_York'], [/texas/i, 'America/Chicago'], [/new york/i, 'America/New_York']];
+function leadTz(l: Lead): string {
+  if (l.tz) return l.tz;
+  const p = String(l.place || '') + ' ' + String(l.biz || '');
+  const m = p.match(/,\s*([A-Z]{2})\b/); if (m && STATE_TZ[m[1]]) return STATE_TZ[m[1]];
+  for (const [re, tz] of REGION_TZ) if (re.test(p)) return tz;
+  return '';
+}
+function theirTime(l: Lead): { text: string; tone: string; hint: string } | null {
+  const tz = leadTz(l); if (!tz) return null;
+  try {
+    const now = new Date();
+    const text = now.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }) + ' ' + now.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short' });
+    const h = Number(now.toLocaleString('en-US', { timeZone: tz, hour: 'numeric', hour12: false })) % 24;
+    if (h >= 9 && h < 18) return { text, tone: 'ok', hint: 'Working hours: good time to call' };
+    if (h >= 8 && h < 21) return { text, tone: 'warn', hint: 'Early or evening: message first, call only if they agree' };
+    return { text, tone: 'bad', hint: 'Night there: message only, do not call' };
+  } catch { return null; }
+}
+
 function urgency(l: Lead): { score: number; why: string; tone: string; kind: string } {
   const st = l.stage || 'new'; const now = Date.now();
   const p = (Number(l.prob) || 0) / 100;
@@ -216,6 +238,108 @@ function Viewer({ it, onClose, leadId }: any) {
   );
 }
 
+/* A shareable picture of a Google check (1080 x 1350, fits WhatsApp), drawn in the phone itself. */
+async function checkImage(res: any, l: Lead): Promise<Blob> {
+  const W = 1080, H = 1350; const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d') as CanvasRenderingContext2D;
+  try { await (document as any).fonts?.load?.('700 40px "Space Grotesk"'); } catch { /* system font */ }
+  const F = (w: number, px: number, fam = 'Inter') => w + ' ' + px + 'px "' + fam + '", system-ui, sans-serif';
+  const wrap = (t: string, mx: number, font: string, max = 2) => { x.font = font; const words = String(t).split(' '); const lines: string[] = []; let cur = ''; for (const w of words) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > mx && cur) { lines.push(cur); cur = w; if (lines.length === max) break; } else cur = n; } if (lines.length < max && cur) lines.push(cur); return lines; };
+  x.fillStyle = '#f6f8fb'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#13203d'; x.fillRect(0, 0, W, 300);
+  x.fillStyle = '#a5b4fc'; x.font = F(700, 30); x.fillText((res.mode === 'maps' ? 'GOOGLE MAPS' : 'GOOGLE SEARCH') + ', AS CUSTOMERS SEE IT', 70, 92);
+  x.fillStyle = '#ffffff'; let y = 160;
+  wrap('\u201C' + res.query + '\u201D in ' + String(res.location).replace(/,United States$/, '').replace(/,/g, ', '), W - 140, F(700, 52, 'Space Grotesk'), 2).forEach(t => { x.fillText(t, 70, y); y += 62; });
+  x.fillStyle = '#c9d2e6'; x.font = F(500, 26); x.fillText(new Date(res.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), 70, 280);
+  y = 350;
+  const name = (String(l.site || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) || l.name || 'Your business';
+  x.fillStyle = res.found ? '#dcf3e4' : '#fdecd3'; x.beginPath(); (x as any).roundRect(60, y, W - 120, 96, 20); x.fill();
+  x.fillStyle = res.found ? '#15803d' : '#b45309'; x.font = F(700, 32);
+  wrap(res.found ? name + ' shows at #' + res.found + (res.foundPack ? ' in the Maps 3-pack' : '') : name + ' is not in these results', W - 180, F(700, 32), 1).forEach(t => x.fillText(t, 90, y + 60));
+  y += 130;
+  (res.results || []).slice(0, 8).forEach((r: any) => {
+    const me = res.found && r.position === res.found && (!!r.pack === !!res.foundPack);
+    x.fillStyle = me ? '#dcf3e4' : '#ffffff'; x.strokeStyle = me ? '#15803d' : '#d9dee8'; x.lineWidth = me ? 4 : 2;
+    x.beginPath(); (x as any).roundRect(60, y, W - 120, 92, 18); x.fill(); x.stroke();
+    x.fillStyle = '#5a6479'; x.font = F(700, 28); x.fillText(r.pack ? 'Map ' + r.position : '#' + r.position, 90, y + 56);
+    x.fillStyle = '#111a2e'; x.font = F(600, 32); const t1 = wrap(r.title || '', W - 380, F(600, 32), 1)[0] || ''; x.fillText(t1, 230, y + 44);
+    x.fillStyle = '#5a6479'; x.font = F(400, 24); const sub = [r.rating ? r.rating + ' \u2605' + (r.reviews ? ' (' + r.reviews + ')' : '') : '', r.site || r.type || ''].filter(Boolean).join('  \u00B7  '); x.fillText(wrap(sub, W - 380, F(400, 24), 1)[0] || '', 230, y + 76);
+    y += 104;
+  });
+  x.fillStyle = '#13203d'; x.fillRect(0, H - 90, W, 90);
+  x.fillStyle = '#ffffff'; x.font = F(700, 28); x.fillText('Indi IT Solutions', 70, H - 36);
+  x.fillStyle = '#a5b4fc'; x.font = F(500, 24); const ft = 'Results checked live from the US'; x.fillText(ft, W - 70 - x.measureText(ft).width, H - 36);
+  return await new Promise<Blob>((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Could not make the image')), 'image/png'));
+}
+async function shareCheck(res: any, l: Lead, say: (s: string) => void) {
+  try {
+    const blob = await checkImage(res, l);
+    const file = new File([blob], 'google-check-' + last4(l.id) + '.png', { type: 'image/png' });
+    const nav: any = navigator;
+    if (nav.canShare && nav.canShare({ files: [file] })) { await nav.share({ files: [file], text: 'Here is what customers in ' + String(res.location).split(',')[0] + ' see on Google right now.' }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say('Image saved. Send it in the WhatsApp chat.');
+  } catch (e: any) { if (e?.name !== 'AbortError') say(e?.message || 'Could not share the image'); }
+}
+
+/* ── US Google check: what customers in the lead's city see on Google and Maps (SerpAPI, US location) ── */
+function GoogleCheck({ l, say, open: startOpen }: any) {
+  const guess = String(l.niche || (l.biz || '').split(/[,(]/)[0] || '').trim();
+  const [open, setOpen] = useState(!!startOpen);
+  const [q, setQ] = useState(guess);
+  const [loc, setLoc] = useState(l.place || '');
+  const [mode, setMode] = useState<'maps' | 'web'>('maps');
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<any>((l.gchecks || [])[0] || null);
+  const [full, setFull] = useState(false);
+  const match = (String(l.site || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) || String(l.name || l.biz || '').split(/[,(]/)[0];
+  const run = async (m = mode) => {
+    setBusy(true); setRes(null);
+    try { const j = await api('desk_serp', { q, loc, mode: m, match, id: l.id }); setRes(j); } catch (e: any) { say(e.message); }
+    setBusy(false);
+  };
+  if (!open) return <button className="sd-callbtn" style={{ borderLeftColor: 'var(--run)' }} onClick={() => setOpen(true)}><Ico n="search" s={20} /><span><b>US Google check</b><small>See Google and Maps as customers in {l.place || 'their city'} see them</small></span></button>;
+  return (
+    <div className={'sd-gcheck' + (full ? ' full' : '')}>
+      <div className="sd-row" style={{ gap: 6 }}>
+        <b style={{ flex: 1 }}>US Google check</b>
+        <button className="sd-iconbtn" onClick={() => setFull(f => !f)} aria-label={full ? 'Exit full screen' : 'Full screen for screen sharing'}><Ico n={full ? 'close' : 'screen'} s={19} /></button>
+        {!full && <button className="sd-iconbtn" onClick={() => setOpen(false)} aria-label="Close"><Ico n="close" s={19} /></button>}
+      </div>
+      <div className="sd-grid2" style={{ gap: 8 }}>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="What customers search, e.g. kitchen cabinets" />
+        <input value={loc} onChange={e => setLoc(e.target.value)} placeholder="US city, e.g. Houston, TX" />
+      </div>
+      <div className="sd-quick">
+        <button className={'small' + (mode === 'maps' ? ' acc' : '')} onClick={() => { setMode('maps'); run('maps'); }} disabled={busy || !q.trim()}>Maps results</button>
+        <button className={'small' + (mode === 'web' ? ' acc' : '')} onClick={() => { setMode('web'); run('web'); }} disabled={busy || !q.trim()}>Google results</button>
+        {busy && <span className="sd-spin" />}
+      </div>
+      {res && (
+        <div className="sd-gres">
+          <p className="hint">{res.mode === 'maps' ? 'Google Maps' : 'Google'}, as seen in {String(res.location).replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. {res.used ? 'Check ' + res.used + ' of ' + res.cap + ' today.' : 'Saved check.'}</p>
+          <div className={'sd-why ' + (res.found ? 'ok' : 'warn')}><span>{res.found ? nameOf(l) + ' shows at #' + res.found + (res.foundPack ? ' in the Maps 3-pack' : '') + '.' : nameOf(l) + ' is not in these results. These businesses get the calls instead.'}</span></div>
+          <div className="sd-quick">
+            <button className="small wa" onClick={() => shareCheck(res, l, say)}><Ico n="send" s={16} /> Share as image</button>
+            {(l.gchecks || []).length > 1 && <select value="" onChange={e => { const g = (l.gchecks || [])[Number(e.target.value)]; if (g) setRes(g); }} style={{ width: 'auto' }}><option value="">Earlier checks</option>{(l.gchecks || []).map((g: any, k: number) => <option key={k} value={k}>{(g.mode === 'maps' ? 'Maps: ' : 'Google: ') + g.query + ', ' + ago(g.at)}</option>)}</select>}
+          </div>
+          <ol className="sd-glist">
+            {res.results.map((r: any, k: number) => {
+              const me = res.found && r.position === res.found && (!!r.pack === !!res.foundPack);
+              return (
+                <li key={k} className={me ? 'me' : ''}>
+                  <span className="pos mono">{r.pack ? 'Map ' + r.position : '#' + r.position}</span>
+                  <span className="m"><b>{r.title}</b><span className="hint">{[r.rating ? r.rating + ' \u2605' + (r.reviews ? ' (' + r.reviews + ')' : '') : '', r.type, r.site, r.address].filter(Boolean).join(' \u00B7 ')}</span></span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CallHelper({ l, meta, save, say, onClose }: any) {
   const [t0, setT0] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -229,13 +353,12 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
   const lines: Record<number, string[]> = {
     0: [es ? 'Hola ' + who + ', le habla [su nombre] de Indi IT Solutions. Gracias por escribirnos sobre ' + biz + '.' : 'Hi ' + who + ', this is [your name] from Indi IT Solutions. Thanks for reaching out about ' + biz + '.', es ? '\u00BFC\u00F3mo va el negocio este mes?' : 'How is business this month?'],
     1: ['How do customers find you today: Google, Maps, word of mouth, ads?', 'Roughly how many calls or jobs a week? What is one job worth to you?', 'Who shows up above you on Google' + (city ? ' in ' + city : '') + '?', 'What have you tried so far, and what did not work?'],
-    2: ['Share your screen: their Google and Maps result, then the 3 issues on their own site (use Show below).'],
+    2: ['Share your screen: run the US Google check above (Maps, then Google) to show who gets the calls in their city, then the 3 issues on their own site (use Show below).'],
     3: ['The $350 one-time foundation: fixes titles, pages, schema, Google listing basics and AI search setup, live in 3 to 5 days, with a video walkthrough.', 'One price, one next step. Then stop talking and let them answer.'],
     4: [es ? '\u00BFLe env\u00EDo la factura ahora y empezamos ma\u00F1ana?' : 'Shall I send the invoice now so we can start tomorrow?', 'Not ready? Agree a date and time for the next step before you hang up.'],
   };
   const objections = C.SCN.filter((x: any) => ['price', 'trust', 'close', 'calls'].includes(x.k));
   const mats = libFor(meta, l);
-  const q = encodeURIComponent([l.biz || l.name, l.place].filter(Boolean).join(' '));
   const saveNotes = async () => {
     if (!note.trim()) { say('Write what they said first'); return; }
     await save(l.id, { note: 'Call' + (t0 ? ' (' + mm + ')' : '') + ': ' + note.trim(), followAt: new Date(Date.now() + 24 * 36e5).toISOString() }, 'Notes saved. Follow-up set for tomorrow');
@@ -251,9 +374,8 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
       <div className="cbody">
         <div className="sd-quick">
           <a className="small wa" href={waLink(l.id)} target="_blank" rel="noopener noreferrer"><Ico n="phone" s={16} /> Open chat to call</a>
-          {q && <a className="small" href={'https://www.google.com/search?q=' + q} target="_blank" rel="noopener noreferrer"><Ico n="search" s={16} /> Their Google result</a>}
-          {q && <a className="small" href={'https://www.google.com/maps/search/' + q} target="_blank" rel="noopener noreferrer"><Ico n="ext" s={16} /> Maps</a>}
         </div>
+        <GoogleCheck l={l} say={say} open />
         {(l.ai?.win || l.check?.win) && <div className="sd-win"><div className="sd-lbl">How to win them</div><p className="w">{l.check?.win || l.ai?.win}</p></div>}
         <div className="sd-lbl">The 10-minute call</div>
         <ol className="sd-callsteps">
@@ -512,7 +634,7 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
                     <Av l={l} />
                     <span className="m">
                       <span className="n"><span className="nm">{nameOf(l)}</span><span className="sd-tag mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="sd-chip acc">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
-                      <span className="s">{u.why}</span>
+                      <span className="s">{u.why}{l.ourStatus === 'read' && l.waiting !== 'us' ? ' Read' + (l.readAt ? ' ' + ago(l.readAt) : '') + ', no reply.' : l.ourStatus === 'sent' ? ' Not delivered yet.' : ''}{(() => { const t = theirTime(l); return t && t.tone === 'bad' ? ' Night there.' : ''; })()}</span>
                       <span className="s2">{m.text}</span>
                     </span>
                   </button>
@@ -577,10 +699,15 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
 
       <button className="sd-callbtn" onClick={() => setCall(true)}><Ico n="phone" s={20} /><span><b>Call helper</b><small>Script for this lead, answers to doubts, things to show</small></span></button>
 
+      <GoogleCheck l={l} say={say} />
+
       <div className="sd-facts">
         <div><span>First contact</span><b>{(l.firstAt || l.createdAt) ? new Date(l.firstAt || l.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '?'}</b></div>
         <div><span>Last from them</span><b>{l.lastLeadAt ? ago(l.lastLeadAt) : '?'}</b></div>
         <div><span>Last from us</span><b>{l.lastUsAt ? ago(l.lastUsAt) : '?'}</b></div>
+        {(() => { const t = theirTime(l); return t ? <div className="wide"><span>Their time now</span><b className={'tt ' + t.tone}>{t.text}</b><small>{t.hint}</small></div> : null; })()}
+        <div><span>Last seen</span><b>{l.seenText ? l.seenText.replace(/^last seen\s*/i, '') : l.seenRead ? 'Hidden by them' : 'Not read yet'}</b></div>
+        <div><span>Our last message</span><b className={'tick ' + (l.ourStatus || '')}>{l.ourStatus === 'read' ? '\u2713\u2713 Read' + (l.readAt ? ' ' + ago(l.readAt) : '') : l.ourStatus === 'delivered' ? '\u2713\u2713 Delivered' : l.ourStatus === 'sent' ? '\u2713 Sent, not delivered' : '?'}</b></div>
         <div><span>Language</span><b>{l.lang === 'ES' ? 'Spanish' : l.lang === 'EN' ? 'English' : (l.lang || '?')}</b></div>
         {l.site && /^https:\/\//.test(l.site) && <div className="wide"><span>Website</span><b><a href={l.site} target="_blank" rel="noopener noreferrer">{l.site.replace(/^https:\/\/(www\.)?/, '')}</a></b></div>}
         {l.owner && <div className="wide"><span>Salesperson</span><b>{l.owner}</b></div>}

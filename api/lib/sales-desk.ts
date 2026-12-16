@@ -61,7 +61,7 @@ function applyAiStage(lead: Json, aiStage: string) {
   if (lead.stage !== aiStage) { lead.stage = aiStage; lead.stageAt = nowIso(); lead.stageBy = "coach"; }
 }
 
-function canUse(r: AuthResult): { ok: boolean; owner: boolean; email: string } {
+export function canUse(r: AuthResult): { ok: boolean; owner: boolean; email: string } {
   if (!r.ok) return { ok: false, owner: false, email: "" };
   if (r.kind === "cron" || r.kind === "internal") return { ok: true, owner: true, email: "system" };
   if (r.kind !== "user") return { ok: false, owner: false, email: "" };
@@ -269,6 +269,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       for (const f of ["name", "biz", "place", "lang", "niche", "site"]) if (raw[f]) lead[f] = clip(raw[f], 200);
       if (raw.lastLeadAt) lead.lastLeadAt = clip(raw.lastLeadAt, 40);
       if (raw.firstAt) lead.firstAt = clip(raw.firstAt, 40);
+      /* What WhatsApp shows about them: last seen (only if their privacy allows), and our last message's ticks */
+      if (raw.seenText !== undefined) { lead.seenText = clip(raw.seenText, 80); lead.seenAt = raw.seenAt ? clip(raw.seenAt, 40) : null; lead.seenRead = nowIso(); }
+      if (raw.ourStatus) { lead.ourStatus = ["sent", "delivered", "read"].includes(raw.ourStatus) ? raw.ourStatus : ""; lead.ourStatusAt = nowIso(); if (raw.readAt) lead.readAt = clip(raw.readAt, 40); }
+      if (raw.tz && /^[A-Za-z_]+\/[A-Za-z_]+$/.test(String(raw.tz))) lead.tz = clip(raw.tz, 40);
       if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
       if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
       if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
