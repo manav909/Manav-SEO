@@ -437,8 +437,24 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
    it as a file. Nothing is public anywhere else. ── */
 const MEDIA_TYPES: Record<string, string> = { mp4: "video/mp4", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf" };
 const MEDIA_BUCKET = "desk-media";
+/* Storage needs the service-role key; several env names exist across this project, so use the first
+   one that storage accepts for creating the bucket, and remember it. */
+let storageKey = "";
 function storageBase(): { url: string; key: string } {
-  return { url: String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, ""), key: String(process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "") };
+  return { url: String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, ""), key: storageKey || String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_KEY || "") };
+}
+async function ensureBucket(url: string): Promise<string> {
+  const keys = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_KEY, process.env.VITE_SUPABASE_SERVICE_ROLE_KEY, process.env.VITE_SUPABASE_SERVICE_KEY].map((k) => String(k || "")).filter((k, i, a) => k && a.indexOf(k) === i);
+  const notes: string[] = [];
+  for (const key of keys) {
+    const H = { Authorization: "Bearer " + key, apikey: key };
+    const bk = await fetch(url + "/storage/v1/bucket/" + MEDIA_BUCKET, { headers: H }).catch(() => null);
+    if (bk && bk.ok) { storageKey = key; return "exists"; }
+    const cr = await fetch(url + "/storage/v1/bucket", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ id: MEDIA_BUCKET, name: MEDIA_BUCKET, public: false, file_size_limit: 10485760 }) }).catch(() => null);
+    if (cr && cr.ok) { storageKey = key; return "created"; }
+    notes.push(cr ? String(cr.status) : "no answer");
+  }
+  return "no key could create the bucket (" + notes.join(", ") + ")";
 }
 async function readBody(req: VercelRequest): Promise<Buffer> {
   const b: any = (req as any).body;
@@ -458,13 +474,9 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse) {
   if (body.length < 100 || body.length > 4_300_000) return res.status(200).json({ error: "File must be under 4.3 MB" });
   const { url, key } = storageBase();
   if (!url || !key) return res.status(200).json({ error: "Storage is not set up" });
-  const H = { Authorization: "Bearer " + key, apikey: key };
-  let made = "";
-  const bk = await fetch(url + "/storage/v1/bucket/" + MEDIA_BUCKET, { headers: H }).catch(() => null);
-  if (!bk || !bk.ok) {
-    const cr = await fetch(url + "/storage/v1/bucket", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ id: MEDIA_BUCKET, name: MEDIA_BUCKET, public: false, file_size_limit: 10485760 }) }).catch((e: any) => ({ ok: false, text: async () => String(e?.message || e) } as any));
-    made = cr.ok ? "created" : "create failed: " + (await cr.text()).slice(0, 200);
-  }
+  const made = storageKey ? "known" : await ensureBucket(url);
+  const sk = storageKey || key;
+  const H = { Authorization: "Bearer " + sk, apikey: sk };
   const name = createHash("sha256").update(tok + Date.now() + Math.random() + body.length).digest("hex").slice(0, 24) + "." + ext;
   const up = await fetch(url + "/storage/v1/object/" + MEDIA_BUCKET + "/" + name, { method: "POST", headers: { ...H, "content-type": MEDIA_TYPES[ext], "x-upsert": "false" }, body });
   if (!up.ok) return res.status(200).json({ error: "Upload failed: " + (await up.text()).slice(0, 200), bucket: made });
@@ -474,7 +486,9 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, _db:
   const n = String((req.query as any)?.n || "");
   const m = n.match(/^([a-f0-9]{24})\.(mp4|png|jpg|pdf)$/);
   if (!m) return res.status(404).send("Not found");
-  const { url, key } = storageBase();
+  const { url } = storageBase();
+  if (!storageKey) await ensureBucket(url);
+  const key = storageBase().key;
   const r = await fetch(url + "/storage/v1/object/" + MEDIA_BUCKET + "/" + n, { headers: { Authorization: "Bearer " + key, apikey: key }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) return res.status(404).send("Not found");
   const body = Buffer.from(await r.arrayBuffer());
