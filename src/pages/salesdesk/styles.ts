@@ -220,4 +220,11 @@ export const CSS = [
 '.sd-chat>button{align-self:center}',
 '.sd-wait{background:var(--raise);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--sub)}',
 '.sd-pre{white-space:pre-wrap;font:13px/1.5 var(--body);max-height:300px;overflow:auto;margin:8px 0 0}',
+/* Spanish call interpreter */
+'.sd-es{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:16px;padding:14px}',
+'.sd .sd-esbig{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;font:700 16px var(--body);background:var(--acc);color:var(--accink);border-color:var(--acc)}.sd .sd-esbig.on{background:var(--bad);border-color:var(--bad);color:#fff}',
+'.sd-esheard{background:var(--sunk);border-radius:14px;padding:12px 14px}.sd-esheard .en{font:700 19px/1.35 var(--display)}.sd-esheard .es{font-size:13px;color:var(--muted);margin-top:4px}.sd-esheard .live{font-size:14px;color:var(--muted);font-style:italic}',
+'.sd-eslines{display:flex;flex-direction:column;gap:6px;margin-top:8px}.sd .sd-eslines button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px}.sd-eslines b{font:600 14px var(--body)}.sd-eslines span{font:500 12.5px var(--body);color:var(--muted)}',
+'.sd-esnote{display:block;font-size:12.5px;line-height:1.4;color:var(--sub);background:var(--accbg);border-radius:8px;padding:6px 8px;margin-top:4px}.sd-esnote b{color:var(--acc)}',
+'.sd-chat .b p.en{font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}',
 ].join('\n');

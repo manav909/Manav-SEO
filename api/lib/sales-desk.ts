@@ -175,7 +175,7 @@ function mergeChat(lead: Json, msgs: any[]) {
   const clean = (Array.isArray(msgs) ? msgs : []).slice(-150).map((m: any) => ({
     f: m && (m.f === "us" || m.from === "us") ? "us" : "them",
     t: clip(m?.t ?? m?.text, 1200).replace(/[\u2013\u2014]/g, ","),
-    w: clip(m?.w ?? m?.when, 40), at: /^\d{4}-\d\d-\d\dT/.test(String(m?.at || "")) ? clip(m.at, 40) : "",
+    e: clip(m?.e ?? m?.en, 1200), w: clip(m?.w ?? m?.when, 40), at: /^\d{4}-\d\d-\d\dT/.test(String(m?.at || "")) ? clip(m.at, 40) : "",
   })).filter((m: any) => m.t);
   if (!clean.length) return;
   const key = (m: any) => m.f + "|" + (m.at || m.w) + "|" + m.t.slice(0, 80);
@@ -293,6 +293,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       notes.unshift({ at: nowIso(), by, text: clip(p.note, 1200) });
       lead.notes = notes.slice(0, 60);
     }
+    if (Array.isArray(p.callLines) && p.callLines.length) { mergeChat(lead, p.callLines.map((x: any) => ({ f: x.f === "us" ? "us" : "them", t: "[on the call] " + clip(x.t, 600), at: nowIso() }))); pushLog(lead, by, "Saved a translated call (" + p.callLines.length + " lines)"); }
     if (p.name !== undefined) lead.name = clip(p.name, 80);
     if (p.biz !== undefined) lead.biz = clip(p.biz, 160);
     lead.updatedAt = nowIso();
@@ -359,6 +360,27 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     meta.lib = (meta.lib || []).filter((x: Json) => x.id !== body.id);
     await writeKey(db, META_KEY, meta);
     return res.status(200).json({ ok: true, meta });
+  }
+
+  /* Live call interpreter for Spanish leads: short lines, both ways. The phone tries its own
+     translator first (Chrome on-device, free); this is the fallback. */
+  if (action === "desk_translate") {
+    const text = clip(body.text, 1200).trim();
+    const to = body.to === "es" ? "es" : "en";
+    if (!text) return res.status(200).json({ text: "" });
+    const key = process.env.ANTHROPIC_API_KEY || "";
+    if (!key) return res.status(200).json({ error: "Translation is not set up on the server" });
+    const r2 = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 500,
+        system: to === "es" ? "Translate what an English-speaking salesperson says on a live phone call into natural, warm Latin American Spanish, using usted. Keep names, prices and links as they are. Output only the Spanish." : "Translate what a Spanish-speaking US business owner says on a live phone call into plain US English. Keep their meaning and tone, fix speech-recognition slips only when obvious. Output only the English.",
+        messages: [{ role: "user", content: text }] }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const j: any = await r2.json();
+    if (!r2.ok) return res.status(200).json({ error: j?.error?.message || "Translation failed" });
+    return res.status(200).json({ text: (j.content || []).map((c: any) => c.text || "").join("").trim().replace(/[\u2013\u2014]/g, ",") });
   }
 
   if (action === "desk_meta_note" && who.owner) {
@@ -464,7 +486,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         if (a.prob !== undefined) { lead.prob = Math.max(0, Math.min(100, Number(a.prob) || 0)); lead.band = clip(a.band, 10); }
         if (a.stage) { if (raw.correct && STAGES.includes(String(a.stage))) { lead.stage = String(a.stage); lead.stageAt = nowIso(); lead.stageBy = "coach"; } else applyAiStage(lead, String(a.stage)); }
       }
-      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400) })).filter((d: any) => d.title);
+      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400) })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
@@ -492,7 +514,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     if (data.meta && typeof data.meta === "object") {
       const meta = (await readKey(db, META_KEY)) || {};
       if (data.meta.report) meta.report = data.meta.report;
-      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
+      if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), en: clip(r.en, 400), msgEn: clip(r.msgEn, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
       if (Array.isArray(data.meta.scen)) {
         const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
         for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });

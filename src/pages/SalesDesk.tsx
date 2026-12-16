@@ -250,12 +250,19 @@ function ChatView({ l }: { l: Lead }) {
       <div className="sd-lbl">Their chat <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{chat.length} messages{l.chatAt ? ', saved ' + ago(l.chatAt) : ''}</span></div>
       <div className="sd-chat">
         {!all && chat.length > 6 && <button className="small ghost" onClick={() => setAll(true)}>Show all {chat.length} messages</button>}
-        {shown.map((m: any, k: number) => <div key={k} className={'b ' + (m.f === 'us' ? 'us' : 'them')}><p>{m.t}</p>{(m.w || m.at) && <small>{m.w || new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>}</div>)}
+        {shown.map((m: any, k: number) => <div key={k} className={'b ' + (m.f === 'us' ? 'us' : 'them')}><p>{m.t}</p>{m.e && <p className="en">{m.e}</p>}{(m.w || m.at) && <small>{m.w || new Date(m.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small>}</div>)}
       </div>
     </div>
   );
 }
 
+/* Spanish material carries a plain-English line, so the team knows what they are sharing. */
+const isEsItem = (it: any) => /-es\.(png|jpe?g|pdf)$/i.test(String(it.u || '')) || /espa[nñ]ol|\bes\b\)/i.test(String(it.t || '')) || it.lang === 'ES';
+function enOf(it: any, all: any[] = []): string {
+  if (it.en) return it.en;
+  const twin = all.find((x: any) => x.u === String(it.u || '').replace(/-es\./, '-en.'));
+  return twin ? 'The Spanish version of "' + String(twin.t).replace(/\s*\((image|imagen)[^)]*\)/i, '') + '". Same content, in Spanish.' : '';
+}
 function Materials({ items, leadId, say, onShow, onDel }: any) {
   if (!items.length) return <p className="hint">Nothing here yet.</p>;
   return (
@@ -265,7 +272,7 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
         return (
           <div key={k} className="sd-mat">
             <span className="sd-matico"><Ico n={kd.ico} s={20} /></span>
-            <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
+            <div className="m"><b>{it.t}</b>{isEsItem(it) && <span className="sd-esnote"><b>Spanish.</b> {enOf(it, items) || 'Ask the desk owner what this says before sending.'}{it.msgEn ? ' Sent with: "' + it.msgEn + '"' : ''}</span>}<span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{(it.why || it.w) && <span className="w">{it.why || it.w}</span>}</div>
             <div className="sd-matact">
               {canEmbed(it)
                 ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
@@ -357,7 +364,7 @@ function Viewer({ list, start, onClose, leadId }: any) {
       </div>
       {items.length > 1 && <div className="vdots" aria-hidden>{items.map((_: any, n: number) => <i key={n} className={n === i ? 'on' : ''} />)}</div>}
       <div className="vbot">
-        {it.w && <p className="vw">{it.w}</p>}
+        {isEsItem(it) ? <p className="vw"><b>In Spanish.</b> {enOf(it, items) || it.w}</p> : it.w && <p className="vw">{it.w}</p>}
         <div className="vacts">
           {canFile && <button className="vsec" onClick={shareFile}><Ico n="send" s={18} /> Share as file</button>}
           {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="check" s={20} /> Send in this chat</a>
@@ -471,6 +478,106 @@ function GoogleCheck({ l, say, open: startOpen }: any) {
   );
 }
 
+/* ── Spanish call interpreter ──
+   The team speaks English; some leads want Spanish. Run this on a second device (a laptop is best)
+   next to the phone on speaker: it listens to the lead in Spanish and shows English, and says the
+   salesperson's lines out loud in Spanish. Ready phrases cover the call. The whole call is saved
+   to the lead's chat, in both languages, for the follow-up and the coach. */
+const ES_LINES: [string, string][] = [
+  ['Hola, le habla [su nombre] de Indi IT Solutions. Nuestro equipo habla inglés, así que uso un traductor en vivo. Usted puede hablarme en español con toda confianza.', 'Hi, this is [name] from Indi IT Solutions. Our team speaks English, so I use a live translator. Please speak Spanish freely.'],
+  ['¿Qué tipo de negocio tiene y en qué ciudad?', 'What kind of business do you have, and in which city?'],
+  ['¿Cómo lo encuentran sus clientes hoy? ¿Por Google, Maps, recomendaciones o anuncios?', 'How do customers find you today? Google, Maps, referrals or ads?'],
+  ['¿Tiene página web? ¿Me puede enviar el enlace por WhatsApp?', 'Do you have a website? Can you send me the link on WhatsApp?'],
+  ['Le voy a enviar por WhatsApp una revisión gratis con los 3 cambios más importantes.', 'I will send you a free check on WhatsApp with the 3 most important changes.'],
+  ['La base de SEO y GEO cuesta 350 dólares, un solo pago, sin contrato. La hacemos en su sitio web en 3 a 5 días.', 'The SEO and GEO foundation is $350, one payment, no contract. We do it on your website in 3 to 5 days.'],
+  ['Al terminar le mandamos un video corto que le muestra cada cambio.', 'When we finish we send you a short video showing every change.'],
+  ['¿Le envío la factura ahora y empezamos mañana?', 'Shall I send the invoice now so we start tomorrow?'],
+  ['Disculpe, ¿me lo puede repetir un poco más despacio?', 'Sorry, could you repeat that a little slower?'],
+  ['Perfecto. Le escribo por WhatsApp con todo por escrito, en español. ¡Muchas gracias!', 'Perfect. I will write everything to you on WhatsApp, in Spanish. Thank you!'],
+];
+const trCache: Record<string, any> = {};
+async function translate(text: string, to: 'es' | 'en'): Promise<string> {
+  const from = to === 'es' ? 'en' : 'es';
+  try {
+    const T: any = (window as any).Translator;
+    if (T) {
+      const k = from + to;
+      if (!trCache[k]) { const a = await T.availability({ sourceLanguage: from, targetLanguage: to }); if (a !== 'unavailable') trCache[k] = await T.create({ sourceLanguage: from, targetLanguage: to }); }
+      if (trCache[k]) return await trCache[k].translate(text);
+    }
+  } catch { /* fall back to the server */ }
+  const j = await api('desk_translate', { text, to });
+  if (j.error) throw new Error(j.error);
+  return j.text || '';
+}
+function speakEs(text: string) {
+  try {
+    const ss = window.speechSynthesis; ss.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/\[[^\]]*\]/g, ''));
+    const vs = ss.getVoices(); const v = vs.find(x => /es-(US|MX)/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang));
+    if (v) u.voice = v; u.lang = v?.lang || 'es-US'; u.rate = 0.95; ss.speak(u);
+  } catch { /* no voice */ }
+}
+function SpanishCall({ l, save, say }: any) {
+  const [log, setLog] = useState<{ f: string; es: string; en: string }[]>([]);
+  const [listen, setListen] = useState<any>(null);
+  const [heard, setHeard] = useState('');
+  const [mine, setMine] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  useEffect(() => { try { window.speechSynthesis.getVoices(); } catch { /* ignore */ } return () => { try { window.speechSynthesis.cancel(); } catch { /* ignore */ } }; }, []);
+  const add = (x: { f: string; es: string; en: string }) => { setLog(g => [...g, x]); setSaved(false); };
+  const hearThem = () => {
+    if (listen) { listen.stop(); return; }
+    if (!SR) { say('This browser cannot listen. Use Chrome on a laptop.'); return; }
+    const r = new SR(); r.lang = 'es-US'; r.continuous = true; r.interimResults = true;
+    r.onresult = async (e: any) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (e.results[i].isFinal && t) { setHeard(''); try { add({ f: 'them', es: t, en: await translate(t, 'en') }); } catch (x: any) { add({ f: 'them', es: t, en: '(could not translate: ' + x.message + ')' }); } }
+        else interim += t + ' ';
+      }
+      setHeard(interim);
+    };
+    r.onend = () => { setListen(null); setHeard(''); };
+    r.onerror = (e: any) => { setListen(null); if (e?.error !== 'no-speech' && e?.error !== 'aborted') say('The microphone stopped (' + (e?.error || 'error') + '). Tap again.'); };
+    try { r.start(); setListen(r); } catch { say('Could not start the microphone.'); }
+  };
+  const sayEs = async (en: string, esReady?: string) => {
+    const t = en.trim(); if (!t && !esReady) return;
+    if (listen) listen.stop();
+    setBusy(true);
+    try { const es = esReady || await translate(t, 'es'); speakEs(es); add({ f: 'us', es, en: t }); setMine(''); }
+    catch (x: any) { say(x.message); }
+    setBusy(false);
+  };
+  const keep = async () => {
+    if (!log.length) return;
+    await save(l.id, { callLines: log.map(x => ({ f: x.f, t: x.f === 'us' ? x.es + ' (we said: ' + x.en + ')' : x.es + ' (they said: ' + x.en + ')' })), note: 'Spanish call with the interpreter. They said: ' + log.filter(x => x.f === 'them').map(x => x.en).join(' / ').slice(0, 900) }, 'Call saved to their chat');
+    setSaved(true);
+  };
+  const last = [...log].reverse().find(x => x.f === 'them');
+  return (
+    <div className="sd-es">
+      <div className="sd-lbl">Spanish call interpreter</div>
+      <p className="hint">Put the WhatsApp call on speaker. Open this desk on a laptop (Chrome) next to the phone: it hears them in Spanish and speaks your lines in Spanish. Start with the first ready line, so they know a translator is used.</p>
+      <button className={'sd-esbig ' + (listen ? 'on' : '')} onClick={hearThem}><Ico n="phone" s={20} /> {listen ? 'Listening to them... tap to pause' : 'Listen to them (Spanish)'}</button>
+      {(heard || last) && <div className="sd-esheard">{heard ? <p className="live">{heard}</p> : null}{last && <><p className="en">{last.en}</p><p className="es">{last.es}</p></>}</div>}
+      <div className="sd-row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+        <input value={mine} onChange={e => setMine(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') sayEs(mine); }} placeholder="Type in English, it speaks Spanish" aria-label="Your line in English" />
+        <button className="acc" disabled={busy || !mine.trim()} onClick={() => sayEs(mine)}>{busy ? '...' : 'Say'}</button>
+      </div>
+      <details className="sd-obj" open><summary>Ready lines (tap to say in Spanish)</summary>
+        <div className="sd-eslines">{ES_LINES.map(([es, en], k) => <button key={k} onClick={() => sayEs(en, es)}><b>{en}</b><span>{es}</span></button>)}</div>
+      </details>
+      {log.length > 0 && <div className="sd-chat" style={{ maxHeight: 260 }}>{log.map((x, k) => <div key={k} className={'b ' + (x.f === 'us' ? 'us' : 'them')}><p>{x.en}</p><small>{x.es}</small></div>)}</div>}
+      {log.length > 0 && <button className={saved ? '' : 'acc'} onClick={keep} disabled={saved}>{saved ? 'Saved to their chat' : 'Save this call to their chat (' + log.length + ' lines)'}</button>}
+    </div>
+  );
+}
+
 function CallHelper({ l, meta, save, say, onClose }: any) {
   const [t0, setT0] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -518,7 +625,8 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
         <div className="sd-quick">
           <a className="small wa" href={waLink(l.id)} target="_blank" rel="noopener noreferrer"><Ico n="phone" s={16} /> Open chat to call</a>
         </div>
-        <GoogleCheck l={l} say={say} open />
+        {es ? <SpanishCall l={l} save={save} say={say} /> : <details className="sd-obj"><summary>They speak Spanish? Open the interpreter</summary><SpanishCall l={l} save={save} say={say} /></details>}
+        <GoogleCheck l={l} say={say} open={!es} />
         {(l.ai?.win || l.check?.win) && <div className="sd-win"><div className="sd-lbl">How to win them</div><p className="w">{l.check?.win || l.ai?.win}</p></div>}
         <div className="sd-lbl">The 10-minute call</div>
         <ol className="sd-callsteps">
