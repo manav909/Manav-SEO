@@ -10,6 +10,7 @@
    Data: api/control.ts desk_* (api/lib/sales-desk.ts).
 ═══════════════════════════════════════════════════════════════ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as C from './salesdesk/content';
 import { CSS } from './salesdesk/styles';
 
@@ -212,7 +213,7 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
             <div className="m"><b>{it.t}</b><span className="hint">{kd.label}{it.g ? ' \u00B7 ' + it.g : ''}</span>{it.w && <span className="w">{it.w}</span>}</div>
             <div className="sd-matact">
               {canEmbed(it)
-                ? <button className="small" onClick={() => onShow(it)} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
+                ? <button className="small" onClick={() => { const list = items.filter(canEmbed); onShow({ list, i: Math.max(0, list.indexOf(it)) }); }} title="Show full screen (for screen sharing)"><Ico n="screen" s={17} /> Show</button>
                 : <a className="small" href={it.u} target="_blank" rel="noopener noreferrer" title="Opens in a new tab (this site cannot be shown inside the desk)"><Ico n="ext" s={16} /> Open</a>}
               {leadId ? <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + it.u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>
                 : <button className="small" onClick={() => copy(it.u, say)}><Ico n="copy" s={16} /> Link</button>}
@@ -224,23 +225,93 @@ function Materials({ items, leadId, say, onShow, onDel }: any) {
     </div>
   );
 }
-function Viewer({ it, onClose, leadId }: any) {
-  const kd = kindOf(it); const u = String(it.u || '');
+/* Full-screen viewer for showing material on a call or before sending it.
+   Swipe left or right for the next item, swipe down to close, double-tap a picture to zoom.
+   Our own PDFs show as page pictures (iPhone shows only page 1 of a PDF inside a page). */
+function pdfPages(u: string): string[] {
+  if (!/^https:\/\/seoseason\.com\/desk-media\/.+\.pdf$/.test(u)) return [];
+  return [1, 2, 3, 4, 5, 6, 7, 8].map(n => u.replace(/\.pdf$/, '-p-' + n + '.png'));
+}
+function useLockScroll(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const b = document.body; const prev = b.style.overflow; b.style.overflow = 'hidden';
+    return () => { b.style.overflow = prev; };
+  }, [on]);
+}
+function Viewer({ list, start, onClose, leadId }: any) {
+  const items: any[] = list && list.length ? list : [];
+  const [i, setI] = useState(Math.min(Math.max(0, start || 0), Math.max(0, items.length - 1)));
+  const [zoom, setZoom] = useState(false);
+  const [bad, setBad] = useState<Record<string, boolean>>({});
+  const stage = useRef<HTMLDivElement>(null);
+  const g = useRef<{ x: number; y: number; dx: number; dy: number; ax: string; t: number } | null>(null);
+  const lastTap = useRef(0);
+  useLockScroll(true);
+  const it = items[i] || {};
+  const u = String(it.u || '');
+  const kd = kindOf(it);
   const yt = /youtube|youtu\.be/.test(u);
-  return (
+  const pages = kd === 'pdf' ? pdfPages(u) : [];
+  const go = (d: number) => { const n = i + d; if (n < 0 || n >= items.length) return false; setZoom(false); setI(n); return true; };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
+  const setT = (x: number, y: number, anim?: boolean) => { const el = stage.current; if (!el) return; el.style.transition = anim ? 'transform .22s ease, opacity .22s ease' : 'none'; el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'; el.style.opacity = String(1 - Math.min(0.5, Math.abs(y) / 600)); };
+  const ts = (e: React.TouchEvent) => { if (zoom || e.touches.length > 1) { g.current = null; return; } const t = e.touches[0]; g.current = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, ax: '', t: Date.now() }; };
+  const tm = (e: React.TouchEvent) => {
+    const s0 = g.current; if (!s0) return; const t = e.touches[0];
+    s0.dx = t.clientX - s0.x; s0.dy = t.clientY - s0.y;
+    if (!s0.ax && Math.hypot(s0.dx, s0.dy) > 10) s0.ax = Math.abs(s0.dx) > Math.abs(s0.dy) ? 'x' : 'y';
+    if (s0.ax === 'x') setT(s0.dx * ((i === 0 && s0.dx > 0) || (i === items.length - 1 && s0.dx < 0) ? 0.3 : 1), 0);
+    if (s0.ax === 'y' && s0.dy > 0) { const sc = stage.current; if (sc && sc.scrollTop > 0) return; setT(0, s0.dy); }
+  };
+  const te = () => {
+    const s0 = g.current; g.current = null; if (!s0) return;
+    const fast = Date.now() - s0.t < 260;
+    if (s0.ax === 'x' && (Math.abs(s0.dx) > 90 || (fast && Math.abs(s0.dx) > 40))) { const d = s0.dx < 0 ? 1 : -1; if (go(d)) { setT(-d * 40, 0); requestAnimationFrame(() => setT(0, 0, true)); return; } }
+    if (s0.ax === 'y' && (s0.dy > 130 || (fast && s0.dy > 60))) { setT(0, window.innerHeight, true); setTimeout(onClose, 200); return; }
+    if (!s0.ax) { const now = Date.now(); if (kd === 'image' && now - lastTap.current < 300) { setZoom(z => !z); lastTap.current = 0; } else lastTap.current = now; }
+    setT(0, 0, true);
+  };
+  const shareFile = async () => {
+    try {
+      const r = await fetch(u); const blob = await r.blob();
+      const name = (u.split('/').pop() || 'file').split('?')[0];
+      const f = new File([blob], name, { type: blob.type });
+      if ((navigator as any).canShare && (navigator as any).canShare({ files: [f] })) { await (navigator as any).share({ files: [f], text: it.msg || '' }); return; }
+    } catch (e: any) { if (e && e.name === 'AbortError') return; }
+    window.open(u, '_blank', 'noopener');
+  };
+  const canFile = kd === 'image' || kd === 'pdf';
+  if (!items.length) return null;
+  const host = (typeof document !== 'undefined' && document.querySelector('.sd')) || null;
+  const ui = (
     <div className="sd-viewer" role="dialog" aria-label={it.t}>
-      <div className="vbar">
-        <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="close" /></button>
-        <b>{it.t}</b>
-        <a className="small" href={u} target="_blank" rel="noopener noreferrer"><Ico n="ext" s={16} /> Open in new tab</a>
-        {leadId && <a className="small wa" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Send</a>}
+      <div className="vtop">
+        <button className="vclose" onClick={onClose} aria-label="Close"><Ico n="close" s={22} /></button>
+        <div className="vt"><b>{it.t}</b>{items.length > 1 && <span className="mono">{(i + 1) + ' of ' + items.length}</span>}</div>
+        <a className="vopen" href={u} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab"><Ico n="ext" s={20} /></a>
       </div>
-      <p className="vnote">Blank below? This file does not allow a preview here: use Open in new tab.</p>
-      <div className="vbody">
-        {kd === 'image' ? <img src={u} alt={it.t} /> : kd === 'video' && !yt ? <video src={u} controls playsInline /> : <iframe src={embedUrl(u)} title={it.t} allow="autoplay; fullscreen" />}
+      <div className={'vstage ' + kd + (zoom ? ' zoom' : '')} ref={stage} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>
+        {kd === 'image' ? <img key={u} src={u} alt={it.t} draggable={false} onDoubleClick={() => setZoom(z => !z)} />
+          : kd === 'pdf' && pages.length ? <div className="vpages">{pages.filter(pu => !bad[pu]).map((pu, n) => <img key={pu} src={pu} alt={'Page ' + (n + 1)} loading={n ? 'lazy' : 'eager'} onError={() => setBad(b => ({ ...b, [pu]: true }))} />)}</div>
+          : kd === 'video' && !yt ? <video key={u} src={u} controls playsInline />
+          : <iframe key={u} src={embedUrl(u)} title={it.t} allow="autoplay; fullscreen" />}
+      </div>
+      {items.length > 1 && <div className="vdots" aria-hidden>{items.map((_: any, n: number) => <i key={n} className={n === i ? 'on' : ''} />)}</div>}
+      <div className="vbot">
+        {it.w && <p className="vw">{it.w}</p>}
+        <div className="vacts">
+          {canFile && <button className="vsec" onClick={shareFile}><Ico n="send" s={18} /> Share as file</button>}
+          {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer"><Ico n="check" s={20} /> Send in this chat</a>
+            : <button className="vsend" onClick={() => { try { navigator.clipboard.writeText(u); } catch { /* ignore */ } }}><Ico n="copy" s={18} /> Copy link</button>}
+        </div>
       </div>
     </div>
   );
+  return host ? createPortal(ui, host) : ui;
 }
 
 /* A shareable picture of a Google check (1080 x 1350, fits WhatsApp), drawn in the phone itself. */
@@ -382,7 +453,7 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
     onClose();
   };
   return (
-    <div className="sd-viewer sd-call" role="dialog" aria-label={'Call helper for ' + nameOf(l)}>
+    <div className="sd-callview sd-call" role="dialog" aria-label={'Call helper for ' + nameOf(l)}>
       <div className="vbar">
         <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="back" /></button>
         <b>Call: {nameOf(l)}</b>
@@ -410,7 +481,7 @@ function CallHelper({ l, meta, save, say, onClose }: any) {
         {SR && <button className={rec ? 'acc' : ''} onClick={talk}><Ico n="phone" s={17} /> {rec ? 'Listening... tap to stop' : 'Speak the summary (30 seconds)'}</button>}
         <button className="acc" onClick={saveNotes}>Save notes</button>
       </div>
-      {show && <Viewer it={show} leadId={l.id} onClose={() => setShow(null)} />}
+      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} />}
     </div>
   );
 }
@@ -574,6 +645,13 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const openLead = leads.find(l => l.id === open) || null;
   const [mini, setMini] = useState(false);
   useEffect(() => { setMini(false); }, [open]);
+  useLockScroll(!!openLead);
+  /* Swipe right anywhere on the lead to go back, like iPhone apps. The sheet follows the finger. */
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const sw = useRef<{ x: number; y: number; dx: number; ax: string; t: number } | null>(null);
+  const swS = (e: React.TouchEvent) => { const t = e.touches[0]; const tag = (e.target as HTMLElement).closest('input,textarea,select,.sd-pills,.sd-strip,.sd-viewer,.sd-call,.sd-gcheck.full,iframe'); sw.current = tag ? null : { x: t.clientX, y: t.clientY, dx: 0, ax: '', t: Date.now() }; };
+  const swM = (e: React.TouchEvent) => { const s0 = sw.current; if (!s0) return; const t = e.touches[0]; const dx = t.clientX - s0.x, dy = t.clientY - s0.y; if (!s0.ax && Math.hypot(dx, dy) > 12) s0.ax = Math.abs(dx) > Math.abs(dy) * 1.3 && dx > 0 ? 'x' : 'y'; if (s0.ax !== 'x') return; s0.dx = Math.max(0, dx); const el = sheetRef.current; if (el) { el.style.transition = 'none'; el.style.transform = 'translate3d(' + s0.dx + 'px,0,0)'; } };
+  const swE = () => { const s0 = sw.current; sw.current = null; const el = sheetRef.current; if (!s0 || s0.ax !== 'x' || !el) return; const fast = Date.now() - s0.t < 280; el.style.transition = 'transform .22s ease'; if (s0.dx > 110 || (fast && s0.dx > 50)) { el.style.transform = 'translate3d(100%,0,0)'; setTimeout(() => setOpen(null), 200); } else { el.style.transform = 'translate3d(0,0,0)'; setTimeout(() => { if (el) { el.style.transform = ''; el.style.transition = ''; } }, 230); } };
   const goCheck = (id: string) => { setCheckFor(id); setOpen(null); setTab('check'); };
 
   return (
@@ -610,7 +688,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
       </nav>
       {openLead && (
         <div className="sd-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
-          <div className="in" role="dialog" aria-label={nameOf(openLead)} onScroll={(e) => { const m = e.currentTarget.scrollTop > 110; if (m !== mini) setMini(m); }}>
+          <div className="in" ref={sheetRef} role="dialog" aria-label={nameOf(openLead)} onScroll={(e) => { const m = e.currentTarget.scrollTop > 110; if (m !== mini) setMini(m); }} onTouchStart={swS} onTouchMove={swM} onTouchEnd={swE} onTouchCancel={swE}>
             <div className={'x' + (mini ? ' mini' : '')}>
               <button className="sd-backbtn" onClick={() => setOpen(null)} aria-label="Back to leads"><Ico n="back" s={20} /><span>Leads</span></button>
               <div className="xt" aria-hidden={!mini}><b>{openLead.name || openLead.biz || openLead.place || phoneFmt(openLead.id)}</b><span>{STAGE[openLead.stage || 'new']?.label}</span></div>
@@ -850,7 +928,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </details>
       )}
       {call && <CallHelper l={l} meta={meta} save={save} say={say} onClose={() => setCall(false)} />}
-      {show && <Viewer it={show} leadId={l.id} onClose={() => setShow(null)} />}
+      {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} />}
       {sheet && (
         <div className="sd-dock">
           <a className="wa" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer"><Ico n="send" s={19} /> WhatsApp</a>
@@ -1133,7 +1211,7 @@ function Library({ meta, me, say, setMeta }: any) {
       </form>
     )}
     <Materials items={items} say={say} onShow={setShow} onDel={del} />
-    {show && <Viewer it={show} onClose={() => setShow(null)} />}
+    {show && <Viewer list={show.list} start={show.i} onClose={() => setShow(null)} />}
   </>);
 }
 
