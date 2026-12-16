@@ -136,6 +136,19 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (!lead) return res.status(200).json({ error: "Lead not found" });
     const p: Json = body.patch || {};
     const by = who.email;
+    /* Undo: every tap that changes the lead's status keeps the state before it, so a wrong tap can be taken back */
+    const SNAP = ["stage", "stageAt", "stageBy", "followAt", "missedCall", "waiting", "lastUsAt", "owner", "done", "wonAt"];
+    if (p.undo) {
+      if (!lead.prev) return res.status(200).json({ error: "Nothing to undo" });
+      for (const k of SNAP) { if (lead.prev[k] === undefined) delete lead[k]; else lead[k] = lead.prev[k]; }
+      delete lead.prev; pushLog(lead, by, "Undone"); lead.updatedAt = nowIso();
+      await writeKey(db, LEAD_PREFIX + id, lead);
+      return res.status(200).json({ ok: true, lead });
+    }
+    if (p.stage !== undefined || p.sentAt || p.owner !== undefined || p.followAt !== undefined) {
+      const snap: Json = { at: nowIso() }; for (const k of SNAP) snap[k] = lead[k];
+      lead.prev = snap;
+    }
     if (p.stage !== undefined && STAGES.includes(p.stage) && p.stage !== lead.stage) {
       pushLog(lead, by, "Stage: " + (lead.stage || "new") + " to " + p.stage);
       lead.stage = p.stage; lead.stageAt = nowIso(); lead.stageBy = by;
@@ -276,6 +289,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
       if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
       if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
+      if (Array.isArray(raw.clear)) for (const k of raw.clear) if (["lastUsAt", "followAt", "readAt", "ourStatus", "prev", "waiting"].includes(k)) delete lead[k];
+      if (raw.log) pushLog(lead, "coach", clip(raw.log, 240));
       if (raw.followAt && (raw.seed || !lead.followAt || lead.stageBy === "coach")) lead.followAt = clip(raw.followAt, 40);
       if (raw.ai && typeof raw.ai === "object") {
         const a = raw.ai;
@@ -285,7 +300,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
           research: (Array.isArray(a.research) ? a.research : []).slice(0, 6).map((s: any) => clip(s, 500)),
         };
         if (a.prob !== undefined) { lead.prob = Math.max(0, Math.min(100, Number(a.prob) || 0)); lead.band = clip(a.band, 10); }
-        if (a.stage) applyAiStage(lead, String(a.stage));
+        if (a.stage) { if (raw.correct && STAGES.includes(String(a.stage))) { lead.stage = String(a.stage); lead.stageAt = nowIso(); lead.stageBy = "coach"; } else applyAiStage(lead, String(a.stage)); }
       }
       if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400) })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }

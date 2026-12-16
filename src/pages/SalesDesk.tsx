@@ -499,12 +499,13 @@ function Desk({ email }: { email: string }) {
   const [state, setState] = useState<'load' | 'ok' | 'err'>('load');
   const [err, setErr] = useState('');
   const [toast, setToast] = useState('');
+  const [undoId, setUndoId] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [checkFor, setCheckFor] = useState<string>('');
   const tRef = useRef<any>(null);
 
   useEffect(() => { try { localStorage.removeItem('sd_return'); } catch { /* ignore */ } }, []);
-  const say = useCallback((s: string) => { setToast(s); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(''), 2600); }, []);
+  const say = useCallback((s: string, undo?: string) => { setToast(s); setUndoId(undo || ''); clearTimeout(tRef.current); tRef.current = setTimeout(() => { setToast(''); setUndoId(''); }, undo ? 9000 : 2600); }, []);
   useEffect(() => { try { sessionStorage.setItem('sd_tab', tab); } catch { /* ignore */ } window.scrollTo(0, 0); }, [tab]);
 
   const load = useCallback(async (quiet?: boolean) => {
@@ -524,7 +525,11 @@ function Desk({ email }: { email: string }) {
 
   const putLead = useCallback((l: Lead) => setLeads(ls => { const i = ls.findIndex(x => x.id === l.id); if (i < 0) return [l, ...ls]; const c = ls.slice(); c[i] = l; return c; }), []);
   const save = useCallback(async (id: string, patch: Record<string, any>, msg?: string) => {
-    try { const j = await api('desk_save', { id, patch }); putLead(j.lead); if (msg) say(msg); return j.lead; }
+    try {
+      const j = await api('desk_save', { id, patch }); putLead(j.lead);
+      const undoable = patch.stage !== undefined || patch.sentAt || patch.owner !== undefined || patch.followAt !== undefined;
+      if (msg) say(msg, undoable ? id : undefined); return j.lead;
+    }
     catch (e: any) { say(e.message); return null; }
   }, [putLead, say]);
 
@@ -582,7 +587,7 @@ function Desk({ email }: { email: string }) {
           </div>
         </div>
       )}
-      {toast && <div className="sd-toast" role="status">{toast}</div>}
+      {toast && <div className="sd-toast" role="status">{toast}{undoId && <button className="sd-undo" onClick={async () => { const id = undoId; setToast(''); setUndoId(''); try { const j = await api('desk_save', { id, patch: { undo: true } }); putLead(j.lead); say('Undone. Back as it was.'); } catch (e: any) { say(e.message); } }}>Undo</button>}</div>}
     </div>
   );
 }

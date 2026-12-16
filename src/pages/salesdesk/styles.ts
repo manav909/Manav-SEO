@@ -147,6 +147,7 @@ export const CSS = [
 '.sd-glist li.me{border-color:var(--ok);background:var(--okbg)}.sd-glist .pos{flex:none;min-width:44px;font:700 13px var(--body);color:var(--muted)}.sd-glist .m{display:flex;flex-direction:column;min-width:0}.sd-glist .m b{font:600 14.5px var(--body)}',
 '.sd-gres{display:flex;flex-direction:column;gap:8px}',
 '.sd-facts small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}.sd-facts .tt.ok{color:var(--ok)}.sd-facts .tt.warn{color:var(--warn)}.sd-facts .tt.bad{color:var(--bad)}.sd-facts .tick.read{color:#2b8df0}',
+'.sd-toast{display:flex;align-items:center;gap:14px}.sd .sd-undo{all:unset;cursor:pointer;color:#a5b4fc;font:700 14px var(--body);padding:4px 6px}',
 '.sd-login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.sd-login .sd-card{max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;padding:24px}',
 '.sd-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.sd-bar i{display:block;height:100%;background:var(--acc)}',
 '.sd-spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sdspin 1s linear infinite;display:inline-block;vertical-align:middle}@keyframes sdspin{to{transform:rotate(360deg)}}',
