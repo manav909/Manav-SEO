@@ -878,6 +878,35 @@ export default function SalesDesk() {
   const [sess, setS] = useState<Sess | null>(() => getSess());
   useEffect(() => { const f = () => setS(null); window.addEventListener('sd-signout', f); return () => window.removeEventListener('sd-signout', f); }, []);
 
+  /* Pull down to refresh, like an app (Manav, 17 Dec 2026: the desk is saved to his home screen, where there is no browser
+     refresh). From the top of the page, pull down past the circle's full turn and let go: the newest desk loads (the
+     service worker is asked to update first, so a new deploy arrives too). Not while a viewer or sheet is open. */
+  useEffect(() => {
+    if (!('ontouchstart' in window)) return;
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:120;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#13203d;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);font:700 20px/1 system-ui;opacity:0;transform:translateY(-60px);transition:none;pointer-events:none';
+    el.textContent = '\u21bb';
+    document.body.appendChild(el);
+    const LIMIT = 90; let y0 = -1, dy = 0, busy = false;
+    const blocked = () => !!document.querySelector('.sd-viewer, .sd-sheet') || window.scrollY > 0;
+    const show = (d: number) => { const k = Math.min(1, d / LIMIT); el.style.opacity = String(k); el.style.transform = 'translateY(' + Math.round(Math.min(d, LIMIT) * 0.8 - 30) + 'px) rotate(' + Math.round(k * 300) + 'deg)'; el.style.background = k >= 1 ? '#16a34a' : '#13203d'; };
+    const start = (e: TouchEvent) => { if (busy || e.touches.length !== 1 || blocked()) { y0 = -1; return; } y0 = e.touches[0].clientY; dy = 0; el.style.transition = 'none'; };
+    const move = (e: TouchEvent) => { if (y0 < 0 || busy) return; if (window.scrollY > 0) { y0 = -1; show(0); return; } dy = e.touches[0].clientY - y0; show(Math.max(0, dy)); };
+    const end = async () => {
+      if (y0 < 0 || busy) return; y0 = -1;
+      if (dy < LIMIT) { el.style.transition = 'transform .2s, opacity .2s'; show(0); return; }
+      busy = true; el.style.transition = 'none'; el.style.transform = 'translateY(40px)'; el.animate([{ transform: 'translateY(40px) rotate(0deg)' }, { transform: 'translateY(40px) rotate(360deg)' }], { duration: 700, iterations: Infinity });
+      try { const r = await navigator.serviceWorker?.getRegistration(); await Promise.race([r?.update(), new Promise(res => setTimeout(res, 1500))]); } catch { /* reload anyway */ }
+      window.location.reload();
+    };
+    window.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('touchmove', move, { passive: true });
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
+    return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end); window.removeEventListener('touchcancel', end); el.remove(); };
+  }, []);
+
   useEffect(() => {
     const id = 'sd-fonts';
     if (!document.getElementById(id)) {
