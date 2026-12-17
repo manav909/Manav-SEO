@@ -1794,7 +1794,7 @@ function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }
     try { const j = await api('fd_check', { chat, id: into }); put(j.buyer); setOpen(j.buyer.id); setChat(''); setInto(''); say('Chat read for ' + (j.buyer.name || j.buyer.id)); } catch (e: any) { say(e.message); }
     setBusy(false);
   };
-  const save = async (id: string, patch: any, ok?: string) => { try { const j = await api('fd_save', { id, patch }); put(j.buyer); if (ok) say(ok); return j.buyer; } catch (e: any) { say(e.message); } };
+  const save = async (id: string, patch: any, ok?: string) => { try { const j = await api('fd_save', { id, patch }); if (j.removed) { setBuyers(bs => bs.filter(x => x.id !== j.removed)); setOpen(''); } else put(j.buyer); if (ok) say(ok); return j.buyer; } catch (e: any) { say(e.message); } };
   const b = buyers.find(x => x.id === open);
   const shown = buyers.filter(x => !q || [x.id, x.name, x.biz, x.service, x.market].some(v => String(v || '').toLowerCase().includes(q.toLowerCase())));
   if (b) return <FdBuyer b={b} save={save} say={say} onBack={() => setOpen('')} onPaste={() => { setInto(b.id); setOpen(''); }} />;
@@ -1832,6 +1832,7 @@ function FdBuyer({ b, save, say, onBack, onPaste }: any) {
   const [what, setWhat] = useState('');
   const [site, setSite] = useState(b.site || '');
   const [note, setNote] = useState('');
+  const [rm, setRm] = useState(false);
   const ai = b.ai || {};
   const ask = async (kk: string, w: string) => { if (w.trim().length < 8) { say('Say what to make in a few words'); return; } if ((kk === 'audit' || kk === 'video') && !b.site) { say('Add their website first'); return; } await save(b.id, { ask: { k: kk, what: w } }, FD_K[kk] + ' requested. It is made in the cloud within about 2 hours.'); setWhat(''); };
   const asks = (b.asks || []).slice().reverse();
@@ -1881,6 +1882,7 @@ function FdBuyer({ b, save, say, onBack, onPaste }: any) {
       <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Anything agreed outside the chat, the price you offered, what they liked" />
       <button className="small" onClick={async () => { if (!note.trim()) return; await save(b.id, { note: note.trim() }, 'Note saved'); setNote(''); }}>Save note</button>
     </div>
+    <div className="sd-quick">{!rm ? <button className="small" onClick={() => setRm(true)}>Remove this buyer</button> : <><button className="small acc" onClick={() => save(b.id, { remove: true }, 'Buyer removed')}>Yes, remove {b.name || b.id} and everything made</button><button className="small" onClick={() => setRm(false)}>Cancel</button></>}</div>
   </>);
 }
 function FdCases({ cases, setCases, say }: any) {

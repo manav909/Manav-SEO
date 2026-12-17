@@ -1267,6 +1267,7 @@ export async function fdPost(action: string, body: Json, who: { owner: boolean; 
     const id = fdSlug(body.id); const b = id ? await readKey(db, FD_PREFIX + id) : null;
     if (!b) return res.status(200).json({ error: "Buyer not found" });
     const p: Json = body.patch || {}; const now = nowIso();
+    if (p.remove === true) { await db.from("bd_settings").delete().eq("key", FD_PREFIX + id); return res.status(200).json({ ok: true, removed: id }); }
     if (p.ask && FD_KINDS.includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
       if ((p.ask.k === "audit" || p.ask.k === "video") && !b.site && !/^https?:\/\//.test(String(p.ask.site || ""))) return res.status(200).json({ error: "An audit or video needs their website. Add it first." });
       b.asks = [...(b.asks || []), { id: createHash("sha256").update(id + Date.now() + Math.random()).digest("hex").slice(0, 10), k: p.ask.k, what: clip(p.ask.what, 800), by: who.email, at: now, status: "open" }].slice(-30);
