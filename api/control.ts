@@ -275,7 +275,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if ((req.method === "GET" || req.method === "HEAD") && String((req.query as any)?.action || "") === "desk_m") { try { return await deskMediaGet(req, res, db()); } catch (e: any) { return res.status(404).send("Not found"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_doc") { try { return await deskDocGet(req, res, db()); } catch (e: any) { return res.status(500).send("Error"); } }
   if (req.method === "GET" && String((req.query as any)?.action || "") === "desk_serp") { try { return await deskSerp(req, res, null); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
-  if (req.method === "GET" && /^desk_(push|pull|issue_code|site_facts|nudge|serp_html)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
+  if (req.method === "GET" && /^desk_(push|pull|issue_code|site_facts|nudge|serp_html|paycfg)$/.test(String((req.query as any)?.action || ""))) { try { return await deskTaskGet(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }
   /* Sales desk: its own sign-in (code by email) and session header, independent of the Supabase login */
   const deskAction = req.method === "POST" ? String((req.body as any)?.action || "") : "";
   if (deskAction === "desk_login_start" || deskAction === "desk_login_verify") { try { return await deskLogin(req, res, db()); } catch (e: any) { return res.status(200).json({ error: e?.message || "unknown" }); } }

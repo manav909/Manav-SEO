@@ -340,6 +340,41 @@ function nextCoachRun(): string {
   for (let i = 0; i < 26; i++) { const t = new Date(ist); t.setMinutes(17, 0, 0); t.setHours(ist.getHours() + i); if (t <= ist) continue; const h = t.getHours(); if (h >= 9 || h <= 2) { const local = new Date(t.getTime() - (330 + now.getTimezoneOffset()) * 60000); return local.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } }
   return 'next';
 }
+/* Make invoice (17 Dec 2026): a US-style invoice PDF with the scope on page 2, numbered by the desk, put first in
+   "Show or send" with the message to send. Mark paid makes the receipt and marks the lead won. */
+function InvoiceBox({ l, save }: { l: Lead; save: any }) {
+  const invs: any[] = Array.isArray(l.invoices) ? l.invoices : [];
+  const bizName = String(l.biz || '').split(/[(:,]/)[0].trim();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ business: bizName, person: String(l.name || ''), address: String(l.place || ''), email: '', amount: '350' });
+  const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState('');
+  const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
+  const make = async () => { setBusy(true); const r = await save(l.id, { invoice: { ...f, amount: Number(f.amount) } }, 'Invoice made. It is first in Show or send, with the message.'); setBusy(false); if (r) setOpen(false); };
+  const paid = async (no: string) => { if (sure !== no) { setSure(no); setTimeout(() => setSure(''), 5000); return; } setSure(''); await save(l.id, { invoicePaid: no }, 'Marked paid. The receipt is first in Show or send.'); };
+  const inp = { display: 'block', width: '100%', margin: '4px 0 8px' } as any;
+  return (
+    <div className="sd-ask">
+      <div className="sd-lbl">Invoice</div>
+      {invs.length > 0 && <ul className="sd-asks">{invs.slice().reverse().map((x: any) => <li key={x.no} className={x.status === 'paid' ? 'done' : 'open'}>
+        <span className={'sd-chip ' + (x.status === 'paid' ? 'ok' : 'run')}>{x.status === 'paid' ? 'Paid' : 'Not paid'}</span>
+        <span><b>{x.no}</b>: ${x.amount} for {x.bill?.business}<br /><span className="hint">{String(x.by || '').split('@')[0]}, {ago(x.at)}{x.paidAt ? ', paid ' + x.paidAt : ''}</span><br />
+          <a className="small" href={x.receiptUrl || x.url} target="_blank" rel="noopener">Open {x.receiptUrl ? 'receipt' : 'invoice'}</a>
+          {x.status !== 'paid' && <button className="small ghost" style={{ marginLeft: 10 }} onClick={() => paid(x.no)}>{sure === x.no ? 'Tap again: the money is in our account' : 'Mark paid'}</button>}</span>
+      </li>)}</ul>}
+      {!open ? <button className="small acc" onClick={() => setOpen(true)}><Ico n="doc" s={15} /> Make invoice</button> : <>
+        <p className="hint">Ask the client for these in the same message as their yes. The PDF has the scope on page 2 and the payment details.</p>
+        <label className="hint">Business name (legal, as it should read on the invoice)<input style={inp} value={f.business} onChange={set('business')} /></label>
+        <label className="hint">Contact person<input style={inp} value={f.person} onChange={set('person')} /></label>
+        <label className="hint">Business address (street, city, state, ZIP)<textarea rows={2} style={inp} value={f.address} onChange={set('address')} /></label>
+        <label className="hint">Email for the receipt<input style={inp} type="email" value={f.email} onChange={set('email')} /></label>
+        <label className="hint">Amount in US dollars<input style={inp} inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
+        <button className="acc" disabled={busy || f.business.trim().length < 2 || !(Number(f.amount) > 0)} onClick={make}>{busy ? 'Making the invoice...' : 'Make the invoice PDF'}</button>
+        <button className="small ghost" style={{ marginLeft: 8 }} onClick={() => setOpen(false)}>Cancel</button>
+      </>}
+    </div>
+  );
+}
 function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
   const [k, setK] = useState('');
   const [what, setWhat] = useState('');
@@ -1328,6 +1363,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
           {pk.items.length > 0 && <Materials items={pk.items} leadId={l.id} say={say} onShow={setShow} textOnly={!repliedOf(l)} onSent={(it: any, text: boolean) => markSent(save, l, it, text)} />}
           {pk.note && <p className={pk.items.length ? 'sd-tip' : 'sd-wait'}>{pk.note}</p>}
           <Making l={l} />
+          <InvoiceBox l={l} save={save} />
           <AskBox l={l} save={save} me={me} />
         </div>
       ); })()}

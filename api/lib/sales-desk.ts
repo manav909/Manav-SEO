@@ -15,6 +15,7 @@
        web-fetch). Lead phone numbers never go into this public repo.
 ═══════════════════════════════════════════════════════════════ */
 
+import { invoicePdf } from "./invoice-pdf.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { AuthResult } from "./auth.js";
@@ -514,6 +515,33 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       lead.notes = notes.slice(0, 60);
     }
     if (Array.isArray(p.callLines) && p.callLines.length) { mergeChat(lead, p.callLines.map((x: any) => ({ f: x.f === "us" ? "us" : "them", t: "[on the call] " + clip(x.t, 600), at: nowIso() }))); pushLog(lead, by, "Saved a translated call (" + p.callLines.length + " lines)"); }
+    if (p.invoice && typeof p.invoice === "object") {
+      const cfg: Json = (await readKey(db, "idesk_paycfg")) || {};
+      if (!cfg.card && !cfg.ach && !cfg.wire) return res.status(200).json({ error: "Payment details are not set up yet. Ask the desk owner." });
+      const b = p.invoice; const amount = Math.round(Number(b.amount || 350) * 100) / 100;
+      if (!String(b.business || "").trim() || !(amount > 0 && amount <= 20000)) return res.status(200).json({ error: "Business name and amount are needed" });
+      const ctr: Json = (await readKey(db, "idesk_invno")) || { n: 0 };
+      ctr.n = Number(ctr.n || 0) + 1; await writeKey(db, "idesk_invno", ctr);
+      const year = new Date().getUTCFullYear();
+      const inv: Json = { no: "INV-" + year + "-" + String(ctr.n).padStart(4, "0"), date: nowIso().slice(0, 10), amount,
+        bill: { business: clip(b.business, 120), person: clip(b.person, 80), address: clip(b.address, 240), email: clip(b.email, 120), site: clip(b.site || (lead.site || "").replace(/^https?:\/\//, "").replace(/\/$/, ""), 120) },
+        item: { name: clip(b.item || "SEO and AI Foundation (one time)", 90), detail: clip(b.detail || "Site audit, keyword research, titles, descriptions and headings, image alt text, broken link and URL fixes, sitemap, robots.txt, schema and AI search setup, done on your live site, with a video walkthrough and before and after report.", 400) },
+        by, at: nowIso(), status: "unpaid" };
+      inv.url = await makeInvoiceDoc(db, lead, inv, cfg, false);
+      lead.invoices = [...(Array.isArray(lead.invoices) ? lead.invoices : []), inv].slice(-20);
+      if (["new", "talking", "check", "offer", "follow"].includes(String(lead.stage))) { lead.stage = "invoice"; lead.stageAt = nowIso(); lead.stageBy = by; }
+      pushLog(lead, by, "Made invoice " + inv.no + " for $" + amount);
+    }
+    if (p.invoicePaid) {
+      const inv = (Array.isArray(lead.invoices) ? lead.invoices : []).find((x: Json) => x.no === p.invoicePaid);
+      if (inv && inv.status !== "paid") {
+        const cfg: Json = (await readKey(db, "idesk_paycfg")) || {};
+        inv.status = "paid"; inv.paidAt = nowIso().slice(0, 10); inv.paidBy = by;
+        inv.receiptUrl = await makeInvoiceDoc(db, lead, inv, cfg, true);
+        lead.stage = "won"; lead.stageAt = nowIso(); lead.stageBy = by; lead.wonAt = nowIso();
+        pushLog(lead, by, "Marked " + inv.no + " paid ($" + inv.amount + ")");
+      }
+    }
     if (p.name !== undefined) lead.name = clip(p.name, 80);
     if (p.biz !== undefined) lead.biz = clip(p.biz, 160);
     lead.updatedAt = nowIso();
@@ -781,6 +809,35 @@ async function ourPdfPages(db: Db, url: string): Promise<number | null> {
   const counts = [...txt.matchAll(/\/Type\s*\/Pages\b[^]*?\/Count\s+(\d+)/g)].map((x) => parseInt(x[1], 10));
   return counts.length ? Math.max(...counts) : (txt.match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
 }
+/* Invoices (17 Dec 2026). The company's payment details live in idesk_paycfg (set with the task token, never in code);
+   numbers count up in idesk_invno. A PDF is stored like any desk media and put first on the lead's material. */
+async function storeMediaBuf(db: Db, buf: Buffer, ext: string, title: string, leadId: string): Promise<string> {
+  const name = createHash("sha256").update(title + Date.now() + Math.random()).digest("hex").slice(0, 24) + "." + ext;
+  const parts = Math.ceil(buf.length / MEDIA_PART);
+  for (let i = 0; i < parts; i++) await writeKey(db, "idesk_m_" + name + "_" + i, { b: buf.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: buf.length, parts, at: nowIso(), lead: leadId, title: clip(title, 160) });
+  return "https://seoseason.com/m/" + name;
+}
+function payLine(cfg: Json): string {
+  if (cfg.card && cfg.ach) return "You can pay by card from the link on the invoice, or by bank transfer from your US bank.";
+  if (cfg.card) return "You can pay by card from the link on the invoice, it takes a minute.";
+  if (cfg.ach) return "You can pay by bank transfer from your US bank, the details are on the invoice.";
+  if (cfg.wire) return "Please send it by international wire in US dollars, the details are on the invoice.";
+  return "";
+}
+async function makeInvoiceDoc(db: Db, lead: Json, inv: Json, cfg: Json, receipt: boolean): Promise<string> {
+  const buf = invoicePdf(inv, cfg);
+  const title = (receipt ? "Receipt " : "Invoice ") + inv.no + " for " + inv.bill.business + ": " + "$" + inv.amount;
+  const url = await storeMediaBuf(db, buf, "pdf", title, lead.id);
+  const first = String(lead.name || inv.bill.person || "").split(" ")[0] || "there";
+  const msg = receipt
+    ? "Payment received, thank you " + first + "! Here's your receipt (" + inv.no + "). We're starting now and you'll get an update every working day until it's done."
+    : "Hi " + first + ", here's your invoice " + inv.no + " for $" + inv.amount + ", with the full scope on page 2. " + payLine(cfg) + " As soon as it arrives we start, and your site is updated within 5 days.";
+  const docs: Json[] = Array.isArray(lead.docs) ? lead.docs : [];
+  docs.unshift({ title, url, at: nowIso(), when: receipt ? "Send as soon as the payment shows in our account" : "Send right after they say yes, with the scope on page 2", msg });
+  lead.docs = docs.slice(0, 40);
+  return url;
+}
 export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const q = (req.query || {}) as Json;
   const tok = String(q.t || "");
@@ -791,6 +848,18 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
      any site), plus a desktop screenshot from Google PageSpeed when its key is set. */
   /* The real Google results page behind a desk_serp answer (its rawHtml), passed through because cloud sessions cannot
      reach serpapi.com; the maker renders it with Playwright for an honest screenshot of what Google showed. */
+  /* Payment details for invoices, set by the desk owner's tasks with the task token (never stored in code) */
+  if (action === "desk_paycfg") {
+    let cfg: Json;
+    try { cfg = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); } catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
+    const keep: Json = {};
+    if (cfg.from) keep.from = { name: clip(cfg.from.name, 80), lines: (cfg.from.lines || []).slice(0, 3).map((x: any) => clip(x, 120)), web: clip(cfg.from.web, 80), email: clip(cfg.from.email, 120) };
+    if (cfg.card && /^https:\/\//.test(String(cfg.card))) keep.card = clip(cfg.card, 300);
+    if (cfg.ach) keep.ach = cfg.ach; if (cfg.wire) keep.wire = cfg.wire;
+    if (q.merge) Object.assign(keep, { ...((await readKey(db, "idesk_paycfg")) || {}), ...keep });
+    await writeKey(db, "idesk_paycfg", keep);
+    return res.status(200).json({ ok: true, has: { card: !!keep.card, ach: !!keep.ach, wire: !!keep.wire, email: !!keep.from?.email } });
+  }
   if (action === "desk_serp_html") {
     const u = String(q.u || "");
     if (!/^https:\/\/serpapi\.com\/searches\/[A-Za-z0-9_\/.-]+\.html$/.test(u)) return res.status(200).json({ error: "u must be a serpapi.com raw_html_file link from desk_serp" });
