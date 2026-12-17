@@ -16,9 +16,9 @@ import { CSS } from './salesdesk/styles';
 
 type Lead = Record<string, any>;
 type Tab = 'today' | 'leads' | 'check' | 'book' | 'team' | 'fiverr' | 'work';
-/* Phone bottom bar: four main sections and More (Manav, 17 Dec 2026: "Mobile responsiveness should never be compromised").
-   New sections go into More, so the bar never wraps however many there are. */
-const MAIN_TABS: Tab[] = ['today', 'leads', 'check', 'team'];
+/* Phone bottom bar (Manav, 17 Dec 2026): his priority order Today, Leads, Fiverr, Work, Playbook, Progress. Check chat sits in
+   the top bar beside the bell. Six short labels fit a 320 px phone; a seventh section would need to go in the top bar too. */
+const MAIN_TABS: Tab[] = ['today', 'leads', 'fiverr', 'work', 'book', 'team'];
 
 const STAGES: { k: string; label: string; tone: string }[] = [
   { k: 'new', label: 'New', tone: 'bad' },
@@ -1205,7 +1205,6 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [bookSec, setBookSec] = useState('');
   const [fdOpen, setFdOpen] = useState('');
   const [wvOpen, setWvOpen] = useState('');
-  const [more, setMore] = useState(false);
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
@@ -1280,11 +1279,11 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const tabs: { k: Tab; label: string; short?: string; ico: string; cnt?: number; alert?: boolean }[] = [
     { k: 'today', label: 'Today', ico: 'today', cnt: queue.length, alert: queue.some(x => x.u.tone === 'bad') },
     { k: 'leads', label: 'Leads', ico: 'leads', cnt: active.length },
-    { k: 'check', label: 'Check chat', ico: 'check' },
-    { k: 'book', label: 'Playbook', ico: 'book' },
-    { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
     { k: 'fiverr' as Tab, label: 'Fiverr (Manav S)', short: 'Fiverr', ico: 'fiverr' },
-    { k: 'work' as Tab, label: 'Work videos', short: 'Videos', ico: 'video' },
+    { k: 'work' as Tab, label: 'Work videos', short: 'Work', ico: 'video' },
+    { k: 'book', label: 'Playbook', ico: 'book' },
+    { k: 'team', label: 'Progress', ico: 'team' },
+    { k: 'check', label: 'Check chat', ico: 'check' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const [mini, setMini] = useState(false);
@@ -1315,6 +1314,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
         <div className="sd-top">
           <div className="t">Indi IT <span>sales desk</span></div>
           <div className="meta"><span className={'sd-dot ' + scanState} />{meta.lastScanAt ? 'Read ' + ago(meta.lastScanAt) : 'Not read yet'}</div>
+          <button className={'sd-bell' + (tab === 'check' ? ' on' : '')} aria-label="Check chat" title="Check chat" onClick={() => setTab('check')}><Ico n="check" s={20} /></button>
           <button className="sd-bell" aria-label="Notifications" onClick={() => setBell(true)}><Ico n="bell" s={20} />{pushState() !== 'on' && <i />}</button>
           <button className="me" title={'Signed in as ' + me.email + '. Tap to sign out.'} onClick={() => { if (window.confirm('Sign out of the sales desk on this phone?')) onSignOut(); }}>{(me.email || '?')[0].toUpperCase()}</button>
         </div>
@@ -1333,14 +1333,8 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
         </div>
       </main>
       <nav className="sd-tabs" aria-label="Sections">
-        {tabs.filter(t => MAIN_TABS.includes(t.k)).map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => { setTab(t.k); setMore(false); }} aria-current={tab === t.k ? 'page' : undefined}><span className="ico"><Ico n={t.ico} /></span>{t.label}{t.k === 'today' && t.cnt ? <span className="badge">{t.cnt}</span> : null}</button>)}
-        {(() => { const inMore = tabs.find(t => t.k === tab && !MAIN_TABS.includes(t.k)); return <button className={inMore || more ? 'on' : ''} onClick={() => setMore(v => !v)} aria-expanded={more} aria-haspopup="menu"><span className="ico"><Ico n={inMore ? inMore.ico : 'more'} /></span>{inMore ? (inMore.short || inMore.label) : 'More'}</button>; })()}
+        {tabs.filter(t => MAIN_TABS.includes(t.k)).map(t => <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)} aria-current={tab === t.k ? 'page' : undefined}><span className="ico"><Ico n={t.ico} /></span>{t.short || t.label}{t.k === 'today' && t.cnt ? <span className="badge">{t.cnt}</span> : null}</button>)}
       </nav>
-      {more && <div className="sd-more" onClick={(e) => { if (e.target === e.currentTarget) setMore(false); }}>
-        <div className="sd-morebox" role="menu">
-          {tabs.filter(t => !MAIN_TABS.includes(t.k)).map(t => <button key={t.k} role="menuitem" className={tab === t.k ? 'on' : ''} onClick={() => { setTab(t.k); setMore(false); }}><span className="ico"><Ico n={t.ico} /></span><span>{t.label}</span></button>)}
-        </div>
-      </div>}
       {openLead && (
         <div className="sd-sheet" onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
           <div className="in" ref={sheetRef} role="dialog" aria-label={nameOf(openLead)} onScroll={(e) => { const m = e.currentTarget.scrollTop > 110; if (m !== mini) setMini(m); }} onTouchStart={swS} onTouchMove={swM} onTouchEnd={swE} onTouchCancel={swE}>
