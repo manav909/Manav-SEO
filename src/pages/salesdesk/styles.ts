@@ -16,6 +16,10 @@ export const CSS = [
 '.sd .sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font:600 14px var(--body);border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);padding:10px 14px;cursor:pointer}.sd .sd-btn.acc{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}.sd .sd-btn.small{padding:8px 12px;font-size:13px}',
 '.sd button:disabled{opacity:.5;cursor:default}.sd button:focus-visible,.sd input:focus-visible,.sd select:focus-visible,.sd textarea:focus-visible,.sd a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}',
 '.sd input,.sd select,.sd textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}',
+/* The main site's stylesheet forces every <select> to its dark theme colours with !important (white text): the desk wins it back */
+'.sd select{color:var(--ink)!important;background-color:var(--card)!important;border:1px solid var(--line)!important;border-radius:12px!important;-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px!important}.sd select:disabled{opacity:.6}',
+'.sd-top .t{white-space:nowrap}.sd-top .meta{white-space:nowrap}',
+'@media (max-width:360px){.sd nav.sd-tabs button{font-size:10.5px;white-space:normal;line-height:1.15;padding:4px 2px}.sd .sd-top .meta{font-size:0}.sd .sd-top .t{font-size:16px}}',
 '.sd textarea{resize:vertical;min-height:120px}',
 '.sd .hint{font-size:13px;color:var(--muted)}.sd .mono{font-variant-numeric:tabular-nums}',
 /* shell */
@@ -33,8 +37,9 @@ export const CSS = [
 '@media (max-width:899px){.sd-shell{display:block}.sd-rail{display:none}.sd-main{padding:0 12px 96px}',
 '.sd-top{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 2px 10px;padding-top:max(12px,env(safe-area-inset-top))}',
 '.sd-top .t{font:700 18px var(--display)}.sd-top .t span{color:var(--acc)}.sd-top .meta{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}',
-'.sd-tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 4px;padding-bottom:max(6px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}',
-'.sd .sd-tabs button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11.5px var(--body);color:var(--muted);padding:4px 0;position:relative}',
+'.sd-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 4px;padding-bottom:max(6px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}',
+'.sd .sd-tabs button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11.5px var(--body);color:var(--muted);padding:4px 0;position:relative;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}',
+'.sd-more{position:fixed;inset:0;z-index:29;background:rgba(8,12,24,.35)}.sd-morebox{position:absolute;right:8px;bottom:calc(72px + env(safe-area-inset-bottom));min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:6px;display:flex;flex-direction:column}.sd .sd-morebox button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;font:600 15px var(--body);color:var(--ink)}.sd .sd-morebox button.on{background:var(--accbg);color:var(--acc)}.sd-morebox .ico{display:flex}',
 '.sd-tabs button .ico{font-size:19px;line-height:1.1}.sd-tabs button.on{color:var(--acc)}',
 '.sd-tabs .badge{position:absolute;top:0;left:calc(50% + 6px);background:#e5484d;color:#fff;font:700 10px var(--body);border-radius:999px;padding:1px 5px}}',
 /* cards and chips */
