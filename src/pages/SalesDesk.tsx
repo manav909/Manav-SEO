@@ -1774,7 +1774,20 @@ function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: a
 /* ── Fiverr desk: Manav S (Manav, 17 Dec 2026). Paste a buyer's Fiverr chat; get a Fiverr-safe reply and the material to make
    (audit, video, picture, case study), made in the cloud branded Manav S, downloaded here and uploaded in the Fiverr chat. ── */
 const FD_STAGE_TXT: Record<string, string> = { new: 'New', talking: 'Talking', scoping: 'Scoping', offer: 'Offer sent', order: 'Order', delivered: 'Delivered', review: 'Review', repeat: 'Repeat', lost: 'Closed' };
-const FD_K: Record<string, string> = { audit: 'Full audit PDF', video: 'Walkthrough video', image: 'Picture', case: 'Case study PDF' };
+const FD_K: Record<string, string> = { pack: 'Full pack (audit + video + charts)', audit: 'Full audit PDF', video: 'Walkthrough video', image: 'Picture', case: 'Case study PDF' };
+/* The owner-value engine (Manav, 17 Dec 2026): what every Fiverr audit and video is built on, shown here so he sees the scope before he asks. */
+const FD_SCOPE: [string, string][] = [
+  ['Their business first', 'Who buys, which towns or markets they serve, what one job is worth, which service earns most. Every check is chosen from that, not from a checklist.'],
+  ['Where they win today', 'Say it first, with proof: searches, maps and AI answers where they already show up. Owners trust an audit that sees their strengths.'],
+  ['Live Google, as a buyer sees it', 'Real searches from their customers’ towns: maps and regular results, competitors marked, where they rank. One town over, not only their home town.'],
+  ['Reputation', 'Their stars and review count against the leaders in each search, and what AI tools show buyers about them.'],
+  ['AI answers', 'ChatGPT and other AI tools asked what a buyer would ask, logged out, with screenshots: named, named last, or missing.'],
+  ['The website as a salesperson', 'Phone speed, page names and headings, copied pages, broken links, what Google and AI can read. Each issue told by what it costs them, not by its tech name.'],
+  ['The plan', 'What to fix first and why: first 30 days, then 60 to 90 days, then ongoing. What I do and what they do.'],
+  ['What results to expect', 'Honest ranges and timing, what depends on them (reviews, photos, replies), and how progress will be shown. Never a promised ranking.'],
+  ['One next step', 'Inside Fiverr only: reply here, or a custom offer.'],
+];
+const FD_VOICE = 'Voice: US English, plain and confident, short sentences, contractions, numbers said the way Americans say them, no jargon without a five-word explanation, no hype, no "kindly" or "do the needful". Each finding said once, then turned into the opportunity. 3 to 5 minutes, sent under 15.5 MB.';
 function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }) {
   const [buyers, setBuyers] = useState<any[]>([]);
   const [cases, setCases] = useState<any[]>([]);
@@ -1828,13 +1841,13 @@ function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }
   </>);
 }
 function FdBuyer({ b, save, say, onBack, onPaste }: any) {
-  const [k, setK] = useState('audit');
+  const [k, setK] = useState('pack');
   const [what, setWhat] = useState('');
   const [site, setSite] = useState(b.site || '');
   const [note, setNote] = useState('');
   const [rm, setRm] = useState(false);
   const ai = b.ai || {};
-  const ask = async (kk: string, w: string) => { if (w.trim().length < 8) { say('Say what to make in a few words'); return; } if ((kk === 'audit' || kk === 'video') && !b.site) { say('Add their website first'); return; } await save(b.id, { ask: { k: kk, what: w } }, FD_K[kk] + ' requested. It is made in the cloud within about 2 hours.'); setWhat(''); };
+  const ask = async (kk: string, w: string) => { if (w.trim().length < 8) { say('Say what to make in a few words'); return; } if (['pack', 'audit', 'video'].includes(kk) && !b.site) { say('Add their website first'); return; } await save(b.id, { ask: { k: kk, what: w } }, FD_K[kk] + ' requested. It is made in the cloud within about 2 hours.'); setWhat(''); };
   const asks = (b.asks || []).slice().reverse();
   return (<>
     <button className="sd-linkbtn" onClick={onBack}><Ico n="back" s={18} /> All Fiverr buyers</button>
@@ -1859,6 +1872,9 @@ function FdBuyer({ b, save, say, onBack, onPaste }: any) {
       })}
       <div className="sd-quick">{Object.entries(FD_K).map(([k0, t]) => <button key={k0} className={'small' + (k === k0 ? ' acc' : '')} onClick={() => setK(k0)}>{t}</button>)}</div>
       <textarea rows={2} value={what} onChange={e => setWhat(e.target.value)} placeholder={k === 'case' ? 'Which kind of project to show, e.g. a Shopify store we grew in the US' : k === 'image' ? 'What the picture shows, e.g. their Google results for "plumber austin" with competitors marked' : 'What to cover, e.g. their product pages and why Google skips them'} />
+      {(k === 'pack' || k === 'audit' || k === 'video') && <details className="sd-box" style={{ padding: 10 }}><summary><b>What every audit and video covers</b> <span className="hint">(adapted to this buyer)</span></summary>
+        <ol className="sd-steps" style={{ marginTop: 8 }}>{FD_SCOPE.map(([t, d]) => <li key={t}><span><b>{t}</b><br /><small className="hint">{d}</small></span></li>)}</ol>
+        <p className="hint">{FD_VOICE}</p></details>}
       <button className="small" onClick={() => ask(k, what)}>Request {FD_K[k].toLowerCase()}</button>
       {asks.length > 0 && <ul className="sd-steps">{asks.map((a: any) => <li key={a.id} className={a.status === 'done' ? 'on' : ''}><span className="bx">{a.status === 'done' ? '\u2713' : a.status === 'failed' ? '!' : ''}</span><span><b>{FD_K[a.k] || a.k}</b>: {a.what}<br /><small className="hint">{a.status === 'open' ? 'Being made (asked ' + ago(a.at) + ')' : a.status === 'done' ? 'Ready ' + ago(a.doneAt) + (a.note ? ': ' + a.note : '') : a.status === 'failed' ? 'Could not be made: ' + (a.note || '') : 'Cancelled'}</small>{a.status === 'open' && <button className="small" style={{ marginLeft: 8 }} onClick={() => save(b.id, { askCancel: a.id }, 'Request cancelled')}>Cancel</button>}</span></li>)}</ul>}
     </div>
