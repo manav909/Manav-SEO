@@ -79,6 +79,12 @@
       "regions": [
         "iad1"
       ]
+    },
+    "api/desk-audit.ts": {
+      "maxDuration": 300,
+      "regions": [
+        "iad1"
+      ]
     }
   },
   "rewrites": [

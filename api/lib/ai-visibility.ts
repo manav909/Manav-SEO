@@ -43,7 +43,7 @@ function withTimeout<T>(p: Promise<T>): Promise<T> {
 }
 
 /** Ask one engine one question → answer text + any source URLs. */
-async function ask(engine: string, question: string): Promise<{ text: string; sources: string[] }> {
+export async function ask(engine: string, question: string): Promise<{ text: string; sources: string[] }> {
   const system = "Answer the user's question helpfully and concisely, the way you normally would. Name specific businesses where relevant.";
   if (engine === "chatgpt") {
     const r = await fetch("https://api.openai.com/v1/chat/completions", {

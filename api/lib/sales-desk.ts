@@ -125,8 +125,18 @@ async function notify(db: Db, who: (s: Json) => boolean, note: Note): Promise<nu
   const day = new Date().toISOString().slice(0, 10); let sent = 0; let changed = false;
   for (const s of subs) {
     if (s.off || !who(s)) continue;
-    if (note.kind !== "test" && !inHours(s)) continue;
+    /* Out of their hours, events wait in a small queue and go out with the next in-hours notification (17 Dec 2026:
+       material finished at 6 am was never announced) */
+    if (note.kind !== "test" && !inHours(s)) { if (note.kind === "event") { s.queue = [...((s.queue || []) as Json[]).filter((q: Json) => q.tag !== note.tag), { ...note, at: nowIso() }].slice(-5); changed = true; } continue; }
     const last: Json = s.last || {}; const now = Date.now();
+    if (note.kind !== "test" && Array.isArray(s.queue) && s.queue.length) {
+      for (const q of (s.queue as Json[]).filter((q: Json) => q.tag !== note.tag && Date.now() - (Date.parse(q.at || "") || 0) < 20 * 36e5).slice(-3)) {
+        try { await webpush.sendNotification(s.sub, JSON.stringify({ title: clip(q.title, 80), body: clip(q.body, 180), url: q.url, tag: q.tag }), { TTL: 3 * 3600, urgency: "high", vapidDetails: { subject: "https://seoseason.com/sales-desk", publicKey: v.pub, privateKey: v.priv } }); sent++; s.cnt = (s.cnt || 0) + 1; }
+        catch (e: any) { if (e && (e.statusCode === 404 || e.statusCode === 410)) s.gone = true; }
+      }
+      s.queue = []; changed = true;
+      if (s.gone) continue;
+    }
     if (s.day !== day) { s.day = day; s.cnt = 0; s.pcnt = 0; }
     if (note.kind === "nudge" && now - (Date.parse(last.nudge || "") || 0) < 100 * 60e3) continue;
     if (note.kind === "practice" && (now - (Date.parse(last.practice || "") || 0) < 230 * 60e3 || (s.pcnt || 0) >= 3)) continue;
@@ -774,7 +784,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
     catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
     const saved: string[] = [];
-    const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = [];
+    const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = []; const readyDocs: { l: Json; d: Json[] }[] = [];
     let pushLib: Json[] | null = null;
     for (const raw of (Array.isArray(data.leads) ? data.leads : []).slice(0, 12)) {
       const id = digits(raw.id || raw.phone);
@@ -806,6 +816,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         if (a.stage) { if (raw.correct && STAGES.includes(String(a.stage))) { lead.stage = String(a.stage); lead.stageAt = nowIso(); lead.stageBy = "coach"; } else applyAiStage(lead, String(a.stage)); }
       }
       /* addDocs puts new items first (or last, with end: true) and keeps the existing ones (same link replaced) */
+      if (Array.isArray(raw.addDocs)) { const had = new Set(((lead.docs || []) as any[]).map((d: any) => d.url)); const fresh = raw.addDocs.filter((d: any) => d && d.title && /^https:\/\//.test(String(d.url || "")) && !had.has(String(d.url))); if (fresh.length) readyDocs.push({ l: lead, d: fresh }); }
       if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: nowIso(), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 12); }
       if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: d.at && !isNaN(Date.parse(d.at)) ? clip(d.at, 40) : nowIso() })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
@@ -857,6 +868,12 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const l = ev.l; if (l.stage === "lost" || l.stage === "won") continue;
         const lastThem = ((l.chat || []) as Json[]).filter((m) => m.f === "them").slice(-1)[0];
         pushed += await notify(db, forLead(l), { title: ev.missed ? leadName(l) + " called: call back now" : leadName(l) + " wrote to us", body: ev.missed ? "Nobody called back yet. Open the desk for what to say." : (lastThem ? "\u201C" + clip(lastThem.e || lastThem.t, 110) + "\u201D " : "") + "Tap for the exact reply.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" });
+      }
+      /* Material the maker just finished for a lead (Manav, 17 Dec 2026: "I got no notification when the material was ready") */
+      for (const r1 of readyDocs.slice(0, 8)) {
+        const l = r1.l; if (l.stage === "lost" || l.stage === "won") continue;
+        const n = r1.d.length;
+        pushed += await notify(db, forLead(l), { title: "Ready to send to " + leadName(l), body: (n === 1 ? clip(r1.d[0].title, 120) : n + " new items: " + clip(r1.d.map((d: any) => d.title).join("; "), 120)) + ". Tap to see it on their card.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "event" });
       }
       for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: "Ready: what you asked for " + leadName(r0.l), body: clip(r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
     } catch { /* a failed notification never blocks saving */ }
