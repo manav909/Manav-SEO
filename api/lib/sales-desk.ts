@@ -20,6 +20,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { AuthResult } from "./auth.js";
 import webpush from "web-push";
+import { jobView, jobClaim, jobBeat, jobFinish, jobSweep, isStale, nextRun, runsAfter, istTime, MAX_ATTEMPTS, type Worker } from "./desk-jobs.js";
 
 const DESK_TASK_TOKEN_SHA = "35fbf49eddf4879b9b06e9a4d6f24a27a960daf21a07e4687294ce6f5b04c0e6";
 const LEAD_PREFIX = "idesk_lead_";
@@ -222,7 +223,42 @@ async function vapid(db: Db): Promise<{ pub: string; priv: string }> {
 function hourIn(tz: string): number { try { return Number(new Date().toLocaleString("en-US", { timeZone: tz || "Asia/Kolkata", hour: "numeric", hour12: false })) % 24; } catch { return Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false })) % 24; } }
 function inHours(s: Json): boolean { const h = hourIn(s.tz); const a = Number(s.from ?? 9), b = Number(s.to ?? 23); return a === b ? true : a < b ? h >= a && h < b : h >= a || h < b; }
 type Note = { title: string; body: string; url: string; tag: string; kind: "event" | "nudge" | "practice" | "test" };
+/* ── Notification inbox (Manav, 17 Dec 2026: "the notification tab doesn't contain any notification but to set the notification
+   time ... when opening the panel, can see what is happening when and sorted notifications"). Every notification is kept in
+   the inbox of each person it is meant for, whether or not their phone has push on, whether it went out now or waits for their
+   working hours. The bell shows them newest first with unread marked. ── */
+const INBOX_PREFIX = "idesk_inbox_", PEOPLE_KEY = "idesk_people", INBOX_MAX = 150, BEATS_KEY = "idesk_beats";
+async function beat(db: Db, w: "maker" | "coach") { const b = (await readKey(db, BEATS_KEY)) || {}; b[w] = nowIso(); await writeKey(db, BEATS_KEY, b); }
+const inboxKey = (email: string) => INBOX_PREFIX + createHash("sha256").update(String(email).toLowerCase()).digest("hex").slice(0, 20);
+async function deskPeople(db: Db): Promise<string[]> {
+  const set = new Set<string>();
+  for (const s of ((await readKey(db, SUBS_KEY)) || []) as Json[]) if (s.email) set.add(String(s.email).toLowerCase());
+  for (const e of (((await readKey(db, PEOPLE_KEY)) || {}).emails || []) as string[]) set.add(String(e).toLowerCase());
+  try {
+    const { data } = await db.from("staff_members").select("email,permissions,role,is_active").limit(300);
+    for (const r of (data || []) as any[]) if (r.email && r.is_active !== false && (r.permissions?.sales_desk || String(r.role) === "sales")) set.add(String(r.email).toLowerCase());
+  } catch { /* staff list is optional */ }
+  return [...set];
+}
+async function rememberPerson(db: Db, email: string) {
+  const em = String(email || "").toLowerCase(); if (!em.includes("@")) return;
+  const cur = (await readKey(db, PEOPLE_KEY)) || { emails: [] };
+  if (!(cur.emails || []).includes(em)) await writeKey(db, PEOPLE_KEY, { emails: [...(cur.emails || []), em].slice(-200) });
+}
+async function inboxAdd(db: Db, email: string, note: Note) {
+  const key = inboxKey(email); const box = (await readKey(db, key)) || { items: [] }; const now = nowIso();
+  let items: Json[] = (box.items || []).filter((x: Json) => Date.now() - (Date.parse(x.at) || 0) < 30 * 864e5);
+  /* A nudge or practice prompt replaces the previous unread one of its kind; an event replaces an unread one with the same tag
+     (the same request finishing twice), so the list stays a record of real changes, not repeats */
+  const same = (x: Json) => !x.read && (note.kind === "event" ? x.tag === note.tag : x.kind === note.kind);
+  items = items.filter((x) => !same(x));
+  items.push({ id: createHash("sha256").update(email + note.tag + now + Math.random()).digest("hex").slice(0, 12), at: now, title: clip(note.title, 100), body: clip(note.body, 240), url: note.url, tag: note.tag, kind: note.kind, read: false });
+  await writeKey(db, key, { items: items.slice(-INBOX_MAX) });
+}
 async function notify(db: Db, who: (s: Json) => boolean, note: Note): Promise<number> {
+  if (note.kind !== "test") {
+    try { for (const em of await deskPeople(db)) if (who({ email: em })) await inboxAdd(db, em, note); } catch { /* the inbox never blocks a push */ }
+  }
   const subs: Json[] = (await readKey(db, SUBS_KEY)) || [];
   if (!subs.length) return 0;
   const v = await vapid(db);
@@ -524,6 +560,8 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
   if (action.startsWith("wv_")) return wvPost(action, body, who, db, res);
   if (action === "desk_list") {
     const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
+    await rememberPerson(db, who.email);
+    await leadJobsSweep(db, leads);
     let team: Json[] = []; let staff: Json[] = [];
     try {
       const { data } = await db.from("staff_members").select("*").limit(300);
@@ -535,9 +573,23 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
         .sort((a: any, b: any) => Number(b.onDesk) - Number(a.onDesk) || String(a.name).localeCompare(String(b.name)));
     } catch { /* team list is optional */ }
     let pushKey = ""; try { pushKey = (await vapid(db)).pub; } catch { /* push is optional */ }
-    return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, needs: needsFor(l), revive: reviveFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
+    const nowMs = Date.now();
+    return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, asks: (l.asks || []).map((a: Json) => ({ ...a, view: jobView(a, askWorker(a), nowMs) })), needs: needsFor(l), revive: reviveFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
   }
 
+  if (action === "desk_inbox") {
+    const box = (await readKey(db, inboxKey(who.email))) || { items: [] };
+    const items = ((box.items || []) as Json[]).slice().sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+    return res.status(200).json({ ok: true, items, unread: items.filter((x) => !x.read).length });
+  }
+  if (action === "desk_inbox_read") {
+    const key = inboxKey(who.email); const box = (await readKey(db, key)) || { items: [] };
+    const ids: string[] = Array.isArray(body.ids) ? body.ids.map(String) : [];
+    for (const x of (box.items || []) as Json[]) if (body.all === true || ids.includes(x.id)) x.read = true;
+    await writeKey(db, key, box);
+    return res.status(200).json({ ok: true, unread: ((box.items || []) as Json[]).filter((x) => !x.read).length });
+  }
+  if (action === "desk_happening") return res.status(200).json({ ok: true, ...(await happening(db)) });
   if (action === "desk_act") {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).filter((x: any) => ["open", "wa", "copy", "download", "interp", "signin", "call"].includes(String(x.kind)));
     if (items.length) await actLog(db, who.email, items.map((x: any) => ({ kind: String(x.kind), lead: String(x.lead || ""), what: clip(x.what, 200) })));
@@ -1031,13 +1083,15 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 1 } : { error: r0.error });
   }
 
-  if (action === "desk_nudge") return res.status(200).json({ ok: true, ...(await deskNudge(db)) });
+  if (action === "desk_nudge") { await beat(db, "maker"); return res.status(200).json({ ok: true, ...(await deskNudge(db)) }); }
 
   if (action === "desk_pull") {
+    if (q.by === "maker" || q.by === "coach") await beat(db, q.by);
     const leads = await allLeads(db);
+    await leadJobsSweep(db, leads);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => a.status === "open" && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => a.status === "open" && a.k === "help").map((a: any) => ({ id: a.id, what: a.what, by: a.by, at: a.at })) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k === "help").map((a: any) => ({ id: a.id, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }
@@ -1098,8 +1152,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
       if (Array.isArray(raw.sent)) addSent(lead, raw.sent.slice(0, 20), "coach", "chat");
-      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { readyAsks.push({ l: lead, a }); a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, a.k === "help" ? 900 : 300); } }
-      if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "failed"; a.doneAt = nowIso(); a.note = clip(d.why, 300); } }
+      if (Array.isArray(raw.askStart)) for (const d of raw.askStart) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) jobClaim(a, String(d.run || "")); }
+      if (Array.isArray(raw.askBeat)) for (const d of raw.askBeat) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) jobBeat(a, String(d.run || ""), clip(d.step, 120)); }
+      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a && !jobFinish(a, String(d.run || ""), true)) { readyAsks.push({ l: lead, a }); a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, a.k === "help" ? 900 : 300); } }
+      if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a && !jobFinish(a, String(d.run || ""), false)) { a.note = clip(d.why, 300); await notify(db, (s) => s.email === a.by || isOwnerEmail(s.email), { title: "Could not make it: " + leadName(lead), body: clip(a.note, 160), url: "/sales-desk?lead=" + lead.id, tag: "ask-" + a.id, kind: "event" }); } }
       if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
       lead.updatedAt = nowIso();
       await writeKey(db, LEAD_PREFIX + id, lead);
@@ -1244,7 +1300,10 @@ async function fdAll(db: Db): Promise<Json[]> {
   return (data || []).map((r: any) => r.value).filter(Boolean).sort((a: Json, b: Json) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0));
 }
 export async function fdPost(action: string, body: Json, who: { owner: boolean; email: string }, db: Db, res: VercelResponse) {
-  if (action === "fd_list") return res.status(200).json({ ok: true, buyers: await fdAll(db), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
+  if (action === "fd_list") {
+    const buyers = await fdAll(db); await fdSweep(db, buyers); const nowMs = Date.now();
+    return res.status(200).json({ ok: true, buyers: buyers.map((b) => ({ ...b, asks: (b.asks || []).map((a: Json) => ({ ...a, view: jobView(a, "maker", nowMs) })) })), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
+  }
   if (action === "fd_check") {
     const chat = String(body.chat || "").trim();
     if (chat.length < 40) return res.status(200).json({ error: "Paste more of the Fiverr chat (at least a few messages)" });
@@ -1302,14 +1361,17 @@ export async function fdPost(action: string, body: Json, who: { owner: boolean; 
 /* The cloud maker's side: open requests (pull) and finished files (push) */
 export async function fdTask(action: string, q: Json, db: Db, res: VercelResponse) {
   if (action === "fd_pull") {
+    await beat(db, "maker");
     const all = await fdAll(db);
-    const open = all.filter((b) => (b.asks || []).some((a: Json) => a.status === "open"));
-    return res.status(200).json({ ok: true, brand: "Manav S", buyers: open.map((b) => ({ id: b.id, name: b.name, biz: b.biz, site: b.site, market: b.market, lang: b.lang, service: b.service, stage: b.stage, summary: b.ai?.summary, wants: b.ai?.wants, budget: b.budget, deadline: b.deadline, notes: (b.notes || []).slice(0, 5).map((n: Json) => n.text), chatTail: String(b.chatRaw || "").slice(-5000), docs: (b.docs || []).map((d: Json) => ({ title: d.title, url: d.url, at: d.at })), asks: (b.asks || []).filter((a: Json) => a.status === "open") })), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
+    await fdSweep(db, all);
+    const claimable = (a: Json) => a.status === "open" || isStale(a);
+    const open = all.filter((b) => (b.asks || []).some(claimable));
+    return res.status(200).json({ ok: true, brand: "Manav S", buyers: open.map((b) => ({ id: b.id, name: b.name, biz: b.biz, site: b.site, market: b.market, lang: b.lang, service: b.service, stage: b.stage, summary: b.ai?.summary, wants: b.ai?.wants, budget: b.budget, deadline: b.deadline, notes: (b.notes || []).slice(0, 5).map((n: Json) => n.text), chatTail: String(b.chatRaw || "").slice(-5000), docs: (b.docs || []).map((d: Json) => ({ title: d.title, url: d.url, at: d.at })), asks: (b.asks || []).filter(claimable).map((a: Json) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at, attempt: a.attempt || 0 })) })), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
   }
   if (action === "fd_push") {
     let data: Json;
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); } catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
-    const saved: string[] = []; let pushed = 0;
+    const saved: string[] = [], refused: string[] = []; let pushed = 0;
     for (const raw of (Array.isArray(data.buyers) ? data.buyers : []).slice(0, 6)) {
       const id = fdSlug(raw.id); const b = id ? await readKey(db, FD_PREFIX + id) : null; if (!b) continue;
       const now = nowIso();
@@ -1317,11 +1379,13 @@ export async function fdTask(action: string, q: Json, db: Db, res: VercelRespons
         const add = raw.addDocs.slice(0, 6).filter((d: any) => d && d.title && /^https:\/\//.test(String(d.url || ""))).map((d: any) => ({ title: clip(d.title, 160), kind: clip(d.kind, 10), url: clip(d.url, 400), msg: clip(d.msg, 900).replace(/[\u2013\u2014]/g, ","), msgEn: clip(d.msgEn, 900), note: clip(d.note, 300), at: now, warn: fdUnsafe(d.msg) }));
         b.docs = [...add, ...((b.docs || []) as Json[]).filter((x: Json) => !add.some((y: Json) => y.url === x.url))].slice(0, 30);
       }
-      for (const d of (Array.isArray(raw.askDone) ? raw.askDone : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a && a.status === "open") { a.status = "done"; a.doneAt = now; a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); pushed += await notify(db, (s) => s.email === a.by, { title: "Fiverr: ready for " + (b.name || b.id), body: clip(a.what, 140), url: "/sales-desk?fiverr=" + b.id, tag: "fd-" + a.id, kind: "event" }); } }
-      for (const d of (Array.isArray(raw.askFail) ? raw.askFail : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a && a.status === "open") { a.status = "failed"; a.doneAt = now; a.note = clip(d.why, 300); } }
+      for (const d of (Array.isArray(raw.askStart) ? raw.askStart : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a) { const why = jobClaim(a, String(d.run || "")); if (why) refused.push(a.id + ": " + why); } }
+      for (const d of (Array.isArray(raw.askBeat) ? raw.askBeat : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a) { const why = jobBeat(a, String(d.run || ""), clip(d.step, 120)); if (why) refused.push(a.id + ": " + why); } }
+      for (const d of (Array.isArray(raw.askDone) ? raw.askDone : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a) { const why = jobFinish(a, String(d.run || ""), true); if (why) { refused.push(a.id + ": " + why); continue; } a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); pushed += await notify(db, (s) => s.email === a.by, { title: "Fiverr: ready for " + (b.name || b.id), body: clip(a.what, 140), url: "/sales-desk?fiverr=" + b.id, tag: "fd-" + a.id, kind: "event" }); } }
+      for (const d of (Array.isArray(raw.askFail) ? raw.askFail : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a) { const why = jobFinish(a, String(d.run || ""), false); if (why) { refused.push(a.id + ": " + why); continue; } a.note = clip(d.why, 300); a.why = a.note; pushed += await notify(db, (s) => s.email === a.by || isOwnerEmail(s.email), { title: "Fiverr: could not make it for " + (b.name || b.id), body: clip(a.note, 160), url: "/sales-desk?fiverr=" + b.id, tag: "fd-" + a.id, kind: "event" }); } }
       b.updatedAt = now; await writeKey(db, FD_PREFIX + id, b); saved.push(id);
     }
-    return res.status(200).json({ ok: true, saved, notified: pushed });
+    return res.status(200).json({ ok: true, saved, refused, notified: pushed });
   }
   return res.status(200).json({ error: "Unknown action" });
 }
@@ -1352,7 +1416,10 @@ async function wvDropFile(db: Db, name: string) {
 }
 export async function wvPost(action: string, body: Json, who: { owner: boolean; email: string }, db: Db, res: VercelResponse) {
   const now = nowIso();
-  if (action === "wv_list") return res.status(200).json({ ok: true, jobs: await wvAll(db), brands: WV_BRANDS });
+  if (action === "wv_list") {
+    const jobs = await wvAll(db); await wvSweep(db, jobs); const nowMs = Date.now();
+    return res.status(200).json({ ok: true, jobs: jobs.map((j) => ({ ...j, view: jobView(j, "maker", nowMs) })), brands: WV_BRANDS });
+  }
   const id = String(body.id || "").replace(/[^a-f0-9]/g, "").slice(0, 12);
   if (action === "wv_new") {
     const nid = createHash("sha256").update(who.email + Date.now() + Math.random()).digest("hex").slice(0, 12);
@@ -1407,10 +1474,10 @@ export async function wvPost(action: string, body: Json, who: { owner: boolean; 
     if (p.make === true) {
       if (!(job.files || []).length) return res.status(200).json({ error: "Add the files first" });
       if (String(job.goal || "").trim().length < 15) return res.status(200).json({ error: "Say in a line what the video must show or prove" });
-      job.status = "open"; job.askedAt = now; job.askedBy = who.email; job.why = "";
+      job.status = "open"; job.askedAt = now; job.askedBy = who.email; job.why = ""; job.attempt = 0; job.run = ""; job.step = ""; job.lateSent = "";
       job.log = [...(job.log || []), { at: now, by: who.email, what: "Asked for the video" }].slice(-40);
     }
-    if (p.cancel === true && job.status === "open") { job.status = "draft"; job.log = [...(job.log || []), { at: now, by: who.email, what: "Cancelled the request" }].slice(-40); }
+    if (p.cancel === true && (job.status === "open" || isStale(job))) { job.status = "draft"; job.log = [...(job.log || []), { at: now, by: who.email, what: "Cancelled the request" }].slice(-40); }
     if (p.sent === true && job.out) job.out.sentAt = now;
     job.updatedAt = now; await writeKey(db, WV_JOB + id, job);
     return res.status(200).json({ ok: true, job });
@@ -1429,7 +1496,9 @@ export async function wvPost(action: string, body: Json, who: { owner: boolean; 
 export async function wvTask(action: string, q: Json, db: Db, res: VercelResponse) {
   const now = nowIso();
   if (action === "wv_pull") {
-    const open = (await wvAll(db)).filter((j) => j.status === "open" || j.status === "making");
+    await beat(db, "maker");
+    const all = await wvAll(db); await wvSweep(db, all);
+    const open = all.filter((j) => j.status === "open" || isStale(j));
     return res.status(200).json({ ok: true, jobs: open.map((j) => ({ ...j, log: undefined, files: (j.files || []).map((f: Json) => ({ ...f, url: "https://seoseason.com/api/control?action=wv_part&name=" + f.name + "&part=0&t=TOKEN" })) })) });
   }
   if (action === "wv_part") {
@@ -1446,17 +1515,80 @@ export async function wvTask(action: string, q: Json, db: Db, res: VercelRespons
     const id = String(data.id || "").replace(/[^a-f0-9]/g, "").slice(0, 12);
     const job = id ? await readKey(db, WV_JOB + id) : null;
     if (!job) return res.status(200).json({ error: "Video job not found" });
-    let pushed = 0;
-    if (data.status === "making") { job.status = "making"; job.startedAt = now; job.plan = clip(data.plan, 2000); }
-    if (data.status === "failed") { job.status = "failed"; job.why = clip(data.why, 600); pushed += await notify(db, (s) => s.email === job.askedBy, { title: "Video could not be made", body: clip(job.title + ": " + job.why, 160), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" }); }
-    if (data.status === "done" && /^https:\/\//.test(String(data.url || ""))) {
-      job.status = "done"; job.doneAt = now;
-      job.out = { url: clip(data.url, 400), minutes: clip(data.minutes, 10), msg: clip(data.msg, 900).replace(/[\u2013\u2014]/g, ","), summary: clip(data.summary, 1500), extras: (Array.isArray(data.extras) ? data.extras : []).slice(0, 6).filter((x: Json) => /^https:\/\//.test(String(x.url || ""))).map((x: Json) => ({ title: clip(x.title, 140), url: clip(x.url, 400) })), at: now };
-      pushed += await notify(db, (s) => s.email === job.askedBy || s.email === job.by, { title: "Video ready: " + clip(job.title, 60), body: clip(job.out.summary || job.client || "", 140), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" });
-    }
-    job.log = [...(job.log || []), { at: now, by: "maker", what: data.status === "done" ? "Video ready" : data.status === "failed" ? "Could not make it: " + clip(data.why, 120) : "Started making" }].slice(-40);
+    let pushed = 0; const run = String(data.run || "");
+    let why = "";
+    if (data.status === "making") { why = jobClaim(job, run); if (!why && data.plan) job.plan = clip(data.plan, 2000); }
+    else if (data.status === "beat") why = jobBeat(job, run, clip(data.step, 120));
+    else if (data.status === "failed") {
+      why = jobFinish(job, run, false);
+      if (!why) { job.why = clip(data.why, 600); pushed += await notify(db, (s) => s.email === job.askedBy || isOwnerEmail(s.email), { title: "Video could not be made", body: clip(job.title + ": " + job.why, 160), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" }); }
+    } else if (data.status === "done") {
+      if (!/^https:\/\//.test(String(data.url || ""))) why = "url must be https";
+      else why = jobFinish(job, run, true);
+      if (!why) {
+        job.out = { url: clip(data.url, 400), minutes: clip(data.minutes, 10), msg: clip(data.msg, 900).replace(/[\u2013\u2014]/g, ","), summary: clip(data.summary, 1500), extras: (Array.isArray(data.extras) ? data.extras : []).slice(0, 6).filter((x: Json) => /^https:\/\//.test(String(x.url || ""))).map((x: Json) => ({ title: clip(x.title, 140), url: clip(x.url, 400) })), at: now };
+        pushed += await notify(db, (s) => s.email === job.askedBy || s.email === job.by, { title: "Video ready: " + clip(job.title, 60), body: clip(job.out.summary || job.client || "", 140), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" });
+      }
+    } else why = "status must be making, beat, done or failed";
+    if (why) return res.status(200).json({ error: "Refused: " + why, status: job.status, run: job.run || "" });
+    if (data.status === "beat") { job.updatedAt = now; await writeKey(db, WV_JOB + id, job); return res.status(200).json({ ok: true, status: job.status }); }
+    job.log = [...(job.log || []), { at: now, by: "maker", what: data.status === "done" ? "Video ready" : data.status === "failed" ? "Could not make it: " + clip(data.why, 120) : "Started making (attempt " + (job.attempt || 1) + ")" }].slice(-40);
     job.updatedAt = now; await writeKey(db, WV_JOB + id, job);
     return res.status(200).json({ ok: true, status: job.status, notified: pushed });
   }
   return res.status(200).json({ error: "Unknown" });
+}
+
+
+/* ── Request lifecycle helpers (see desk-jobs.ts). Sweeps run on every list and pull: a stalled job out of attempts fails at once,
+   and a job that its worker passed twice is flagged late and Manav is told once. ── */
+const askWorker = (a: Json): Worker => (a.k === "help" ? "coach" : "maker");
+async function lateAlarm(db: Db, j: Json, title: string, url: string, w: Worker): Promise<boolean> {
+  const v = jobView(j, w);
+  if (!v.late || j.lateSent) return false;
+  j.lateSent = nowIso();
+  await notify(db, (s) => isOwnerEmail(s.email), { title: "Late: " + clip(title, 60), body: (w === "coach" ? "The WhatsApp coach (your laptop and Chrome)" : "The cloud maker") + " has not started it in two runs. Open the bell, What is happening, for details.", url, tag: "late-" + (j.id || ""), kind: "event" });
+  return true;
+}
+async function sweepOne(db: Db, j: Json, title: string, url: string, w: Worker, who: string): Promise<boolean> {
+  let changed = false;
+  if (jobSweep(j)) { changed = true; await notify(db, (s) => s.email === who || isOwnerEmail(s.email), { title: "Could not make it: " + clip(title, 60), body: clip(j.why, 160), url, tag: "fail-" + (j.id || ""), kind: "event" }); }
+  if (await lateAlarm(db, j, title, url, w)) changed = true;
+  return changed;
+}
+async function leadJobsSweep(db: Db, leads: Json[]) {
+  for (const l of leads) {
+    let changed = false;
+    for (const a of (l.asks || []) as Json[]) if (["open", "making"].includes(a.status) && await sweepOne(db, a, (a.k === "help" ? "Chat help: " : "Request: ") + leadName(l), "/sales-desk?lead=" + l.id, askWorker(a), a.by)) changed = true;
+    if (changed) await writeKey(db, LEAD_PREFIX + l.id, l);
+  }
+}
+async function fdSweep(db: Db, buyers: Json[]) {
+  for (const b of buyers) {
+    let changed = false;
+    for (const a of (b.asks || []) as Json[]) if (["open", "making"].includes(a.status) && await sweepOne(db, a, "Fiverr " + a.k + " for " + (b.name || b.id), "/sales-desk?fiverr=" + b.id, "maker", a.by)) changed = true;
+    if (changed) await writeKey(db, FD_PREFIX + b.id, b);
+  }
+}
+async function wvSweep(db: Db, jobs: Json[]) {
+  for (const j of jobs) if (["open", "making"].includes(j.status) && await sweepOne(db, j, "Work video: " + j.title, "/sales-desk?tab=work&wv=" + j.id, "maker", j.askedBy)) { j.updatedAt = nowIso(); await writeKey(db, WV_JOB + j.id, j); }
+}
+/* What is happening on the desk, for the bell: when each worker runs next, when it last ran, and every request with its state */
+async function happening(db: Db): Promise<Json> {
+  const now = Date.now();
+  const [leads, buyers, jobs, meta, beats] = await Promise.all([allLeads(db), fdAll(db), wvAll(db), readKey(db, META_KEY), readKey(db, BEATS_KEY)]);
+  const coachFull = runsAfter("coach", now, 24).find((t) => { const h = new Date(t + 330 * 60_000).getUTCHours(); return h === 10 || h === 18; })!;
+  const schedule = [
+    { what: "WhatsApp full read (all chats, every lead updated)", next: new Date(coachFull).toISOString(), last: meta?.lastScanAt || "", needs: "Your laptop on, Chrome open" },
+    { what: "WhatsApp help check (the team's \"Read chat and help\" requests)", next: new Date(nextRun("coach", now)).toISOString(), last: beats?.coach || "", needs: "Your laptop on, Chrome open" },
+    { what: "Cloud maker (lead material, Fiverr packs, work videos, phone nudges)", next: new Date(nextRun("maker", now)).toISOString(), last: beats?.maker || "", needs: "" },
+  ];
+  const list: Json[] = [];
+  const keep = (j: Json) => ["open", "making"].includes(j.status) || now - (Date.parse(j.doneAt || "") || 0) < 36 * 36e5;
+  for (const l of leads) for (const a of (l.asks || []) as Json[]) if (keep(a)) list.push({ kind: a.k === "help" ? "Chat help" : a.k === "image" ? "Picture" : a.k === "pdf" ? "PDF" : "Video", title: leadName(l) + ": " + clip(a.what, 90), by: a.by, at: a.at, url: "/sales-desk?lead=" + l.id, view: jobView(a, askWorker(a), now), doneAt: a.doneAt || "" });
+  for (const b of buyers) for (const a of (b.asks || []) as Json[]) if (keep(a)) list.push({ kind: "Fiverr " + a.k, title: (b.name || b.id) + ": " + clip(a.what, 90), by: a.by, at: a.at, url: "/sales-desk?fiverr=" + b.id, view: jobView(a, "maker", now), doneAt: a.doneAt || "" });
+  for (const j of jobs) if (j.status !== "draft" && keep(j)) list.push({ kind: "Work video", title: j.title, by: j.askedBy || j.by, at: j.askedAt || j.at, url: "/sales-desk?tab=work&wv=" + j.id, view: jobView(j, "maker", now), doneAt: j.doneAt || "" });
+  const rank: Record<string, number> = { late: 0, stalled: 1, making: 2, queued: 3, failed: 4, done: 5 };
+  list.sort((a, b) => (rank[a.view.state] ?? 9) - (rank[b.view.state] ?? 9) || (Date.parse(b.doneAt || b.at) || 0) - (Date.parse(a.doneAt || a.at) || 0));
+  return { now: new Date(now).toISOString(), schedule, jobs: list.slice(0, 60) };
 }

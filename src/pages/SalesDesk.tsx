@@ -552,8 +552,8 @@ function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
         <p className="hint">{help ? 'Their WhatsApp chat is read on Manav\'s laptop at ' + nextCoachRun() + ' (checked every hour, 9 am to 2 am India time; the laptop must be on). You get a notification, and what they want plus a reply to send appear here and in the message box.' : 'Made in the cloud from their chat, website and Google, with checked facts only. Ready after the ' + nextMakerRun() + ' run.'}</p>
       </>}
       {asks.length > 0 && <ul className="sd-asks">{asks.map((a: any) => <li key={a.id} className={a.status}>
-        <span className={'sd-chip ' + (a.status === 'done' ? 'ok' : a.status === 'failed' ? 'bad' : 'run')}>{a.status === 'done' ? 'Ready' : a.status === 'failed' ? 'Could not make' : 'Requested'}</span>
-        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : a.k === 'help' ? 'Chat help' : 'Video'}:</b> {a.what}{a.k === 'help' && a.status === 'done' && a.note ? <><br /><b>What they want:</b> {a.note}</> : null}
+        <span className={'sd-chip ' + (a.status === 'done' ? 'ok' : a.status === 'failed' || a.view?.late ? 'bad' : 'run')}>{a.status === 'done' ? 'Ready' : a.status === 'failed' ? 'Could not make' : a.view?.state === 'making' ? 'Being made' : a.view?.state === 'late' ? 'Late' : a.view?.state === 'stalled' ? 'Restarting' : 'Queued'}</span>
+        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : a.k === 'help' ? 'Chat help' : 'Video'}:</b> {a.what}{(a.status === 'open' || a.status === 'making') && a.view ? <><br /><small className={'hint sd-jobst ' + a.view.state}>{a.view.label}</small></> : null}{a.status === 'failed' && a.note ? <><br /><small className="hint">{a.note}</small></> : null}{a.k === 'help' && a.status === 'done' && a.note ? <><br /><b>What they want:</b> {a.note}</> : null}
           {a.k === 'help' && a.status === 'done' && ai.msg ? <span className="sd-helpmsg"><b>Reply to send now</b><span style={{ display: 'block', whiteSpace: 'pre-wrap', margin: '6px 0', padding: '10px 12px', borderRadius: 10, background: 'rgba(37,211,102,.08)', border: '1px solid rgba(37,211,102,.35)' }}>{ai.msg}</span>{ai.msgEn ? <span className="hint" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>In English: {ai.msgEn}</span> : null}<button className="small acc" onClick={() => copy(ai.msg, (m: string) => { setFlash(m); setTimeout(() => setFlash(''), 2000); })}><Ico n="copy" s={15} /> Copy the reply</button>{flash ? <span className="hint"> {flash}</span> : null}</span> : null}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? (a.k === 'help' ? '' : '. It is in Show or send above.') : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
         {a.status === 'open' && (me?.owner || a.by === me?.email) && <button className="small ghost" onClick={() => save(l.id, { askCancel: a.id }, 'Request cancelled')} aria-label="Cancel"><Ico n="close" s={15} /></button>}
       </li>)}</ul>}
@@ -655,7 +655,18 @@ function pushState(): 'on' | 'off' | 'blocked' | 'na' | 'install' {
   try { return localStorage.getItem('sd_push') === 'on' && Notification.permission === 'granted' ? 'on' : 'off'; } catch { return 'off'; }
 }
 function b64u(s: string) { const p = '='.repeat((4 - s.length % 4) % 4); const b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
-function NotifySheet({ pushKey, say, onClose }: any) {
+/* The bell (Manav, 17 Dec 2026): first what came in (every notification, newest first, unread marked), then what is happening
+   when (each worker's next and last run, every request with its real state), then the notification hours. */
+function NotifySheet({ pushKey, say, onClose, onUnread, go }: any) {
+  const [pane, setPane] = useState<'inbox' | 'now' | 'set'>('inbox');
+  const [items, setItems] = useState<any[] | null>(null);
+  const [hap, setHap] = useState<any>(null);
+  useEffect(() => { api('desk_inbox').then(j => { setItems(j.items || []); onUnread?.(j.unread || 0); }).catch((e: any) => { setItems([]); say(e.message); }); }, []);
+  useEffect(() => { if (pane === 'now' && !hap) api('desk_happening').then(setHap).catch((e: any) => say(e.message)); }, [pane]);
+  const markAll = async () => { try { const j = await api('desk_inbox_read', { all: true }); setItems(xs => (xs || []).map(x => ({ ...x, read: true }))); onUnread?.(j.unread || 0); } catch (e: any) { say(e.message); } };
+  const openItem = async (x: any) => { if (!x.read) { try { const j = await api('desk_inbox_read', { ids: [x.id] }); onUnread?.(j.unread || 0); } catch { /* still open it */ } } onClose(); go?.(x.url); };
+  const istFmt = (iso: string) => { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return iso; } };
+  const unread = (items || []).filter(x => !x.read).length;
   const [st, setSt] = useState(pushState());
   const [from, setFrom] = useState(() => { try { return Number(localStorage.getItem('sd_push_from') ?? 9); } catch { return 9; } });
   const [to, setTo] = useState(() => { try { return Number(localStorage.getItem('sd_push_to') ?? 23); } catch { return 23; } });
@@ -689,10 +700,36 @@ function NotifySheet({ pushKey, say, onClose }: any) {
     <div className="sd-modal" role="dialog" aria-label="Notifications" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sd-modalbox">
         <div className="sd-row"><h3 style={{ flex: 1 }}>Notifications</h3><button className="small ghost" onClick={onClose} aria-label="Close"><Ico n="close" s={18} /></button></div>
-        {st === 'install' && <><p>On iPhone, notifications work only from the desk on your home screen.</p><ol className="sd-ol"><li>Tap the Share button in Safari.</li><li>Tap Add to Home Screen, then Add.</li><li>Open the desk from the new icon and tap the bell again.</li></ol></>}
-        {st === 'na' && <p>This browser cannot show notifications. Use the desk from your phone's home screen (iPhone 16.4 or newer, or Chrome on Android).</p>}
-        {st === 'blocked' && <p>Notifications are blocked for this site. Turn them on in your phone's Settings, under Notifications, for Indi Sales, then come back here.</p>}
-        {(st === 'on' || st === 'off') && <>
+        <div className="sd-seg" role="tablist">
+          <button role="tab" aria-selected={pane === 'inbox'} className={pane === 'inbox' ? 'on' : ''} onClick={() => setPane('inbox')}>Inbox{unread ? ' (' + unread + ')' : ''}</button>
+          <button role="tab" aria-selected={pane === 'now'} className={pane === 'now' ? 'on' : ''} onClick={() => setPane('now')}>Happening</button>
+          <button role="tab" aria-selected={pane === 'set'} className={pane === 'set' ? 'on' : ''} onClick={() => setPane('set')}>Settings</button>
+        </div>
+        {pane === 'inbox' && (items === null ? <div className="sd-empty"><span className="sd-spin" /></div> : !items.length ? <div className="sd-empty"><b>Nothing yet</b>Every notification meant for you shows here, newest first, even when your phone did not show it.</div> : <>
+          {unread > 0 && <div className="sd-row" style={{ justifyContent: 'flex-end' }}><button className="small" onClick={markAll}>Mark all as read</button></div>}
+          <div className="sd-inbox">{items.map(x => <button key={x.id} className={'sd-inb' + (x.read ? '' : ' new')} onClick={() => openItem(x)}>
+            <span className="t"><b>{x.title}</b><small>{ago(x.at)}</small></span>
+            {x.body && <span className="b">{x.body}</span>}
+            <small className="k">{x.kind === 'event' ? 'Update' : x.kind === 'nudge' ? 'To do now' : x.kind === 'practice' ? 'Practice' : x.kind}{' \u00b7 '}{istFmt(x.at)} India time</small>
+          </button>)}</div></>)}
+        {pane === 'now' && (!hap ? <div className="sd-empty"><span className="sd-spin" /></div> : <>
+          <div className="sd-lbl">When things run (India time)</div>
+          <div className="sd-inbox">{(hap.schedule || []).map((x: any) => <div key={x.what} className="sd-inb">
+            <span className="t"><b>{x.what}</b></span>
+            <span className="b">Next: {istFmt(x.next)}{x.last ? ' \u00b7 Last: ' + istFmt(x.last) + ' (' + ago(x.last) + ')' : ''}</span>
+            {x.needs && <small className="k">Needs: {x.needs}</small>}
+          </div>)}</div>
+          <div className="sd-lbl" style={{ marginTop: 12 }}>Requests</div>
+          {!(hap.jobs || []).length ? <p className="hint">No requests open or finished in the last day and a half.</p> : <div className="sd-inbox">{hap.jobs.map((j: any, i: number) => <button key={i} className={'sd-inb ' + 'st-' + j.view.state} onClick={() => { onClose(); go?.(j.url); }}>
+            <span className="t"><b>{j.kind}: {j.title}</b></span>
+            <span className={'b sd-jobst ' + j.view.state}>{j.view.state === 'done' ? 'Ready ' + ago(j.doneAt) : j.view.label}</span>
+            <small className="k">Asked {ago(j.at)}{j.by ? ' by ' + String(j.by).split('@')[0] : ''}</small>
+          </button>)}</div>}
+        </>)}
+        {pane === 'set' && st === 'install' && <><p>On iPhone, notifications work only from the desk on your home screen.</p><ol className="sd-ol"><li>Tap the Share button in Safari.</li><li>Tap Add to Home Screen, then Add.</li><li>Open the desk from the new icon and tap the bell again.</li></ol></>}
+        {pane === 'set' && st === 'na' && <p>This browser cannot show notifications. Use the desk from your phone's home screen (iPhone 16.4 or newer, or Chrome on Android).</p>}
+        {pane === 'set' && st === 'blocked' && <p>Notifications are blocked for this site. Turn them on in your phone's Settings, under Notifications, for Indi Sales, then come back here.</p>}
+        {pane === 'set' && (st === 'on' || st === 'off') && <>
           <p className="hint">You get: a lead wrote or called (right away), something you asked for is ready, material ready to send or a follow-up due (every 2 hours at most), and up to 3 practice questions a day when it is quiet. Never outside your hours.</p>
           <div className="sd-grid2">
             <label><span className="sd-lbl">From</span><select value={from} onChange={e => setFrom(Number(e.target.value))}>{hours.map(h => <option key={h} value={h}>{hl(h)}</option>)}</select></label>
@@ -1201,6 +1238,23 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [checkFor, setCheckFor] = useState<string>('');
   const [pushKey, setPushKey] = useState('');
   const [bell, setBell] = useState(false);
+  const [unread, setUnread] = useState(0);
+  /* Unread count for the bell: on open, every 90 s while the desk is in view, and whenever it comes back to the front */
+  useEffect(() => {
+    let dead = false;
+    const pull = () => { if (document.visibilityState !== 'visible') return; api('desk_inbox').then(j => { if (!dead) setUnread(j.unread || 0); }).catch(() => { /* keep the last count */ }); };
+    pull(); const iv = setInterval(pull, 90_000); document.addEventListener('visibilitychange', pull);
+    return () => { dead = true; clearInterval(iv); document.removeEventListener('visibilitychange', pull); };
+  }, []);
+  /* Open a desk address from the bell (same rules as a deep link from a phone notification) */
+  const goTo = (url: string) => {
+    try {
+      const q = new URL(url, location.origin).searchParams;
+      const t = q.get('tab'); const ld = q.get('lead'); const fv = q.get('fiverr'); const wv = q.get('wv');
+      if (fv) { setTab('fiverr'); setFdOpen(fv); } else if (wv) { setTab('work'); setWvOpen(wv); } else if (t && ['today', 'leads', 'check', 'book', 'team', 'fiverr', 'work'].includes(t)) setTab(t as Tab);
+      if (ld) setOpen(ld);
+    } catch { /* ignore a bad address */ }
+  };
   /* Links from a notification: /sales-desk?lead=<id> opens the lead, ?tab=book&s=drill opens that part of the Playbook */
   const [bookSec, setBookSec] = useState('');
   const [fdOpen, setFdOpen] = useState('');
@@ -1315,11 +1369,11 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           <div className="t">Indi IT <span>sales desk</span></div>
           <div className="meta"><span className={'sd-dot ' + scanState} />{meta.lastScanAt ? 'Read ' + ago(meta.lastScanAt) : 'Not read yet'}</div>
           <button className={'sd-bell' + (tab === 'check' ? ' on' : '')} aria-label="Check chat" title="Check chat" onClick={() => setTab('check')}><Ico n="check" s={20} /></button>
-          <button className="sd-bell" aria-label="Notifications" onClick={() => setBell(true)}><Ico n="bell" s={20} />{pushState() !== 'on' && <i />}</button>
+          <button className="sd-bell" aria-label={'Notifications' + (unread ? ', ' + unread + ' unread' : '')} onClick={() => setBell(true)}><Ico n="bell" s={20} />{unread ? <b className="cnt">{unread > 99 ? '99+' : unread}</b> : pushState() !== 'on' && <i />}</button>
           <button className="me" title={'Signed in as ' + me.email + '. Tap to sign out.'} onClick={() => { if (window.confirm('Sign out of the sales desk on this phone?')) onSignOut(); }}>{(me.email || '?')[0].toUpperCase()}</button>
         </div>
         <div className="sd-wrap">
-          {bell && <NotifySheet pushKey={pushKey} say={say} onClose={() => setBell(false)} />}
+          {bell && <NotifySheet pushKey={pushKey} say={say} onClose={() => setBell(false)} onUnread={setUnread} go={goTo} />}
           {state === 'ok' && tab === 'today' && pushState() === 'off' && <button className="sd-pushban" onClick={() => setBell(true)}><Ico n="bell" s={20} /><span><b>Turn on notifications</b><br />Hear when a lead writes, when something is ready to send, and get a quick practice question when it is quiet.</span></button>}
           {state === 'load' && <div className="sd-empty"><span className="sd-spin" /></div>}
           {state === 'err' && <div className="sd-card"><h3>Could not load the desk</h3><p className="hint" style={{ margin: '6px 0 10px' }}>{err}</p><button onClick={() => load()}>Try again</button></div>}
@@ -1816,6 +1870,7 @@ function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: s
   const [into, setInto] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string>(start || '');
+  useEffect(() => { if (start) setOpen(start); }, [start]);
   const [q, setQ] = useState('');
   const [showCases, setShowCases] = useState(false);
   const load = async () => { try { const j = await api('fd_list'); setBuyers(j.buyers || []); setCases(j.cases || []); } catch (e: any) { say(e.message); } setLoading(false); };
@@ -1844,11 +1899,11 @@ function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: s
     <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a buyer: username, name, business, service" /></div>
     {loading ? <div className="sd-empty"><span className="sd-spin" /></div> : !shown.length ? <div className="sd-empty"><b>No Fiverr buyers yet</b>Paste a chat above to add the first one.</div> : (
       <div className="sd-list">{shown.map(x => {
-        const open1 = (x.asks || []).filter((a: any) => a.status === 'open').length, ready = (x.docs || []).filter((d: any) => !d.sentAt).length;
+        const st1 = (k: string) => (x.asks || []).filter((a: any) => a.view?.state === k).length, open1 = st1('queued'), making1 = st1('making') + st1('stalled'), late1 = st1('late'), ready = (x.docs || []).filter((d: any) => !d.sentAt).length;
         return <button key={x.id} className="sd-li" onClick={() => setOpen(x.id)}>
           <span className="sd-av" aria-hidden style={{ background: '#1dbf73' }}>{String(x.name || x.id || '?')[0].toUpperCase()}</span>
           <div className="m"><div className="n"><span>{x.name || x.id}</span><span className="sd-tag mono">@{x.id}</span></div>
-            <div className="s">{[FD_STAGE_TXT[x.stage] || x.stage, x.service, x.biz, open1 ? open1 + ' being made' : '', ready ? ready + ' ready to upload' : '', 'read ' + ago(x.chatAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
+            <div className="s">{[FD_STAGE_TXT[x.stage] || x.stage, x.service, x.biz, late1 ? late1 + ' late' : '', making1 ? making1 + ' being made' : '', open1 ? open1 + ' queued' : '', ready ? ready + ' ready to upload' : '', 'read ' + ago(x.chatAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
           <div className="r">{x.prob !== undefined && <span className="p mono">{x.prob}%</span>}</div>
         </button>;
       })}</div>
@@ -1896,7 +1951,7 @@ function FdBuyer({ b, owner, save, say, onBack, onPaste }: any) {
         <ol className="sd-steps" style={{ marginTop: 8 }}>{FD_SCOPE.map(([t, d]) => <li key={t}><span><b>{t}</b><br /><small className="hint">{d}</small></span></li>)}</ol>
         <p className="hint">{FD_VOICE}</p></details>}
       <button className="small" onClick={() => ask(k, what)}>Request {FD_K[k].toLowerCase()}</button>
-      {asks.length > 0 && <ul className="sd-steps">{asks.map((a: any) => <li key={a.id} className={a.status === 'done' ? 'on' : ''}><span className="bx">{a.status === 'done' ? '\u2713' : a.status === 'failed' ? '!' : ''}</span><span><b>{FD_K[a.k] || a.k}</b>: {a.what}<br /><small className="hint">{a.status === 'open' ? 'Being made (asked ' + ago(a.at) + ')' : a.status === 'done' ? 'Ready ' + ago(a.doneAt) + (a.note ? ': ' + a.note : '') : a.status === 'failed' ? 'Could not be made: ' + (a.note || '') : 'Cancelled'}</small>{a.status === 'open' && <button className="small" style={{ marginLeft: 8 }} onClick={() => save(b.id, { askCancel: a.id }, 'Request cancelled')}>Cancel</button>}</span></li>)}</ul>}
+      {asks.length > 0 && <ul className="sd-steps">{asks.map((a: any) => <li key={a.id} className={a.status === 'done' ? 'on' : ''}><span className="bx">{a.status === 'done' ? '\u2713' : a.status === 'failed' || a.view?.late ? '!' : ''}</span><span><b>{FD_K[a.k] || a.k}</b>: {a.what}<br /><small className={'hint sd-jobst ' + (a.view?.state || '')}>{a.status === 'done' ? 'Ready ' + ago(a.doneAt) + (a.note ? ': ' + a.note : '') : (a.view?.label || a.status) + (a.status === 'open' || a.status === 'making' ? ' (asked ' + ago(a.at) + ')' : '')}</small>{a.status === 'open' && <button className="small" style={{ marginLeft: 8 }} onClick={() => save(b.id, { askCancel: a.id }, 'Request cancelled')}>Cancel</button>}</span></li>)}</ul>}
     </div>
     {(b.docs || []).length > 0 && <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="sd-lbl">Made for {b.name || b.id}: download and upload in the Fiverr chat</div>
@@ -1948,7 +2003,7 @@ function FdCases({ cases, setCases, say, owner }: any) {
    and makes a walkthrough video of the work, by the standard in tools/desk/README.md ("Work videos"). ── */
 const WV_FOR: Record<string, string> = { client: 'The client (progress or monthly update)', prospect: 'A new prospect (proof of past work)', team: 'My team (internal review)' };
 const WV_LANG: Record<string, string> = { EN: 'English', ES: 'Spanish', HI: 'Hindi' };
-const WV_STATUS: Record<string, string> = { draft: 'Draft: add files and tap Make', open: 'Waiting for the maker (within about 2 hours)', making: 'Being made now', done: 'Ready', failed: 'Could not be made' };
+const WV_STATUS: Record<string, string> = { draft: 'Draft: add files and tap Make', open: 'Queued for the maker', making: 'Being made', done: 'Ready', failed: 'Could not be made' };
 const WV_SCOPE: [string, string][] = [
   ['Where it started', 'The starting point, with proof from the files: the old site, first report, first ranking screenshot or first month\u2019s numbers.'],
   ['What was done', 'The work grouped by what it was for (be found, win trust, get calls), shown on real screenshots and pages. Never a long task list.'],
@@ -1963,6 +2018,7 @@ function WorkVideos({ say, start, me }: { say: (s: string) => void; start?: stri
   const [brands, setBrands] = useState<string[]>(['Manav S', 'Indi IT Solutions', 'Business Santa']);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(start || '');
+  useEffect(() => { if (start) setOpen(start); }, [start]);
   const [title, setTitle] = useState(''); const [brand, setBrand] = useState('Indi IT Solutions'); const [forw, setForw] = useState('client');
   const load = async () => { try { const j = await api('wv_list'); setJobs(j.jobs || []); if (j.brands) setBrands(j.brands); } catch (e: any) { say(e.message); } setLoading(false); };
   useEffect(() => { load(); const iv = setInterval(load, 45000); return () => clearInterval(iv); }, []);
@@ -1985,7 +2041,7 @@ function WorkVideos({ say, start, me }: { say: (s: string) => void; start?: stri
       <div className="sd-list">{jobs.map(x => <button key={x.id} className="sd-li" onClick={() => setOpen(x.id)}>
         <span className="sd-av" aria-hidden style={{ background: x.status === 'done' ? '#16a34a' : x.status === 'failed' ? '#dc2626' : '#4f46e5' }}><Ico n="video" s={18} /></span>
         <div className="m"><div className="n"><span>{x.title}</span><span className="sd-tag">{x.brand}</span></div>
-          <div className="s">{[WV_STATUS[x.status] || x.status, (x.files || []).length + ' file' + ((x.files || []).length === 1 ? '' : 's'), x.client, 'by ' + String(x.by || '').split('@')[0], ago(x.updatedAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
+          <div className="s">{[x.view?.label || WV_STATUS[x.status] || x.status, (x.files || []).length + ' file' + ((x.files || []).length === 1 ? '' : 's'), x.client, 'by ' + String(x.by || '').split('@')[0], ago(x.updatedAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
       </button>)}</div>
     )}
   </>);
@@ -2018,7 +2074,7 @@ function WvJob({ job, brands, me, say, put, onBack, onRemoved }: any) {
   const fld = (k: string, ph: string, rows = 0) => rows ? <textarea rows={rows} value={f[k]} disabled={locked} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} /> : <input value={f[k]} disabled={locked} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} />;
   const out = job.out;
   return (<>
-    <div className="sd-row"><button className="small" onClick={onBack}>Back</button><div style={{ flex: 1 }}><h1 style={{ margin: 0 }}>{job.title}</h1><p className="hint">{job.brand} · {WV_STATUS[job.status] || job.status}{job.why ? ': ' + job.why : ''}</p></div></div>
+    <div className="sd-row"><button className="small" onClick={onBack}>Back</button><div style={{ flex: 1 }}><h1 style={{ margin: 0 }}>{job.title}</h1><p className={'hint sd-jobst ' + (job.view?.state || '')}>{job.brand} · {job.view?.label || WV_STATUS[job.status] || job.status}{job.status === 'failed' && job.why && !(job.view?.label || '').includes(job.why) ? ': ' + job.why : ''}</p></div></div>
     {out && <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="sd-lbl">Your video{out.minutes ? ' (' + out.minutes + ' min)' : ''}</div>
       <video src={out.url} controls playsInline style={{ width: '100%', borderRadius: 12, background: '#000' }} />
@@ -2057,8 +2113,8 @@ function WvJob({ job, brands, me, say, put, onBack, onRemoved }: any) {
         <p className="hint">Voice: US English for US clients, plain and confident, numbers said naturally, no jargon without a short explanation. For a prospect the client is named only if you say so in the notes. 1080p, small enough to send on WhatsApp.</p></details>
     </div>
     <div className="sd-quick">
-      {(job.status === 'draft' || job.status === 'failed' || job.status === 'done') && <button className="acc" onClick={async () => { if (dirty) await save(f); save({ make: true }, 'Asked for the video. The maker picks it up within about 2 hours and you get a notification.'); }}>{job.status === 'done' ? 'Make it again with these changes' : 'Make the video'}</button>}
-      {job.status === 'open' && <button className="small" onClick={() => save({ cancel: true }, 'Request cancelled')}>Cancel the request</button>}
+      {(job.status === 'draft' || job.status === 'failed' || job.status === 'done') && <button className="acc" onClick={async () => { if (dirty) await save(f); save({ make: true }, 'Asked for the video. The bell shows when the maker starts it, and you get a notification when it is ready.'); }}>{job.status === 'done' ? 'Make it again with these changes' : 'Make the video'}</button>}
+      {(job.status === 'open' || job.view?.state === 'stalled') && <button className="small" onClick={() => save({ cancel: true }, 'Request cancelled')}>Cancel the request</button>}
       {(me.owner || job.by === me.email) && !locked && (!rm ? <button className="small" onClick={() => setRm(true)}>Delete</button> : <><button className="small acc" onClick={() => save({ remove: true }, 'Deleted')}>Yes, delete it and its files</button><button className="small" onClick={() => setRm(false)}>Keep</button></>)}
     </div>
   </>);
