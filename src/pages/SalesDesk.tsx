@@ -1471,6 +1471,13 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         {l.owner && <div className="wide"><span>Salesperson</span><b>{l.owner}</b></div>}
       </div>
 
+      {l.revive && l.waiting !== 'us' ? (
+        <div>
+          <div className="sd-lbl">Send this now</div>
+          <p className="sd-tip">They have gone quiet, so the next message is touch {Math.min(l.revive.touch, 4)} of the revive plan{l.revive.wait ? ' (on hold for now)' : ''}. Open the Revive panel and follow its steps: it builds the message from today's Google results and plans the next touch.</p>
+          <button className="acc" onClick={() => setRevive(true)}>Open the Revive panel</button>
+        </div>
+      ) : (<>
       <div>
         <div className="sd-lbl">Send this now <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>{m.src}</span></div>
         <div className="sd-msgbox"><div className="sd-msg">{showEn && m.en ? m.en : m.text}</div></div>
@@ -1484,6 +1491,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
       </div>}
       {sheet ? <button className="sd-linkbtn" onClick={() => onCheck(l.id)}><Ico n="check" s={18} /> They replied? Check the chat for the next message</button>
         : <p className="hint">Open in WhatsApp opens this chat with the message typed in. Read their last message first, then press send.</p>}
+      </>)}
 
       {(l.ai?.why || ck?.summary) && (
         <div className="sd-box">
