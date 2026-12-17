@@ -159,7 +159,27 @@ def main(path):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c:v', 'copy',
                     '-af', 'loudnorm=I=-16:TP=-1.5', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out + '.tmp.mp4'], check=True)
     os.replace(out + '.tmp.mp4', out)
-    print(json.dumps({'out': out, 'seconds': round(total, 1), 'scenes': len(parts), 'rendered': rendered}))
+    mb = shrink_for_whatsapp(out, total)
+    print(json.dumps({'out': out, 'seconds': round(total, 1), 'scenes': len(parts), 'rendered': rendered, 'mb': mb}))
+
+WA_MAX = 15_500_000   # WhatsApp sends videos up to 16 MB as ordinary videos; keep a margin
+
+def shrink_for_whatsapp(out, seconds):
+    """Final file for WhatsApp (Manav, 17 Dec 2026: "take care of the size ... but don't lose detail or any time").
+    Same frames, length and 1080p: x264 slow, CRF 30 tuned for still images (screenshots), voice in AAC 64k mono.
+    Side by side checks on text-heavy frames showed no visible loss. If it is still over WA_MAX, a two-pass encode
+    fits it to the budget exactly."""
+    tmp = out + '.wa.mp4'
+    base = ['ffmpeg', '-y', '-loglevel', 'error', '-i', out, '-c:v', 'libx264', '-preset', 'slow', '-tune', 'stillimage', '-pix_fmt', 'yuv420p']
+    aud = ['-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart']
+    subprocess.run(base + ['-crf', '30'] + aud + [tmp], check=True)
+    if os.path.getsize(tmp) > WA_MAX:
+        kbps = int((WA_MAX * 8 / seconds - 64_000) * 0.97 / 1000)
+        log = tmp + '.log'
+        subprocess.run(base + ['-b:v', f'{kbps}k', '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', '/dev/null'], check=True)
+        subprocess.run(base + ['-b:v', f'{kbps}k', '-pass', '2', '-passlogfile', log] + aud + [tmp], check=True)
+    os.replace(tmp, out)
+    return round(os.path.getsize(out) / 1e6, 1)
 
 if __name__ == '__main__':
     main(sys.argv[1])

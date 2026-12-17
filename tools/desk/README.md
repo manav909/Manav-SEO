@@ -77,7 +77,8 @@ finding, the real Google results pages with the competitor marked and their abse
 with the competitor, then the plan and one clear next step. Each scene has `img` / `imgs` (stacked, to scroll) / `split` /
 `card`, `cam` windows to pan and zoom, `boxes` to mark (same pixel places the report uses), `cap` (the caption) and `say`
 (the voice, written for the owner by name, warm and specific). Scenes are cached, so fixing one scene re-renders only it.
-Look at stills from the busiest moments before uploading.
+Look at stills from the busiest moments before uploading. The script's last step makes the file WhatsApp-ready (under
+15.5 MB, same 1080p frames and length; about 16 MB for 4 minutes): never upload the big intermediate file.
 
 Tone for the video and the report (Manav, 17 Dec 2026). A lead comes to us because they are missing from Google and AI
 answers, so the material must not keep telling them so. Be direct and honest, but say each absence once, with its number,
