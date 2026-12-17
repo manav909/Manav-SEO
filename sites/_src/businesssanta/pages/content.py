@@ -2864,19 +2864,22 @@ _rk["faq"] = [("How many keywords should you target on a roofer's website?", "Th
 # Steps and rules re-read 11 Dec 2026 on Google Business Profile Help "How to set Special hours" (answer 6303076):
 # pencil Edit, Business information, Hours, Edit next to Special hours; Review or Add a date; Closed box; Save;
 # up to 6 days in a row; one set at most 24 hours; Open with main hours required; confirm official holidays.
+# 17 Dec 2026 (Business Santa daily, cloud): Saturday, December 26 added to the dates box (insight-BS-20261217-1, the 26 Dec
+# Reel links this guide). Special hours steps re-read 17 Dec on Google Business Profile Help answer 6303076 (Add a date exists).
+# Title, H1, description and first answer unchanged (ranking reset).
 _hh = _g23("guides/holiday-hours-on-google")
 _hh["answer"] = ("To set Christmas Eve, Christmas Day and New Year hours on Google, add them as special hours on your Google Business Profile: select Edit, then Business information, then Hours, then Edit next to Special hours, pick the date and enter your hours or keep Closed checked, and save. "
                  "Google says to confirm hours for official holidays even when they are the same as usual, so shoppers can see your hours are accurate. Special hours only show when your profile is set to Open with main hours.")
 _hh["pre"] = [
- ("Christmas and New Year 2026: <span class=\"ac\">the 4 dates to set this week</span>",
-  "<ul><li><b>Thursday, December 24</b>: Christmas Eve</li><li><b>Friday, December 25</b>: Christmas Day</li><li><b>Thursday, December 31</b>: New Year's Eve</li><li><b>Friday, January 1, 2027</b>: New Year's Day</li></ul>"
+ ("Christmas and New Year 2026: <span class=\"ac\">the dates to set this week</span>",
+  "<ul><li><b>Thursday, December 24</b>: Christmas Eve</li><li><b>Friday, December 25</b>: Christmas Day</li><li><b>Saturday, December 26</b>: the day after Christmas. Google may not suggest it, so select Add a date if your hours are different that day</li><li><b>Thursday, December 31</b>: New Year's Eve</li><li><b>Friday, January 1, 2027</b>: New Year's Day</li></ul>"
   "<ol class=\"steps\"><li><b>Open Special hours</b>On your Business Profile, select the pencil Edit icon, then Business information, then Hours, then the Edit pencil next to Special hours.</li>"
   "<li><b>Pick the date</b>Select Review to confirm a date Google suggests, or Add a date for one it does not list, such as Christmas Eve short hours.</li>"
   "<li><b>Open or closed</b>Open that day? Uncheck Closed and type your hours. Closed? Keep Closed checked. Then select Save.</li>"
   "<li><b>Closed for a week or more?</b>Special hours cover up to 6 days in a row. For 7 days or longer, Google says to mark the business temporarily closed instead.</li></ol>"
   "<p>Then search your business on Google Maps from your phone a day later and check that each date shows the hours you set. "
   "Want a second pair of eyes? Our <a href=\"#check\">free Google and ChatGPT visibility check</a> looks at your holiday hours too.</p>"
-  f'<p class="src">Source: <a href="{GOOGLE_SPECIAL[0]}" rel="noopener">{GOOGLE_SPECIAL[1]}</a>, read December 11, 2026.</p>'),
+  f'<p class="src">Source: <a href="{GOOGLE_SPECIAL[0]}" rel="noopener">{GOOGLE_SPECIAL[1]}</a>, read December 11, 2026, and again December 17, 2026.</p>'),
 ] + [x for x in _hh.get("pre", ()) if "Apple Maps" in x[0]]
 _hh["faq"] = list(_hh["faq"]) + [
  ("How do I add holiday hours to my Google Business Profile?",

@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_heart",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 33,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "OPEN ON DECEMBER 26?",
+   "lines": [
+    "Tell Google",
+    "*your hours today*"
+   ],
+   "n": "Open on December twenty sixth? Tell Google your hours today."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Add Sat, Dec 26",
+   "items": [
+    "Edit, Business information, Hours",
+    "Special hours: Add a date, Dec 26",
+    "Type your hours, then Save"
+   ],
+   "n": "Select Edit, then Business information, then Hours. Next to Special hours, select Edit, add Saturday, December twenty sixth, type your hours, and save."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "WHY IT MATTERS",
+   "lines": [
+    "A busy",
+    "*shopping day*"
+   ],
+   "n": "One retail traffic tracker ranks the day after Christmas among the busiest shopping days of the season."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "Is Google showing your hours right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Save this for the day after Christmas."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "Open",
+   "Dec 26?"
+  ],
+  "sub": "Tell Google your hours today",
+  "pal": "paper"
+ }
+}
