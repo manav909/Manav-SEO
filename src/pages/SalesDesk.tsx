@@ -15,7 +15,7 @@ import * as C from './salesdesk/content';
 import { CSS } from './salesdesk/styles';
 
 type Lead = Record<string, any>;
-type Tab = 'today' | 'leads' | 'check' | 'book' | 'team';
+type Tab = 'today' | 'leads' | 'check' | 'book' | 'team' | 'fiverr';
 
 const STAGES: { k: string; label: string; tone: string }[] = [
   { k: 'new', label: 'New', tone: 'bad' },
@@ -160,6 +160,7 @@ function copy(text: string, say: (s: string) => void) {
 /* ── icons (simple line icons, drawn here) ── */
 const PATHS: Record<string, string> = {
   today: 'M4 13h4l2 3h4l2-3h4M4 13l2.5-7h11l2.5 7v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
+  fiverr: 'M15 3h-3a4 4 0 0 0-4 4v2H5v4h3v8h4v-8h3l1-4h-4V7.5a.5.5 0 0 1 .5-.5H15zM19 9v12',
   leads: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
   check: 'M21 12a8 8 0 0 1-11.8 7L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 12l2.3 2.3L15.5 9.6',
   book: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h13v-3M8 7h7M8 11h5',
@@ -1198,14 +1199,16 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [bell, setBell] = useState(false);
   /* Links from a notification: /sales-desk?lead=<id> opens the lead, ?tab=book&s=drill opens that part of the Playbook */
   const [bookSec, setBookSec] = useState('');
+  const [fdOpen, setFdOpen] = useState('');
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
       const t = q.get('tab'); const ld = q.get('lead'); const sec = q.get('s');
-      if (t && ['today', 'leads', 'check', 'book', 'team'].includes(t)) setTab(t as Tab);
+      if (t && ['today', 'leads', 'check', 'book', 'team', 'fiverr'].includes(t)) setTab(t as Tab);
+      const fv = q.get('fiverr'); if (fv) { setTab('fiverr'); setFdOpen(fv); }
       if (sec) setBookSec(sec);
       if (ld && /^\d{8,16}$/.test(ld)) setOpen(ld);
-      if (t || ld) window.history.replaceState(null, '', window.location.pathname);
+      if (t || ld || q.get('fiverr')) window.history.replaceState(null, '', window.location.pathname);
     } catch { /* ignore */ }
   }, []);
   const tRef = useRef<any>(null);
@@ -1273,6 +1276,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
     { k: 'check', label: 'Check chat', ico: 'check' },
     { k: 'book', label: 'Playbook', ico: 'book' },
     { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
+    ...(me.owner ? [{ k: 'fiverr' as Tab, label: 'Fiverr (Manav S)', ico: 'fiverr' }] : []),
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const [mini, setMini] = useState(false);
@@ -1315,6 +1319,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
+          {state === 'ok' && tab === 'fiverr' && me.owner && <FiverrDesk say={say} start={fdOpen} />}
           {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
@@ -1763,6 +1768,139 @@ function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: a
       </div>
     )}
     {!list.length && <div className="sd-empty"><b>No lead found</b>Try fewer letters, the last 4 digits of the number, or clear the filters.</div>}
+  </>);
+}
+
+/* ── Fiverr desk: Manav S (Manav, 17 Dec 2026). Paste a buyer's Fiverr chat; get a Fiverr-safe reply and the material to make
+   (audit, video, picture, case study), made in the cloud branded Manav S, downloaded here and uploaded in the Fiverr chat. ── */
+const FD_STAGE_TXT: Record<string, string> = { new: 'New', talking: 'Talking', scoping: 'Scoping', offer: 'Offer sent', order: 'Order', delivered: 'Delivered', review: 'Review', repeat: 'Repeat', lost: 'Closed' };
+const FD_K: Record<string, string> = { audit: 'Full audit PDF', video: 'Walkthrough video', image: 'Picture', case: 'Case study PDF' };
+function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }) {
+  const [buyers, setBuyers] = useState<any[]>([]);
+  const [cases, setCases] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [chat, setChat] = useState('');
+  const [into, setInto] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string>(start || '');
+  const [q, setQ] = useState('');
+  const [showCases, setShowCases] = useState(false);
+  const load = async () => { try { const j = await api('fd_list'); setBuyers(j.buyers || []); setCases(j.cases || []); } catch (e: any) { say(e.message); } setLoading(false); };
+  useEffect(() => { load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, []);
+  const put = (b: any) => setBuyers(bs => [b, ...bs.filter(x => x.id !== b.id)]);
+  const read = async () => {
+    if (chat.trim().length < 40) { say('Paste the Fiverr chat first'); return; }
+    setBusy(true);
+    try { const j = await api('fd_check', { chat, id: into }); put(j.buyer); setOpen(j.buyer.id); setChat(''); setInto(''); say('Chat read for ' + (j.buyer.name || j.buyer.id)); } catch (e: any) { say(e.message); }
+    setBusy(false);
+  };
+  const save = async (id: string, patch: any, ok?: string) => { try { const j = await api('fd_save', { id, patch }); put(j.buyer); if (ok) say(ok); return j.buyer; } catch (e: any) { say(e.message); } };
+  const b = buyers.find(x => x.id === open);
+  const shown = buyers.filter(x => !q || [x.id, x.name, x.biz, x.service, x.market].some(v => String(v || '').toLowerCase().includes(q.toLowerCase())));
+  if (b) return <FdBuyer b={b} save={save} say={say} onBack={() => setOpen('')} onPaste={() => { setInto(b.id); setOpen(''); }} />;
+  return (<>
+    <div className="sd-row"><div><h1>Fiverr: Manav S</h1><p className="hint">Paste a buyer's Fiverr chat. Everything made here is branded Manav S and Fiverr-safe: no links, phone numbers or emails. Download the files and upload them in the Fiverr chat.</p></div></div>
+    <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b>{into ? 'Paste the newer chat for ' + into : 'Paste a Fiverr chat'}</b>
+      <textarea rows={7} value={chat} onChange={e => setChat(e.target.value)} placeholder="Open the buyer's chat on Fiverr, select all the messages, copy, and paste here. Your own messages and theirs, with the dates." />
+      <div className="sd-quick">
+        <select value={into} onChange={e => setInto(e.target.value)} style={{ width: 'auto' }}><option value="">New buyer (found from the chat)</option>{buyers.map(x => <option key={x.id} value={x.id}>Update: {x.name || x.id}</option>)}</select>
+        <button className="acc" onClick={read} disabled={busy}>{busy ? 'Reading the chat...' : 'Read the chat'}</button>{busy && <span className="sd-spin" />}
+      </div>
+    </div>
+    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a buyer: username, name, business, service" /></div>
+    {loading ? <div className="sd-empty"><span className="sd-spin" /></div> : !shown.length ? <div className="sd-empty"><b>No Fiverr buyers yet</b>Paste a chat above to add the first one.</div> : (
+      <div className="sd-list">{shown.map(x => {
+        const open1 = (x.asks || []).filter((a: any) => a.status === 'open').length, ready = (x.docs || []).filter((d: any) => !d.sentAt).length;
+        return <button key={x.id} className="sd-li" onClick={() => setOpen(x.id)}>
+          <span className="sd-av" aria-hidden style={{ background: '#1dbf73' }}>{String(x.name || x.id || '?')[0].toUpperCase()}</span>
+          <div className="m"><div className="n"><span>{x.name || x.id}</span><span className="sd-tag mono">@{x.id}</span></div>
+            <div className="s">{[FD_STAGE_TXT[x.stage] || x.stage, x.service, x.biz, open1 ? open1 + ' being made' : '', ready ? ready + ' ready to upload' : '', 'read ' + ago(x.chatAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
+          <div className="r">{x.prob !== undefined && <span className="p mono">{x.prob}%</span>}</div>
+        </button>;
+      })}</div>
+    )}
+    <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-row"><b style={{ flex: 1 }}>Case study library ({cases.length})</b><button className="small" onClick={() => setShowCases(v => !v)}>{showCases ? 'Hide' : 'Open'}</button></div>
+      <p className="hint">Case studies are made only from projects you add here, with results you can prove. A client is named only if you tick it.</p>
+      {showCases && <FdCases cases={cases} setCases={setCases} say={say} />}
+    </div>
+  </>);
+}
+function FdBuyer({ b, save, say, onBack, onPaste }: any) {
+  const [k, setK] = useState('audit');
+  const [what, setWhat] = useState('');
+  const [site, setSite] = useState(b.site || '');
+  const [note, setNote] = useState('');
+  const ai = b.ai || {};
+  const ask = async (kk: string, w: string) => { if (w.trim().length < 8) { say('Say what to make in a few words'); return; } if ((kk === 'audit' || kk === 'video') && !b.site) { say('Add their website first'); return; } await save(b.id, { ask: { k: kk, what: w } }, FD_K[kk] + ' requested. It is made in the cloud within about 2 hours.'); setWhat(''); };
+  const asks = (b.asks || []).slice().reverse();
+  return (<>
+    <button className="sd-linkbtn" onClick={onBack}><Ico n="back" s={18} /> All Fiverr buyers</button>
+    <div className="sd-row"><div><h1>{b.name || b.id}</h1><p className="hint">@{b.id}{b.biz ? ' \u00b7 ' + b.biz : ''}{b.market ? ' \u00b7 ' + b.market : ''}{b.service ? ' \u00b7 ' + b.service : ''}</p></div><div className="sd-sp" />
+      <select value={b.stage || 'new'} onChange={e => save(b.id, { stage: e.target.value }, 'Stage saved')} style={{ width: 'auto' }}>{Object.entries(FD_STAGE_TXT).map(([k0, t]) => <option key={k0} value={k0}>{t}</option>)}</select>
+    </div>
+    {(ai.risks || []).length > 0 && <div className="sd-why bad"><span><b>Fiverr rules:</b> {ai.risks.join(' ')}</span></div>}
+    {ai.summary && <div className="sd-box"><div className="sd-lbl">Where it stands</div><p>{ai.summary}</p>{ai.wants && <p><b>They want:</b> {ai.wants}</p>}{b.budget && <p><b>Budget:</b> {b.budget}</p>}{b.deadline && <p><b>Deadline:</b> {b.deadline}</p>}{ai.doubt && <p><b>Holding them back:</b> {ai.doubt}</p>}{ai.next && <p><b>Next:</b> {ai.next}</p>}<p className="hint">Read {ago(ai.at)}. <button className="sd-linkbtn" style={{ display: 'inline' }} onClick={onPaste}>Paste the newer chat</button></p></div>}
+    {ai.reply && <div>
+      <div className="sd-lbl">Reply to send on Fiverr</div>
+      {ai.warn && <p className="sd-why bad"><span>Check before sending: {ai.warn}</span></p>}
+      <div className="sd-msgbox"><div className="sd-msg">{ai.reply}</div></div>
+      {ai.replyEn && <p className="hint"><b>In English:</b> {ai.replyEn}</p>}
+      <div className="sd-quick"><button className="small acc" onClick={() => copy(ai.reply, say)}>Copy reply</button></div>
+    </div>}
+    <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-lbl">Make for this buyer (branded Manav S)</div>
+      <div className="sd-grid2"><input value={site} onChange={e => setSite(e.target.value)} placeholder="Their website, https://..." /><button className="small" onClick={() => save(b.id, { site }, 'Website saved')} disabled={site === (b.site || '')}>Save website</button></div>
+      {(ai.make || []).map((m: any, i: number) => {
+        const done = asks.some((a: any) => a.k === m.k && a.status !== 'cancelled' && a.what === m.what);
+        return <div key={i} className="sd-rstep" style={{ padding: 10 }}><div><b>{FD_K[m.k] || m.k}</b><span className="hint">{m.what}{m.why ? ' (' + m.why + ')' : ''}</span>{done ? <span className="hint">Requested</span> : <button className="small acc" onClick={() => ask(m.k, m.what)}>Make it</button>}</div></div>;
+      })}
+      <div className="sd-quick">{Object.entries(FD_K).map(([k0, t]) => <button key={k0} className={'small' + (k === k0 ? ' acc' : '')} onClick={() => setK(k0)}>{t}</button>)}</div>
+      <textarea rows={2} value={what} onChange={e => setWhat(e.target.value)} placeholder={k === 'case' ? 'Which kind of project to show, e.g. a Shopify store we grew in the US' : k === 'image' ? 'What the picture shows, e.g. their Google results for "plumber austin" with competitors marked' : 'What to cover, e.g. their product pages and why Google skips them'} />
+      <button className="small" onClick={() => ask(k, what)}>Request {FD_K[k].toLowerCase()}</button>
+      {asks.length > 0 && <ul className="sd-steps">{asks.map((a: any) => <li key={a.id} className={a.status === 'done' ? 'on' : ''}><span className="bx">{a.status === 'done' ? '\u2713' : a.status === 'failed' ? '!' : ''}</span><span><b>{FD_K[a.k] || a.k}</b>: {a.what}<br /><small className="hint">{a.status === 'open' ? 'Being made (asked ' + ago(a.at) + ')' : a.status === 'done' ? 'Ready ' + ago(a.doneAt) + (a.note ? ': ' + a.note : '') : a.status === 'failed' ? 'Could not be made: ' + (a.note || '') : 'Cancelled'}</small>{a.status === 'open' && <button className="small" style={{ marginLeft: 8 }} onClick={() => save(b.id, { askCancel: a.id }, 'Request cancelled')}>Cancel</button>}</span></li>)}</ul>}
+    </div>
+    {(b.docs || []).length > 0 && <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="sd-lbl">Made for {b.name || b.id}: download and upload in the Fiverr chat</div>
+      {(b.docs || []).map((d: any) => <div key={d.url} className="sd-rstep" style={{ padding: 10 }}><div>
+        <b>{d.title}</b>
+        {d.warn && <p className="sd-why bad"><span>Check the message: {d.warn}</span></p>}
+        {d.msg && <><p className="hint" style={{ whiteSpace: 'pre-wrap' }}>{d.msg}</p>{d.msgEn && <p className="hint"><b>In English:</b> {d.msgEn}</p>}</>}
+        <div className="sd-quick">
+          <button className="small acc" onClick={() => saveWhole({ u: d.url, t: d.title })}>Download</button>
+          <a className="small" href={d.url} target="_blank" rel="noopener noreferrer">Open</a>
+          {d.msg && <button className="small" onClick={() => copy(d.msg, say)}>Copy message</button>}
+          {d.sentAt ? <span className="hint">Sent {ago(d.sentAt)}</span> : <button className="small" onClick={() => save(b.id, { sentDoc: d.url }, 'Marked as sent')}>Mark as sent</button>}
+        </div>
+      </div></div>)}
+    </div>}
+    <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-lbl">Notes</div>
+      {(b.notes || []).slice(0, 5).map((n: any, i: number) => <p key={i} className="hint">{n.text} ({ago(n.at)})</p>)}
+      <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Anything agreed outside the chat, the price you offered, what they liked" />
+      <button className="small" onClick={async () => { if (!note.trim()) return; await save(b.id, { note: note.trim() }, 'Note saved'); setNote(''); }}>Save note</button>
+    </div>
+  </>);
+}
+function FdCases({ cases, setCases, say }: any) {
+  const blank = { label: '', named: false, client: '', industry: '', market: '', service: '', period: '', did: '', results: '', proof: '' };
+  const [c, setC] = useState<any>(blank);
+  const [busy, setBusy] = useState(false);
+  const f = (k: string, ph: string, rows = 0) => rows ? <textarea rows={rows} value={c[k]} onChange={e => setC({ ...c, [k]: e.target.value })} placeholder={ph} /> : <input value={c[k]} onChange={e => setC({ ...c, [k]: e.target.value })} placeholder={ph} />;
+  const add = async () => { setBusy(true); try { const j = await api('fd_case', { case: c }); setCases(j.cases); setC(blank); say('Project saved to the library'); } catch (e: any) { say(e.message); } setBusy(false); };
+  return (<>
+    {cases.map((x: any) => <div key={x.id} className="sd-rstep" style={{ padding: 10 }}><div><b>{x.label}{x.named && x.client ? ' (' + x.client + ', named)' : ' (client not named)'}</b><span className="hint">{[x.industry, x.market, x.service, x.period].filter(Boolean).join(' \u00b7 ')}</span><span className="hint"><b>Results:</b> {x.results || 'none given'}</span><button className="small" onClick={async () => { const j = await api('fd_case', { remove: x.id }); setCases(j.cases); }}>Remove</button></div></div>)}
+    <b>Add a past project</b>
+    {f('label', 'Short label, e.g. European nativity scene store')}
+    <label className="sd-row" style={{ gap: 8 }}><input type="checkbox" checked={c.named} onChange={e => setC({ ...c, named: e.target.checked })} style={{ width: 'auto' }} /> The client agreed to be named</label>
+    {c.named && f('client', 'Client name as it may be shown')}
+    <div className="sd-grid2">{f('industry', 'Industry')}{f('market', 'Market, e.g. Germany, Italy, Switzerland')}</div>
+    <div className="sd-grid2">{f('service', 'What you sold, e.g. SEO and GEO, monthly')}{f('period', 'When, e.g. 2024 to now')}</div>
+    {f('did', 'What you did', 3)}
+    {f('results', 'Results you can prove (numbers only if you have them in Search Console, Shopify or the client\u2019s own words)', 3)}
+    {f('proof', 'Where the proof is, e.g. Search Console screenshot in Drive, repeat orders on Fiverr', 2)}
+    <button className="small acc" onClick={add} disabled={busy}>Save project</button>
   </>);
 }
 

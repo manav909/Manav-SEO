@@ -520,6 +520,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
   const body: Json = (req.body as Json) || {};
   const action = String(body.action || "");
 
+  if (action.startsWith("fd_")) return fdPost(action, body, who, db, res);
   if (action === "desk_list") {
     const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
     let team: Json[] = []; let staff: Json[] = [];
@@ -962,6 +963,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
   const tok = String(q.t || "");
   if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
   const action = String(q.action || "");
+  if (action === "fd_pull" || action === "fd_push") return fdTask(action, q, db, res);
 
   /* Facts about a lead's website for their personal video and pages: read here (the server can reach
      any site), plus a desktop screenshot from Google PageSpeed when its key is set. */
@@ -1180,4 +1182,142 @@ export async function deskDocGet(req: VercelRequest, res: VercelResponse, db: Db
     (page.intro ? "<p class=intro>" + esc(page.intro) + "</p>" : "") + secs + (page.cta ? "<div class=cta>" + esc(page.cta) + "</div>" : "") +
     "</main><footer>Indi IT Solutions. Reply on WhatsApp with any question.</footer></body></html>";
   return res.status(200).send(html);
+}
+
+/* ══ Fiverr desk: Manav S (Manav, 17 Dec 2026) ══
+   "a panel of video creation like we are creating now by analysing chat if I paste it from fiverr here ... generate same type
+   Audit, Video and image as required or related case study with the same quality and depth ... there the brand needs to be
+   Manav S not Indi IT Solutions." A separate store from the Indi IT leads. Manav pastes a buyer's Fiverr chat; the AI reads it
+   (Fiverr-safe reply, what to make); he taps what to make; the cloud maker makes it branded Manav S (fd_pull / fd_push).
+   Everything made is a file to upload in the Fiverr chat: no links, phone numbers, emails or payment outside Fiverr. */
+const FD_PREFIX = "fdesk_b_";
+const FD_CASES = "fdesk_cases";
+const FD_KINDS = ["audit", "video", "image", "case"];
+const FD_STAGES = ["new", "talking", "scoping", "offer", "order", "delivered", "review", "repeat", "lost"];
+const fdSlug = (s: any) => String(s || "").toLowerCase().replace(/^@/, "").replace(/[^a-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const FD_SYSTEM = [
+  "You help Manav S, a top-rated Fiverr seller (SEO, GEO and AI search, technical SEO, Search Console, Shopify and ecommerce SEO, Google Business Profile and local SEO, law firm, dental and HVAC SEO), read a buyer's Fiverr chat that he pasted, and decide the next step. Most buyers are in the US, UK and Australia. He writes himself, in first person, warm, expert, plain English (or the buyer's language: he also works in Spanish and French).",
+  "FIVERR RULES (never break): the reply must never share or ask for a phone number, email, WhatsApp, Skype, Telegram or any contact outside Fiverr, never include a link to any website, never mention payment outside Fiverr, and never ask the buyer to leave Fiverr. Offers go through a Fiverr custom offer. Files (audit, video, pictures) are uploaded in the Fiverr chat. If the buyer asks to move off Fiverr, the reply keeps it on Fiverr politely. Put any such risk in risks.",
+  "Never invent prices: if a price is needed and Manav has not stated one in the chat, write [price] for him to fill. Never promise rankings, positions or traffic numbers. No em dashes or en dashes. No emojis unless the buyer used them.",
+  "What can be made for the buyer, branded Manav S, same standard as his best work: audit (a full SEO and AI search audit PDF of their site, 10 to 14 pages, with screenshots of their Google results and competitors), video (a 3 to 5 minute spoken walkthrough of their site, their Google results with competitors marked and what AI tools say), image (one picture, for example their Google results with competitors marked, or the top issues), case (a case study PDF from Manav's own verified past projects that match their industry or service). Recommend only what fits this buyer at this moment (a buyer who only asked a price question may need a short audit picture, a serious buyer with a website gets the audit and video). Audit and video need their website.",
+  "Answer ONLY with JSON, no prose around it, in this shape:",
+  '{"buyer":"their Fiverr username if seen, else empty","name":"their first name if seen","biz":"their business","site":"https URL of their website if given, else empty","market":"country and city or region of their customers if known","lang":"EN, ES or FR","service":"which of Manav\'s services they need, short","stage":"new|talking|scoping|offer|order|delivered|review|repeat|lost","prob":0,"summary":"2 short sentences: what happened and where it stands","wants":"what they want, in their words","budget":"budget or price discussed, or empty","deadline":"deadline if any, or empty","doubt":"their doubt or blocker, or empty","reply":"the exact next Fiverr message from Manav","replyEn":"English meaning if the reply is not in English, else empty","next":"one line: Manav\'s next action (send the reply, make X, send a custom offer, wait)","make":[{"k":"audit|video|image|case","what":"exactly what to make for this buyer, one or two sentences","why":"one line"}],"risks":["Fiverr rule risks seen in the chat, e.g. buyer asked for WhatsApp; empty list if none"]}',
+].join("\n");
+async function fdAi(chat: string, b: Json | null): Promise<Json> {
+  const key = process.env.ANTHROPIC_API_KEY || "";
+  if (!key) throw new Error("The AI key is not set on the server.");
+  const known = b ? "What the desk already knows about this buyer: " + JSON.stringify({ buyer: b.id, name: b.name, biz: b.biz, site: b.site, market: b.market, service: b.service, stage: b.stage, notes: (b.notes || []).slice(0, 5).map((n: any) => n.text), made: (b.docs || []).map((d: any) => d.title) }) : "This buyer is new on the desk.";
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 1800, system: FD_SYSTEM, messages: [{ role: "user", content: "Now (UTC): " + new Date().toUTCString() + "\n" + known + "\n\nThe Fiverr chat, pasted by Manav (his own messages are from Manav S or manavsharma909):\n\n" + chat.slice(-24000) }] }),
+    signal: AbortSignal.timeout(55000),
+  });
+  const j: any = await r.json();
+  if (!r.ok) throw new Error(j?.error?.message || "AI read failed");
+  const text = (j.content || []).map((c: any) => c.text || "").join("");
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error("The AI answer could not be read");
+  const o = JSON.parse(m[0]);
+  const nd = (s: any) => clip(s, 2000).replace(/[\u2013\u2014]/g, ",");
+  return {
+    buyer: fdSlug(o.buyer), name: clip(o.name, 60), biz: clip(o.biz, 160), site: /^https?:\/\//.test(String(o.site || "")) ? clip(o.site, 200) : "", market: clip(o.market, 120),
+    lang: ["EN", "ES", "FR"].includes(o.lang) ? o.lang : "EN", service: clip(o.service, 120), stage: FD_STAGES.includes(o.stage) ? o.stage : "talking",
+    prob: Math.max(0, Math.min(100, Number(o.prob) || 0)), summary: nd(o.summary), wants: nd(o.wants), budget: clip(o.budget, 120), deadline: clip(o.deadline, 120), doubt: nd(o.doubt),
+    reply: nd(o.reply), replyEn: nd(o.replyEn), next: nd(o.next),
+    make: (Array.isArray(o.make) ? o.make : []).filter((x: any) => x && FD_KINDS.includes(x.k)).slice(0, 4).map((x: any) => ({ k: x.k, what: nd(x.what), why: clip(x.why, 240) })),
+    risks: (Array.isArray(o.risks) ? o.risks : []).slice(0, 4).map((x: any) => clip(x, 200)).filter(Boolean),
+  };
+}
+/* A reply that slipped a contact detail or a link past the AI is caught here, before Manav copies it. */
+function fdUnsafe(t: string): string {
+  const s = String(t || "");
+  if (/https?:\/\/|www\.|\.com\b|\.net\b|\.org\b|\.io\b/i.test(s)) return "It has a link or web address. Fiverr flags links in messages.";
+  if (/@[a-z0-9-]+\.[a-z]/i.test(s)) return "It has an email address.";
+  if (/\+?\d[\d\s().-]{8,}\d/.test(s)) return "It has a phone number.";
+  if (/whats\s?app|telegram|skype|zoom|google meet|paypal|wise\b|payoneer|bank transfer|wire transfer/i.test(s)) return "It mentions an outside app or payment.";
+  return "";
+}
+async function fdAll(db: Db): Promise<Json[]> {
+  const { data, error } = await db.from("bd_settings").select("key,value").like("key", FD_PREFIX + "%").limit(1000);
+  if (error) throw new Error(error.message);
+  return (data || []).map((r: any) => r.value).filter(Boolean).sort((a: Json, b: Json) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0));
+}
+export async function fdPost(action: string, body: Json, who: { owner: boolean; email: string }, db: Db, res: VercelResponse) {
+  if (!who.owner) return res.status(200).json({ error: "The Fiverr desk is only for Manav." });
+  if (action === "fd_list") return res.status(200).json({ ok: true, buyers: await fdAll(db), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
+  if (action === "fd_check") {
+    const chat = String(body.chat || "").trim();
+    if (chat.length < 40) return res.status(200).json({ error: "Paste more of the Fiverr chat (at least a few messages)" });
+    let id = fdSlug(body.id);
+    let b: Json | null = id ? await readKey(db, FD_PREFIX + id) : null;
+    const a = await fdAi(chat, b);
+    if (!id) { id = a.buyer || fdSlug(a.name || a.biz) || "buyer-" + Date.now().toString(36); b = await readKey(db, FD_PREFIX + id); }
+    const now = nowIso();
+    const nb: Json = b || { id, createdAt: now, notes: [], docs: [], asks: [], log: [] };
+    for (const f of ["name", "biz", "site", "market", "lang", "service", "budget", "deadline"]) if (a[f]) nb[f] = a[f];
+    nb.stage = a.stage; nb.prob = a.prob;
+    const warn = fdUnsafe(a.reply);
+    nb.ai = { at: now, summary: a.summary, wants: a.wants, doubt: a.doubt, reply: a.reply, replyEn: a.replyEn, next: a.next, make: a.make, risks: a.risks, warn };
+    nb.chatRaw = (String(nb.chatRaw || "").length > chat.length && !chat.includes(String(nb.chatRaw || "").slice(-200)) ? String(nb.chatRaw) + "\n\n--- pasted " + now.slice(0, 16) + " ---\n" : "") + chat;
+    nb.chatRaw = String(nb.chatRaw).slice(-40000); nb.chatAt = now; nb.updatedAt = now;
+    nb.log = [...(nb.log || []), { at: now, by: who.email, what: "Chat read" }].slice(-60);
+    await writeKey(db, FD_PREFIX + id, nb);
+    return res.status(200).json({ ok: true, buyer: nb });
+  }
+  if (action === "fd_save") {
+    const id = fdSlug(body.id); const b = id ? await readKey(db, FD_PREFIX + id) : null;
+    if (!b) return res.status(200).json({ error: "Buyer not found" });
+    const p: Json = body.patch || {}; const now = nowIso();
+    if (p.ask && FD_KINDS.includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
+      if ((p.ask.k === "audit" || p.ask.k === "video") && !b.site && !/^https?:\/\//.test(String(p.ask.site || ""))) return res.status(200).json({ error: "An audit or video needs their website. Add it first." });
+      b.asks = [...(b.asks || []), { id: createHash("sha256").update(id + Date.now() + Math.random()).digest("hex").slice(0, 10), k: p.ask.k, what: clip(p.ask.what, 800), by: who.email, at: now, status: "open" }].slice(-30);
+      b.log = [...(b.log || []), { at: now, by: who.email, what: "Asked for " + p.ask.k }].slice(-60);
+    }
+    if (p.askCancel) { const x = (b.asks || []).find((y: Json) => y.id === p.askCancel && y.status === "open"); if (x) { x.status = "cancelled"; x.doneAt = now; } }
+    if (p.note) b.notes = [{ at: now, by: who.email, text: clip(p.note, 1200) }, ...(b.notes || [])].slice(0, 60);
+    if (p.stage && FD_STAGES.includes(p.stage)) b.stage = p.stage;
+    for (const f of ["name", "biz", "market", "service"]) if (p[f] !== undefined) b[f] = clip(p[f], 160);
+    if (p.site !== undefined) b.site = /^https?:\/\//.test(String(p.site)) ? clip(p.site, 200) : "";
+    if (p.sentDoc) { const d = (b.docs || []).find((x: Json) => x.url === p.sentDoc); if (d) d.sentAt = now; }
+    b.updatedAt = now; await writeKey(db, FD_PREFIX + id, b);
+    return res.status(200).json({ ok: true, buyer: b });
+  }
+  if (action === "fd_case") {
+    const lib: Json = (await readKey(db, FD_CASES)) || { list: [] };
+    if (body.remove) lib.list = (lib.list || []).filter((c: Json) => c.id !== body.remove);
+    else {
+      const c = body.case || {};
+      if (!String(c.label || "").trim() || !String(c.did || "").trim()) return res.status(200).json({ error: "Give the project a label and what you did" });
+      const item = { id: c.id || createHash("sha256").update(String(Date.now()) + Math.random()).digest("hex").slice(0, 8), label: clip(c.label, 120), named: !!c.named, client: clip(c.client, 120), industry: clip(c.industry, 120), market: clip(c.market, 120), service: clip(c.service, 160), period: clip(c.period, 80), did: clip(c.did, 1500), results: clip(c.results, 1500), proof: clip(c.proof, 600), at: nowIso() };
+      lib.list = [item, ...(lib.list || []).filter((x: Json) => x.id !== item.id)].slice(0, 60);
+    }
+    await writeKey(db, FD_CASES, lib);
+    return res.status(200).json({ ok: true, cases: lib.list });
+  }
+  return res.status(200).json({ error: "Unknown Fiverr desk action" });
+}
+/* The cloud maker's side: open requests (pull) and finished files (push) */
+export async function fdTask(action: string, q: Json, db: Db, res: VercelResponse) {
+  if (action === "fd_pull") {
+    const all = await fdAll(db);
+    const open = all.filter((b) => (b.asks || []).some((a: Json) => a.status === "open"));
+    return res.status(200).json({ ok: true, brand: "Manav S", buyers: open.map((b) => ({ id: b.id, name: b.name, biz: b.biz, site: b.site, market: b.market, lang: b.lang, service: b.service, stage: b.stage, summary: b.ai?.summary, wants: b.ai?.wants, budget: b.budget, deadline: b.deadline, notes: (b.notes || []).slice(0, 5).map((n: Json) => n.text), chatTail: String(b.chatRaw || "").slice(-5000), docs: (b.docs || []).map((d: Json) => ({ title: d.title, url: d.url, at: d.at })), asks: (b.asks || []).filter((a: Json) => a.status === "open") })), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
+  }
+  if (action === "fd_push") {
+    let data: Json;
+    try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); } catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
+    const saved: string[] = []; let pushed = 0;
+    for (const raw of (Array.isArray(data.buyers) ? data.buyers : []).slice(0, 6)) {
+      const id = fdSlug(raw.id); const b = id ? await readKey(db, FD_PREFIX + id) : null; if (!b) continue;
+      const now = nowIso();
+      if (Array.isArray(raw.addDocs)) {
+        const add = raw.addDocs.slice(0, 6).filter((d: any) => d && d.title && /^https:\/\//.test(String(d.url || ""))).map((d: any) => ({ title: clip(d.title, 160), kind: clip(d.kind, 10), url: clip(d.url, 400), msg: clip(d.msg, 900).replace(/[\u2013\u2014]/g, ","), msgEn: clip(d.msgEn, 900), note: clip(d.note, 300), at: now, warn: fdUnsafe(d.msg) }));
+        b.docs = [...add, ...((b.docs || []) as Json[]).filter((x: Json) => !add.some((y: Json) => y.url === x.url))].slice(0, 30);
+      }
+      for (const d of (Array.isArray(raw.askDone) ? raw.askDone : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a && a.status === "open") { a.status = "done"; a.doneAt = now; a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); pushed += await notify(db, (s) => s.email === a.by, { title: "Fiverr: ready for " + (b.name || b.id), body: clip(a.what, 140), url: "/sales-desk?fiverr=" + b.id, tag: "fd-" + a.id, kind: "event" }); } }
+      for (const d of (Array.isArray(raw.askFail) ? raw.askFail : [])) { const a = (b.asks || []).find((x: Json) => x.id === d.id); if (a && a.status === "open") { a.status = "failed"; a.doneAt = now; a.note = clip(d.why, 300); } }
+      b.updatedAt = now; await writeKey(db, FD_PREFIX + id, b); saved.push(id);
+    }
+    return res.status(200).json({ ok: true, saved, notified: pushed });
+  }
+  return res.status(200).json({ error: "Unknown action" });
 }

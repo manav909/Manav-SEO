@@ -85,7 +85,7 @@ def html(spec):
     lab = f"<div class=lab>{esc(spec['label'])}<span>{esc(spec.get('date', ''))}</span></div>"
     top = (f"<div class=k>{esc(spec['kicker'])}</div>" if spec.get("kicker") else "") + f"<h1>{spec['title']}</h1>" + (f"<div class=s>{esc(spec['sub'])}</div>" if spec.get("sub") else "")
     blocks = "".join(f"<div class=blk>{block(b)}</div>" for b in spec.get("blocks", []))
-    foot = f"<div class=foot>Indi IT Solutions<span>{esc(spec.get('foot', 'Reply on WhatsApp'))}</span></div>"
+    foot = f"<div class=foot>{esc(spec.get('brand', 'Indi IT Solutions'))}<span>{esc(spec.get('foot', 'Reply on WhatsApp' if spec.get('brand', 'Indi IT Solutions') == 'Indi IT Solutions' else ''))}</span></div>"
     if dark:
         return f"<html><head><meta charset=utf-8><style>{DARK}</style></head><body>{lab}{top}{shot}{blocks}{foot}</body></html>"
     return f"<html><head><meta charset=utf-8><style>{LIGHT}</style></head><body><div class=top>{lab}{top}</div>{shot}{blocks}{foot}</body></html>"

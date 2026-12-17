@@ -23,7 +23,7 @@ h1{font:800 66px/1.1 Inter;letter-spacing:-1.5px}h1 em{font-style:normal;color:#
 .foot{position:absolute;left:80px;right:80px;bottom:56px;display:flex;justify-content:space-between;font:700 26px Inter}.foot span{color:#a5b4fc;font-weight:500}
 .hide{visibility:hidden}"""
 def page(body,spec): 
-  return f"<html><head><style>{CSS}</style></head><body><div class=lab>{H.escape(spec['label'])}<span>{H.escape(spec.get('date',''))}</span></div>{body}<div class=foot>Indi IT Solutions<span>{H.escape(spec['foot'])}</span></div></body></html>"
+  return f"<html><head><style>{CSS}</style></head><body><div class=lab>{H.escape(spec['label'])}<span>{H.escape(spec.get('date',''))}</span></div>{body}<div class=foot>{H.escape(spec.get('brand', 'Indi IT Solutions'))}<span>{H.escape(spec.get('foot', ''))}</span></div></body></html>"
 def img64(p): return 'data:image/jpeg;base64,'+base64.b64encode(open(p,'rb').read()).decode()
 def frames(sc,spec):
   t=sc['type']; out=[]
