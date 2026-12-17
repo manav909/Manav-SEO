@@ -521,6 +521,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
   const action = String(body.action || "");
 
   if (action.startsWith("fd_")) return fdPost(action, body, who, db, res);
+  if (action.startsWith("wv_")) return wvPost(action, body, who, db, res);
   if (action === "desk_list") {
     const [leads, meta] = await Promise.all([allLeads(db), readKey(db, META_KEY)]);
     let team: Json[] = []; let staff: Json[] = [];
@@ -964,6 +965,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
   if (!tok || createHash("sha256").update(tok).digest("hex") !== DESK_TASK_TOKEN_SHA) return res.status(401).json({ error: "Unauthorized" });
   const action = String(q.action || "");
   if (action === "fd_pull" || action === "fd_push") return fdTask(action, q, db, res);
+  if (action === "wv_pull" || action === "wv_part" || action === "wv_push") return wvTask(action, q, db, res);
 
   /* Facts about a lead's website for their personal video and pages: read here (the server can reach
      any site), plus a desktop screenshot from Google PageSpeed when its key is set. */
@@ -1322,4 +1324,139 @@ export async function fdTask(action: string, q: Json, db: Db, res: VercelRespons
     return res.status(200).json({ ok: true, saved, notified: pushed });
   }
   return res.status(200).json({ error: "Unknown action" });
+}
+
+/* ── Work videos (Manav, 17 Dec 2026): "a panel to create such videos by having information about what I have done ... a
+   walkthrough of the work done. I can provide you reports, spreadsheets or any media, multiple files; you read them, understand
+   them and then create the video." Anyone on the desk opens a job, uploads the files (kept private here, never at /m/), says who
+   the video is for and what it must prove, and taps Make. The cloud maker pulls open jobs (wv_pull), downloads the files with the
+   task token (wv_file), builds the video by the standard in tools/desk/README.md and attaches it (wv_push). ── */
+const WV_JOB = "wvjob_";
+const WV_FILE = "wvfile_";
+const WV_PART = 700_000;                 // stored part size (same as lead media)
+const WV_CHUNK = 2_800_000;               // raw bytes per upload request (base64 in JSON stays under Vercel's 4.5 MB)
+const WV_FILE_MAX = 60_000_000, WV_JOB_MAX = 200_000_000, WV_FILES_MAX = 30;
+const WV_BRANDS = ["Manav S", "Indi IT Solutions", "Business Santa"];
+const WV_FOR = ["client", "prospect", "team"];
+const WV_EXT: Record<string, string> = { pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", csv: "text/csv", tsv: "text/tab-separated-values", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", md: "text/markdown", json: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", zip: "application/zip" };
+async function wvAll(db: Db): Promise<Json[]> {
+  const { data, error } = await db.from("bd_settings").select("key,value").like("key", WV_JOB + "%").limit(500);
+  if (error) throw new Error(error.message);
+  return (data || []).map((r: any) => r.value).filter(Boolean).sort((a: Json, b: Json) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0));
+}
+async function wvDropFile(db: Db, name: string) {
+  const meta = await readKey(db, WV_FILE + name);
+  const n = meta?.parts || 0;
+  const keys = [WV_FILE + name, ...Array.from({ length: n }, (_, i) => WV_FILE + name + "_" + i)];
+  for (let i = 0; i < keys.length; i += 50) await db.from("bd_settings").delete().in("key", keys.slice(i, i + 50));
+}
+export async function wvPost(action: string, body: Json, who: { owner: boolean; email: string }, db: Db, res: VercelResponse) {
+  const now = nowIso();
+  if (action === "wv_list") return res.status(200).json({ ok: true, jobs: await wvAll(db), brands: WV_BRANDS });
+  const id = String(body.id || "").replace(/[^a-f0-9]/g, "").slice(0, 12);
+  if (action === "wv_new") {
+    const nid = createHash("sha256").update(who.email + Date.now() + Math.random()).digest("hex").slice(0, 12);
+    const job = { id: nid, title: clip(body.title, 140) || "Work walkthrough", brand: WV_BRANDS.includes(body.brand) ? body.brand : "Indi IT Solutions", for: WV_FOR.includes(body.for) ? body.for : "client", client: "", period: "", lang: "EN", length: "3", goal: "", notes: "", files: [], status: "draft", by: who.email, at: now, updatedAt: now, log: [{ at: now, by: who.email, what: "Started" }] };
+    await writeKey(db, WV_JOB + nid, job);
+    return res.status(200).json({ ok: true, job });
+  }
+  const job = id ? await readKey(db, WV_JOB + id) : null;
+  if (!job) return res.status(200).json({ error: "Video job not found" });
+  const mine = who.owner || job.by === who.email;
+  if (action === "wv_put") {
+    if (!["draft", "failed", "done"].includes(job.status)) return res.status(200).json({ error: "Files can be added before you tap Make" });
+    const fname = clip(String(body.fname || "file").replace(/[\\/:*?"<>|]+/g, "-"), 120);
+    const ext = (fname.split(".").pop() || "").toLowerCase();
+    if (!WV_EXT[ext]) return res.status(200).json({ error: "This file type is not taken: " + ext + ". Use PDF, Excel, CSV, Word, PowerPoint, pictures, video, audio, text or ZIP." });
+    const total = parseInt(String(body.total || 0), 10), off = parseInt(String(body.off || 0), 10);
+    const buf = Buffer.from(String(body.b64 || ""), "base64");
+    if (!(total > 0 && total <= WV_FILE_MAX)) return res.status(200).json({ error: "Each file can be up to 60 MB" });
+    if (off === 0) {
+      if ((job.files || []).length >= WV_FILES_MAX) return res.status(200).json({ error: "Up to 30 files per video" });
+      const used = (job.files || []).reduce((s: number, f: Json) => s + (f.size || 0), 0);
+      if (used + total > WV_JOB_MAX) return res.status(200).json({ error: "Up to 200 MB of files per video" });
+    }
+    if (!buf.length || off % WV_PART || off + buf.length > total || (off + buf.length < total && buf.length % WV_PART)) return res.status(200).json({ error: "Upload chunk out of order, please try again" });
+    let name = String(body.name || "");
+    if (off === 0) name = createHash("sha256").update(id + fname + Date.now() + Math.random()).digest("hex").slice(0, 24) + "." + ext;
+    else if (!/^[a-f0-9]{24}\.[a-z0-9]+$/.test(name)) return res.status(200).json({ error: "Upload name missing" });
+    const first = off / WV_PART;
+    for (let i = 0; i * WV_PART < buf.length; i++) await writeKey(db, WV_FILE + name + "_" + (first + i), { b: buf.subarray(i * WV_PART, (i + 1) * WV_PART).toString("base64") });
+    if (off + buf.length < total) return res.status(200).json({ ok: true, name, next: off + buf.length });
+    await writeKey(db, WV_FILE + name, { job: id, fname, type: WV_EXT[ext], size: total, parts: Math.ceil(total / WV_PART), at: now, by: who.email });
+    const fresh = (await readKey(db, WV_JOB + id)) || job;
+    fresh.files = [...(fresh.files || []), { name, fname, size: total, type: WV_EXT[ext], note: clip(body.note, 300), by: who.email, at: now }];
+    fresh.updatedAt = now; await writeKey(db, WV_JOB + id, fresh);
+    return res.status(200).json({ ok: true, job: fresh });
+  }
+  if (action === "wv_save") {
+    const p: Json = body.patch || {};
+    if (p.remove === true) {
+      if (!mine) return res.status(200).json({ error: "Only Manav or the person who started it can delete it" });
+      for (const f of job.files || []) await wvDropFile(db, f.name);
+      await db.from("bd_settings").delete().eq("key", WV_JOB + id);
+      return res.status(200).json({ ok: true, removed: id });
+    }
+    for (const k of ["title", "client", "period", "goal", "notes"]) if (p[k] !== undefined) job[k] = clip(p[k], k === "notes" || k === "goal" ? 2000 : 160);
+    if (p.brand !== undefined && WV_BRANDS.includes(p.brand)) job.brand = p.brand;
+    if (p.for !== undefined && WV_FOR.includes(p.for)) job.for = p.for;
+    if (p.lang !== undefined && ["EN", "ES", "HI"].includes(p.lang)) job.lang = p.lang;
+    if (p.length !== undefined && ["2", "3", "5", "8"].includes(String(p.length))) job.length = String(p.length);
+    if (p.fileNote) { const f = (job.files || []).find((x: Json) => x.name === p.fileNote.name); if (f) f.note = clip(p.fileNote.note, 300); }
+    if (p.dropFile) { if (job.status === "making") return res.status(200).json({ error: "It is being made now" }); job.files = (job.files || []).filter((x: Json) => x.name !== p.dropFile); await wvDropFile(db, String(p.dropFile).replace(/[^a-z0-9.]/g, "")); }
+    if (p.make === true) {
+      if (!(job.files || []).length) return res.status(200).json({ error: "Add the files first" });
+      if (String(job.goal || "").trim().length < 15) return res.status(200).json({ error: "Say in a line what the video must show or prove" });
+      job.status = "open"; job.askedAt = now; job.askedBy = who.email; job.why = "";
+      job.log = [...(job.log || []), { at: now, by: who.email, what: "Asked for the video" }].slice(-40);
+    }
+    if (p.cancel === true && job.status === "open") { job.status = "draft"; job.log = [...(job.log || []), { at: now, by: who.email, what: "Cancelled the request" }].slice(-40); }
+    if (p.sent === true && job.out) job.out.sentAt = now;
+    job.updatedAt = now; await writeKey(db, WV_JOB + id, job);
+    return res.status(200).json({ ok: true, job });
+  }
+  if (action === "wv_file") {
+    const f = (job.files || []).find((x: Json) => x.name === body.name);
+    const part = parseInt(String(body.part || 0), 10);
+    const meta = f ? await readKey(db, WV_FILE + f.name) : null;
+    if (!meta || !(part >= 0 && part < meta.parts)) return res.status(200).json({ error: "File not found" });
+    const row = await readKey(db, WV_FILE + f.name + "_" + part);
+    return res.status(200).json({ ok: true, parts: meta.parts, part, b64: row?.b || "", type: meta.type, fname: meta.fname });
+  }
+  return res.status(200).json({ error: "Unknown video action" });
+}
+/* The cloud maker's side, with the desk task token: open jobs, file parts (raw bytes), status and the finished video */
+export async function wvTask(action: string, q: Json, db: Db, res: VercelResponse) {
+  const now = nowIso();
+  if (action === "wv_pull") {
+    const open = (await wvAll(db)).filter((j) => j.status === "open" || j.status === "making");
+    return res.status(200).json({ ok: true, jobs: open.map((j) => ({ ...j, log: undefined, files: (j.files || []).map((f: Json) => ({ ...f, url: "https://seoseason.com/api/control?action=wv_part&name=" + f.name + "&part=0&t=TOKEN" })) })) });
+  }
+  if (action === "wv_part") {
+    const name = String(q.name || ""); const part = parseInt(String(q.part || 0), 10);
+    const meta = /^[a-f0-9]{24}\.[a-z0-9]+$/.test(name) ? await readKey(db, WV_FILE + name) : null;
+    if (!meta || !(part >= 0 && part < meta.parts)) return res.status(404).json({ error: "Not found" });
+    const row = await readKey(db, WV_FILE + name + "_" + part);
+    res.setHeader("Content-Type", "application/octet-stream"); res.setHeader("X-Parts", String(meta.parts)); res.setHeader("X-Size", String(meta.size)); res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(Buffer.from(row?.b || "", "base64"));
+  }
+  if (action === "wv_push") {
+    let data: Json;
+    try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); } catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
+    const id = String(data.id || "").replace(/[^a-f0-9]/g, "").slice(0, 12);
+    const job = id ? await readKey(db, WV_JOB + id) : null;
+    if (!job) return res.status(200).json({ error: "Video job not found" });
+    let pushed = 0;
+    if (data.status === "making") { job.status = "making"; job.startedAt = now; job.plan = clip(data.plan, 2000); }
+    if (data.status === "failed") { job.status = "failed"; job.why = clip(data.why, 600); pushed += await notify(db, (s) => s.email === job.askedBy, { title: "Video could not be made", body: clip(job.title + ": " + job.why, 160), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" }); }
+    if (data.status === "done" && /^https:\/\//.test(String(data.url || ""))) {
+      job.status = "done"; job.doneAt = now;
+      job.out = { url: clip(data.url, 400), minutes: clip(data.minutes, 10), msg: clip(data.msg, 900).replace(/[\u2013\u2014]/g, ","), summary: clip(data.summary, 1500), extras: (Array.isArray(data.extras) ? data.extras : []).slice(0, 6).filter((x: Json) => /^https:\/\//.test(String(x.url || ""))).map((x: Json) => ({ title: clip(x.title, 140), url: clip(x.url, 400) })), at: now };
+      pushed += await notify(db, (s) => s.email === job.askedBy || s.email === job.by, { title: "Video ready: " + clip(job.title, 60), body: clip(job.out.summary || job.client || "", 140), url: "/sales-desk?tab=work&wv=" + id, tag: "wv-" + id, kind: "event" });
+    }
+    job.log = [...(job.log || []), { at: now, by: "maker", what: data.status === "done" ? "Video ready" : data.status === "failed" ? "Could not make it: " + clip(data.why, 120) : "Started making" }].slice(-40);
+    job.updatedAt = now; await writeKey(db, WV_JOB + id, job);
+    return res.status(200).json({ ok: true, status: job.status, notified: pushed });
+  }
+  return res.status(200).json({ error: "Unknown" });
 }

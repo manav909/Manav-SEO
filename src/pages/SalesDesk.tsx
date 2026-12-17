@@ -15,7 +15,7 @@ import * as C from './salesdesk/content';
 import { CSS } from './salesdesk/styles';
 
 type Lead = Record<string, any>;
-type Tab = 'today' | 'leads' | 'check' | 'book' | 'team' | 'fiverr';
+type Tab = 'today' | 'leads' | 'check' | 'book' | 'team' | 'fiverr' | 'work';
 
 const STAGES: { k: string; label: string; tone: string }[] = [
   { k: 'new', label: 'New', tone: 'bad' },
@@ -1200,15 +1200,17 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   /* Links from a notification: /sales-desk?lead=<id> opens the lead, ?tab=book&s=drill opens that part of the Playbook */
   const [bookSec, setBookSec] = useState('');
   const [fdOpen, setFdOpen] = useState('');
+  const [wvOpen, setWvOpen] = useState('');
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
       const t = q.get('tab'); const ld = q.get('lead'); const sec = q.get('s');
-      if (t && ['today', 'leads', 'check', 'book', 'team', 'fiverr'].includes(t)) setTab(t as Tab);
+      if (t && ['today', 'leads', 'check', 'book', 'team', 'fiverr', 'work'].includes(t)) setTab(t as Tab);
       const fv = q.get('fiverr'); if (fv) { setTab('fiverr'); setFdOpen(fv); }
+      const wv = q.get('wv'); if (wv) { setTab('work'); setWvOpen(wv); }
       if (sec) setBookSec(sec);
       if (ld && /^\d{8,16}$/.test(ld)) setOpen(ld);
-      if (t || ld || q.get('fiverr')) window.history.replaceState(null, '', window.location.pathname);
+      if (t || ld || q.get('fiverr') || q.get('wv')) window.history.replaceState(null, '', window.location.pathname);
     } catch { /* ignore */ }
   }, []);
   const tRef = useRef<any>(null);
@@ -1277,6 +1279,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
     { k: 'book', label: 'Playbook', ico: 'book' },
     { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
     { k: 'fiverr' as Tab, label: 'Fiverr (Manav S)', ico: 'fiverr' },
+    { k: 'work' as Tab, label: 'Work videos', ico: 'video' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const [mini, setMini] = useState(false);
@@ -1320,6 +1323,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
           {state === 'ok' && tab === 'fiverr' && <FiverrDesk say={say} start={fdOpen} owner={!!me.owner} />}
+          {state === 'ok' && tab === 'work' && <WorkVideos say={say} start={wvOpen} me={me} />}
           {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
@@ -1921,6 +1925,126 @@ function FdCases({ cases, setCases, say, owner }: any) {
     {f('proof', 'Where the proof is, e.g. Search Console screenshot in Drive, repeat orders on Fiverr', 2)}
     <button className="small acc" onClick={add} disabled={busy}>Save project</button>
     </> : <p className="hint">Only Manav adds or removes projects here, so every case study stays provable.</p>}
+  </>);
+}
+
+/* ── Work videos (Manav, 17 Dec 2026): upload reports, spreadsheets and media about work done; the cloud maker reads them all
+   and makes a walkthrough video of the work, by the standard in tools/desk/README.md ("Work videos"). ── */
+const WV_FOR: Record<string, string> = { client: 'The client (progress or monthly update)', prospect: 'A new prospect (proof of past work)', team: 'My team (internal review)' };
+const WV_LANG: Record<string, string> = { EN: 'English', ES: 'Spanish', HI: 'Hindi' };
+const WV_STATUS: Record<string, string> = { draft: 'Draft: add files and tap Make', open: 'Waiting for the maker (within about 2 hours)', making: 'Being made now', done: 'Ready', failed: 'Could not be made' };
+const WV_SCOPE: [string, string][] = [
+  ['Where it started', 'The starting point, with proof from the files: the old site, first report, first ranking screenshot or first month\u2019s numbers.'],
+  ['What was done', 'The work grouped by what it was for (be found, win trust, get calls), shown on real screenshots and pages. Never a long task list.'],
+  ['What changed', 'Results only from the files, each shown on its source (report, chart, screenshot). Every number checked for how it reads at first sight; weak or confusing figures are left out, and a ranking is claimed only from a live screenshot, never from an average position.'],
+  ['What it means', 'Calls, leads, bookings or sales when the files have them, in the owner\u2019s words, not marketing words.'],
+  ['What comes next', 'The next steps and anything needed from the viewer, with one clear next step.'],
+];
+function wvSize(n: number) { return n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB'; }
+function b64(blob: Blob): Promise<string> { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(r.error); r.readAsDataURL(blob); }); }
+function WorkVideos({ say, start, me }: { say: (s: string) => void; start?: string; me: any }) {
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [brands, setBrands] = useState<string[]>(['Manav S', 'Indi IT Solutions', 'Business Santa']);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(start || '');
+  const [title, setTitle] = useState(''); const [brand, setBrand] = useState('Indi IT Solutions'); const [forw, setForw] = useState('client');
+  const load = async () => { try { const j = await api('wv_list'); setJobs(j.jobs || []); if (j.brands) setBrands(j.brands); } catch (e: any) { say(e.message); } setLoading(false); };
+  useEffect(() => { load(); const iv = setInterval(load, 45000); return () => clearInterval(iv); }, []);
+  const put = (j: any) => setJobs(js => [j, ...js.filter(x => x.id !== j.id)]);
+  const job = jobs.find(x => x.id === open);
+  if (job) return <WvJob job={job} brands={brands} me={me} say={say} put={put} onBack={() => setOpen('')} onRemoved={(id: string) => { setJobs(js => js.filter(x => x.id !== id)); setOpen(''); }} />;
+  const make = async () => { if (title.trim().length < 4) { say('Give the video a short name, e.g. Prestige Dental: Oct to Dec work'); return; } try { const j = await api('wv_new', { title, brand, for: forw }); put(j.job); setOpen(j.job.id); setTitle(''); } catch (e: any) { say(e.message); } };
+  return (<>
+    <div className="sd-row"><div><h1>Work videos</h1><p className="hint">Upload what you have about the work done: reports, spreadsheets, screenshots, recordings, PDFs, several files at once. The maker reads all of them and makes a walkthrough video of the work, in the brand you pick. Files stay private to the desk.</p></div></div>
+    <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b>Start a new video</b>
+      <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Name, e.g. Prestige Dental: SEO work Oct to Dec 2026" />
+      <div className="sd-grid2">
+        <select value={brand} onChange={e => setBrand(e.target.value)}>{brands.map(b => <option key={b} value={b}>Brand: {b}</option>)}</select>
+        <select value={forw} onChange={e => setForw(e.target.value)}>{Object.entries(WV_FOR).map(([k, t]) => <option key={k} value={k}>For: {t}</option>)}</select>
+      </div>
+      <button className="acc" onClick={make}>Start and add files</button>
+    </div>
+    {loading ? <div className="sd-empty"><span className="sd-spin" /></div> : !jobs.length ? <div className="sd-empty"><b>No work videos yet</b>Start one above.</div> : (
+      <div className="sd-list">{jobs.map(x => <button key={x.id} className="sd-li" onClick={() => setOpen(x.id)}>
+        <span className="sd-av" aria-hidden style={{ background: x.status === 'done' ? '#16a34a' : x.status === 'failed' ? '#dc2626' : '#4f46e5' }}><Ico n="video" s={18} /></span>
+        <div className="m"><div className="n"><span>{x.title}</span><span className="sd-tag">{x.brand}</span></div>
+          <div className="s">{[WV_STATUS[x.status] || x.status, (x.files || []).length + ' file' + ((x.files || []).length === 1 ? '' : 's'), x.client, 'by ' + String(x.by || '').split('@')[0], ago(x.updatedAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
+      </button>)}</div>
+    )}
+  </>);
+}
+function WvJob({ job, brands, me, say, put, onBack, onRemoved }: any) {
+  const [f, setF] = useState<any>({ title: job.title, client: job.client || '', period: job.period || '', goal: job.goal || '', notes: job.notes || '', brand: job.brand, for: job.for, lang: job.lang || 'EN', length: job.length || '3' });
+  const [up, setUp] = useState<{ name: string; pct: number }[]>([]);
+  const [rm, setRm] = useState(false);
+  const dirty = Object.keys(f).some(k => String(f[k] ?? '') !== String(job[k] ?? (k === 'lang' ? 'EN' : k === 'length' ? '3' : '')));
+  const locked = job.status === 'open' || job.status === 'making';
+  const save = async (patch: any, ok?: string) => { try { const j = await api('wv_save', { id: job.id, patch }); if (j.removed) { onRemoved(j.removed); return; } put(j.job); if (ok) say(ok); return j.job; } catch (e: any) { say(e.message); } };
+  const upload = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    for (const file of Array.from(files)) {
+      if (file.size > 60e6) { say(file.name + ' is over 60 MB'); continue; }
+      setUp(u => [...u, { name: file.name, pct: 0 }]);
+      try {
+        let off = 0, name = '', last: any = null; const CH = 2_800_000;
+        do {
+          const part = await b64(file.slice(off, off + CH));
+          last = await api('wv_put', { id: job.id, fname: file.name, total: file.size, off, name, b64: part });
+          name = last.name || name; off = Math.min(file.size, off + CH);
+          setUp(u => u.map(x => x.name === file.name ? { ...x, pct: Math.round(100 * off / file.size) } : x));
+        } while (off < file.size);
+        if (last?.job) put(last.job);
+      } catch (e: any) { say(file.name + ': ' + e.message); }
+      setUp(u => u.filter(x => x.name !== file.name));
+    }
+  };
+  const fld = (k: string, ph: string, rows = 0) => rows ? <textarea rows={rows} value={f[k]} disabled={locked} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} /> : <input value={f[k]} disabled={locked} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} />;
+  const out = job.out;
+  return (<>
+    <div className="sd-row"><button className="small" onClick={onBack}>Back</button><div style={{ flex: 1 }}><h1 style={{ margin: 0 }}>{job.title}</h1><p className="hint">{job.brand} · {WV_STATUS[job.status] || job.status}{job.why ? ': ' + job.why : ''}</p></div></div>
+    {out && <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="sd-lbl">Your video{out.minutes ? ' (' + out.minutes + ' min)' : ''}</div>
+      <video src={out.url} controls playsInline style={{ width: '100%', borderRadius: 12, background: '#000' }} />
+      {out.summary && <p className="hint" style={{ whiteSpace: 'pre-wrap' }}>{out.summary}</p>}
+      {out.msg && <><p style={{ whiteSpace: 'pre-wrap' }}>{out.msg}</p><div className="sd-quick"><button className="small" onClick={() => copy(out.msg, say)}>Copy message</button></div></>}
+      <div className="sd-quick"><a className="sd-btn small acc" href={out.url + '?dl=1'} target="_blank" rel="noreferrer">Download video</a>{(out.extras || []).map((x: any) => <a key={x.url} className="sd-btn small" href={x.url} target="_blank" rel="noreferrer">{x.title}</a>)}{!out.sentAt ? <button className="small" onClick={() => save({ sent: true }, 'Marked as sent')}>Mark as sent</button> : <span className="hint">Sent {ago(out.sentAt)}</span>}</div>
+    </div>}
+    <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-lbl">1. Files about the work</div>
+      <p className="hint">Reports (PDF, Word, PowerPoint), spreadsheets (Excel, CSV), screenshots, screen recordings, voice notes, ZIP. Up to 30 files, 60 MB each. Add a line to each file saying what it is, if the name does not.</p>
+      {(job.files || []).map((x: any) => <div key={x.name} className="sd-rstep" style={{ padding: 10 }}><div>
+        <b style={{ wordBreak: 'break-all' }}>{x.fname}</b><span className="hint">{wvSize(x.size)} · added by {String(x.by || '').split('@')[0]} {ago(x.at)}</span>
+        <input defaultValue={x.note || ''} disabled={locked} placeholder="What is this? e.g. Search Console export, Oct to Dec" onBlur={e => { if (e.target.value !== (x.note || '')) save({ fileNote: { name: x.name, note: e.target.value } }); }} />
+        {!locked && <button className="small" onClick={() => save({ dropFile: x.name }, 'File removed')}>Remove</button>}
+      </div></div>)}
+      {up.map(x => <div key={x.name} className="hint">Uploading {x.name}: {x.pct}%</div>)}
+      {!locked && <label className="sd-btn acc" style={{ textAlign: 'center', cursor: 'pointer' }}>Add files<input type="file" multiple hidden onChange={e => { upload(e.target.files); e.target.value = ''; }} /></label>}
+    </div>
+    <div className="sd-box" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="sd-lbl">2. What the video is for</div>
+      {fld('title', 'Name of the video')}
+      <div className="sd-grid2">{fld('client', 'Client or project, e.g. Prestige Dental, Orlando FL')}{fld('period', 'Period, e.g. October to December 2026')}</div>
+      <div className="sd-grid2">
+        <select value={f.brand} disabled={locked} onChange={e => setF({ ...f, brand: e.target.value })}>{brands.map((b: string) => <option key={b} value={b}>Brand: {b}</option>)}</select>
+        <select value={f.for} disabled={locked} onChange={e => setF({ ...f, for: e.target.value })}>{Object.entries(WV_FOR).map(([k, t]) => <option key={k} value={k}>For: {t}</option>)}</select>
+      </div>
+      <div className="sd-grid2">
+        <select value={f.lang} disabled={locked} onChange={e => setF({ ...f, lang: e.target.value })}>{Object.entries(WV_LANG).map(([k, t]) => <option key={k} value={k}>Voice: {t}</option>)}</select>
+        <select value={f.length} disabled={locked} onChange={e => setF({ ...f, length: e.target.value })}>{['2', '3', '5', '8'].map(m => <option key={m} value={m}>About {m} minutes</option>)}</select>
+      </div>
+      {fld('goal', 'What must the viewer see or believe at the end? e.g. "Show Dr. Lee what we did this quarter and that Google calls grew, so he renews"', 3)}
+      {fld('notes', 'Anything to highlight or keep out, e.g. "Lead with the new service pages. Do not show revenue. Client is not to be named for prospects."', 3)}
+      {dirty && !locked && <button className="small acc" onClick={() => save(f, 'Saved')}>Save</button>}
+      <details><summary><b>What every work video covers</b> <span className="hint">(adapted to the files and the viewer)</span></summary>
+        <ol className="sd-steps" style={{ marginTop: 8 }}>{WV_SCOPE.map(([t, d]) => <li key={t}><span><b>{t}</b><br /><small className="hint">{d}</small></span></li>)}</ol>
+        <p className="hint">Voice: US English for US clients, plain and confident, numbers said naturally, no jargon without a short explanation. For a prospect the client is named only if you say so in the notes. 1080p, small enough to send on WhatsApp.</p></details>
+    </div>
+    <div className="sd-quick">
+      {(job.status === 'draft' || job.status === 'failed' || job.status === 'done') && <button className="acc" onClick={async () => { if (dirty) await save(f); save({ make: true }, 'Asked for the video. The maker picks it up within about 2 hours and you get a notification.'); }}>{job.status === 'done' ? 'Make it again with these changes' : 'Make the video'}</button>}
+      {job.status === 'open' && <button className="small" onClick={() => save({ cancel: true }, 'Request cancelled')}>Cancel the request</button>}
+      {(me.owner || job.by === me.email) && !locked && (!rm ? <button className="small" onClick={() => setRm(true)}>Delete</button> : <><button className="small acc" onClick={() => save({ remove: true }, 'Deleted')}>Yes, delete it and its files</button><button className="small" onClick={() => setRm(false)}>Keep</button></>)}
+    </div>
   </>);
 }
 

@@ -13,6 +13,7 @@ export const CSS = [
 '.sd h1,.sd h2,.sd h3{margin:0;font-family:var(--display);letter-spacing:-.01em}.sd h1{font:700 24px/1.2 var(--display)}.sd h2{font:700 19px/1.25 var(--display)}.sd h3{font:700 16px/1.3 var(--display)}',
 '.sd p{margin:0}.sd a{color:var(--run)}',
 '.sd button{font:600 14px var(--body);border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);padding:10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+'.sd .sd-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font:600 14px var(--body);border-radius:12px;border:1px solid var(--line);background:var(--raise);color:var(--ink);padding:10px 14px;cursor:pointer}.sd .sd-btn.acc{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:700}.sd .sd-btn.small{padding:8px 12px;font-size:13px}',
 '.sd button:disabled{opacity:.5;cursor:default}.sd button:focus-visible,.sd input:focus-visible,.sd select:focus-visible,.sd textarea:focus-visible,.sd a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}',
 '.sd input,.sd select,.sd textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}',
 '.sd textarea{resize:vertical;min-height:120px}',
