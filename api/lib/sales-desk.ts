@@ -711,7 +711,7 @@ function mediaPage(n: string, meta: Json, dl: boolean): string {
   const ext = n.split(".").pop();
   const head = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + t + '</title><meta property="og:title" content="' + t + '"><style>body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:14px;padding:16px;box-sizing:border-box}video{width:100%;max-width:1100px;border-radius:12px;background:#000}a,button{color:#fff;background:#4f46e5;border:0;border-radius:10px;padding:10px 18px;font:inherit;text-decoration:none;cursor:pointer}h1{font-size:18px;font-weight:600;margin:0;text-align:center}</style></head><body>';
   if (!dl) return head + '<h1>' + t + '</h1><video src="/m/' + n + '" controls playsinline preload="metadata"></video><a href="/m/' + n + '?dl=1">Download</a></body></html>';
-  return head + '<h1>' + t + '</h1><p id="s">Preparing your download...</p><script>(async()=>{const u="/m/' + n + '",s=document.getElementById("s");try{let a=0,tot=0,bufs=[];do{const r=await fetch(u,{headers:{Range:"bytes="+a+"-"}});if(r.status!==206&&r.status!==200)throw 0;const b=await r.arrayBuffer();bufs.push(b);const cr=r.headers.get("Content-Range")||"";tot=r.status===200?b.byteLength:parseInt(cr.split("/")[1],10);a+=b.byteLength;s.textContent="Downloading "+Math.round(100*a/tot)+"%"}while(a<tot);const url=URL.createObjectURL(new Blob(bufs,{type:"' + MEDIA_TYPES[ext as string] + '"}));const l=document.createElement("a");l.href=url;l.download="' + fname + '.' + ext + '";document.body.appendChild(l);l.click();s.textContent="Done. Check your downloads."}catch(e){s.textContent="The download did not finish. Please try again."}})()</script></body></html>';
+  return head + '<h1>' + t + '</h1><p id="s">Preparing your download...</p><script>(async()=>{const u="/m/' + n + '",s=document.getElementById("s");try{let a=0,tot=0,bufs=[];do{const r=await fetch(u,{cache:"no-store",headers:{Range:"bytes="+a+"-"}});if(r.status!==206&&r.status!==200||/html/.test(r.headers.get("Content-Type")||""))throw 0;const b=await r.arrayBuffer();bufs.push(b);const cr=r.headers.get("Content-Range")||"";tot=r.status===200?b.byteLength:parseInt(cr.split("/")[1],10);a+=b.byteLength;s.textContent="Downloading "+Math.round(100*a/tot)+"%"}while(a<tot);const url=URL.createObjectURL(new Blob(bufs,{type:"' + MEDIA_TYPES[ext as string] + '"}));const l=document.createElement("a");l.href=url;l.download="' + fname + '.' + ext + '";document.body.appendChild(l);l.click();s.textContent="Done. Check your downloads."}catch(e){s.textContent="The download did not finish. Please try again."}})()</script></body></html>';
 }
 export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const n = String((req.query as any)?.n || "");
@@ -745,8 +745,12 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: 
     return res.status(206).send(body);
   }
   if (size > MEDIA_SLICE) {
+    /* The file's own address never answers with a page (a cache would then hand that page out for the video): a plain
+       request is sent to ?p=1 (player) or ?dl=1 (download page), and those pages are never cached. */
+    const view = String((req.query as any)?.p || "") === "1";
+    if (!view && !dl) { res.setHeader("Cache-Control", "no-store"); res.setHeader("Location", "/m/" + n + "?p=1"); return res.status(302).end(); }
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=300");
+    res.setHeader("Cache-Control", "no-store");
     return res.status(200).send(mediaPage(n, meta, dl));
   }
   const body = await readRange(0, size - 1);

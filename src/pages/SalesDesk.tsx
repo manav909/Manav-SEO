@@ -226,8 +226,9 @@ function dlUrl(it: any): string {
 async function fetchWhole(u: string): Promise<Blob> {
   const bufs: ArrayBuffer[] = []; let a = 0, tot = 0, type = '';
   do {
-    const r = await fetch(u, { headers: { Range: 'bytes=' + a + '-' } });
+    const r = await fetch(u, { cache: 'no-store', headers: { Range: 'bytes=' + a + '-' } });
     if (r.status !== 206 && r.status !== 200) throw new Error('fetch ' + r.status);
+    if (/text\/html/.test(r.headers.get('Content-Type') || '')) throw new Error('got a page, not the file');
     type = (r.headers.get('Content-Type') || type).split(';')[0];
     const b = await r.arrayBuffer(); bufs.push(b);
     tot = r.status === 200 ? b.byteLength : parseInt((r.headers.get('Content-Range') || '').split('/')[1], 10);

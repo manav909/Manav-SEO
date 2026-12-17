@@ -3,7 +3,7 @@
    Cache-first for static assets, network-first for API calls.
 ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = "empire-v2";
+const CACHE_NAME = "empire-v2-m2";
 
 const PRECACHE = [
   "/build",
@@ -31,8 +31,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Always go network for API routes
-  if (url.pathname.startsWith("/api/")) {
+  // Always go network for API routes, our media files (/m/, /desk-media/) and any byte-range request: a cached copy
+  // ignores Range, so a cached page or partial answer would be served for every part of a video (17 Dec 2026)
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/m/") || url.pathname.startsWith("/desk-media/") || event.request.headers.has("range")) {
     event.respondWith(fetch(event.request).catch(() => new Response("offline", { status: 503 })));
     return;
   }
