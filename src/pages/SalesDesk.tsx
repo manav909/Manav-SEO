@@ -345,7 +345,9 @@ function nextCoachRun(): string {
 /* Reviving a quiet lead (Manav, 17 Dec 2026): its own panel with steps the team follows, a message built from today's
    real Google results, and a tap that logs the touch and plans the next one. The plan comes from the desk (reviveFor). */
 const LEVEL_TXT = ['', 'What we know: nothing yet', 'What we know: their area only', 'What we know: their trade and city', 'What we know: their website'];
-const TRADES = [{ k: 'roofer', en: 'roofers', es: 'techos' }, { k: 'HVAC contractor', en: 'HVAC', es: 'aire acondicionado y calefacción' }, { k: 'plumber', en: 'plumbers', es: 'plomería' }];
+const TRADES = [{ k: 'roofer', en: 'roofers', biz: 'roofing', es: 'techos', esBiz: 'techos' }, { k: 'HVAC contractor', en: 'HVAC companies', biz: 'HVAC', es: 'aire acondicionado y calefacción', esBiz: 'aire acondicionado y calefacción' }, { k: 'plumber', en: 'plumbers', biz: 'plumbing', es: 'plomeros', esBiz: 'plomería' }];
+/* The trade named in a message always comes from the search that was really run, never from a button left selected. */
+function tradeOfQuery(qy: string): any { const n = String(qy || '').toLowerCase().trim(); return TRADES.find(t => n === t.k.toLowerCase() || n.startsWith(t.k.toLowerCase() + ' ')) || (n ? { k: n, en: n, biz: n, es: n, esBiz: n } : null); }
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 function reviveDue(r: any) {
@@ -364,12 +366,13 @@ function reviveMsg(l: Lead, r: any, res: any, trade: any, pic: boolean): { text:
   const where = (es: boolean) => res && res.found ? (es ? 'tú apareces en el #' + res.found : 'you show at #' + res.found) : (es ? 'no te vi entre los 10 primeros' : "I didn't see you in the top 10");
   const ask = (es: boolean) => pic ? (es ? 'Te mando la captura. ¿Quieres saber qué te subiría?' : 'Screenshot attached. Want to know what would move you up?') : (es ? '¿Te mando la captura?' : 'Want the screenshot?');
   const month = new Date().getMonth(); const nextM = (month + 1) % 12;
+  if (res && res.query) trade = tradeOfQuery(res.query) || trade;
   const tEn = trade?.en || r.trade || 'your service', tEs = trade?.es || r.trade || 'tu servicio';
   let en = '', es = '';
   if (r.angle === 'finding' || r.angle === 'monthly') {
     if (r.level === 1) { en = hiEn + "Quick one so I can help: what's your business, and which city are you in? I'll check how you show up on Google and Maps and send you the top 3 fixes, free."; es = hiEs + 'Una pregunta rápida para poder ayudarte: ¿qué negocio tienes y en qué ciudad estás? Reviso cómo apareces en Google y Maps y te mando los 3 arreglos principales, gratis.'; }
     else if (!n.length) { en = ''; es = ''; }
-    else if (r.level === 2) { en = city + ' on Google Maps today, for ' + tEn + ': ' + top('and') + ' come up first. Is your business in ' + tEn + " or something else? Tell me and I'll check where you show up, free."; es = 'Hoy en Google Maps en ' + city + ', para ' + tEs + ': ' + top('y') + ' salen primero. ¿Tu negocio es de ' + tEs + ' o de otra cosa? Dime y reviso gratis dónde apareces.'; }
+    else if (r.level === 2) { en = city + ' on Google Maps today, for ' + tEn + ': ' + top('and') + ' come up first. Is your business ' + (trade?.biz || tEn) + ", or something else? Tell me and I'll check where you show up, free."; es = 'Hoy en Google Maps en ' + city + ', para ' + tEs + ': ' + top('y') + ' salen primero. ¿Tu negocio es de ' + (trade?.esBiz || tEs) + ' o de otra cosa? Dime y reviso gratis dónde apareces.'; }
     else if (r.level === 3) { en = 'Checked Google Maps in ' + city + ' today for ' + tEn + ': ' + top('and') + ' are the top 3, and ' + where(false) + '. ' + ask(false); es = 'Revisé hoy Google Maps en ' + city + ' para ' + tEs + ': ' + top('y') + ' son los 3 primeros, y ' + where(true) + '. ' + ask(true); }
     else { const d = String(r.site || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]; en = 'I checked Google again today for "' + (res.query || tEn) + '": ' + top('and') + ' are the top 3, and ' + (res.found ? d + ' is at #' + res.found : d + " isn't in the top 10") + '. ' + ask(false); es = 'Revisé otra vez Google hoy para "' + (res.query || tEs) + '": ' + top('y') + ' son los 3 primeros, y ' + (res.found ? d + ' está en el #' + res.found : d + ' no está entre los 10 primeros') + '. ' + ask(true); }
   } else if (r.angle === 'ai') {
@@ -394,10 +397,11 @@ function RevivePanel({ l, save, say, onCheck, onClose }: any) {
   const r = l.revive;
   const needSearch = r && !r.wait && r.level >= 2 && ['finding', 'monthly', 'ai'].includes(r.angle);
   const today = new Date().toISOString().slice(0, 10);
-  const saved = (l.gchecks || []).find((g: any) => String(g.at || '').slice(0, 10) === today) || null;
+  const savedFor = (qy: string) => (l.gchecks || []).find((g: any) => String(g.at || '').slice(0, 10) === today && String(g.query || '').trim().toLowerCase() === String(qy || '').trim().toLowerCase()) || null;
+  const firstQ = r ? (r.level === 2 ? TRADES[0].k : String(l.niche || r.trade || '')) : '';
   const [trade, setTrade] = useState<any>(r && r.level === 2 ? TRADES[0] : null);
-  const [q, setQ] = useState<string>(r ? (r.level === 4 ? String(l.niche || r.trade || '') : r.level === 2 ? TRADES[0].k : String(l.niche || r.trade || '')) : '');
-  const [res, setRes] = useState<any>(saved);
+  const [q, setQ] = useState<string>(firstQ);
+  const [res, setRes] = useState<any>(savedFor(firstQ));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [stopAsk, setStopAsk] = useState(false);
@@ -450,10 +454,10 @@ function RevivePanel({ l, save, say, onCheck, onClose }: any) {
             <p className="hint">Check again on {reviveDue(r).replace(/^Due now \(planned /, '').replace(/\)$/, '')}. If our message now shows two ticks, tap They wrote back above so the desk reads the chat again.</p>
           </RStep> : <>
             {needSearch && <RStep no={nx()} t={r.level === 2 ? "Pick a trade and get today's Google Maps results" : "Get today's Google results"}>
-              {r.level === 2 && <div className="sd-quick">{TRADES.map(t => <button key={t.k} className={'small' + (trade?.k === t.k ? ' acc' : '')} onClick={() => { setTrade(t); setQ(t.k); setRes(null); }}>{t.en.charAt(0).toUpperCase() + t.en.slice(1)}</button>)}</div>}
-              {r.level !== 2 && <input value={q} onChange={e => { setQ(e.target.value); }} placeholder="What their customers search, e.g. kitchen cabinets" />}
+              {r.level === 2 && <div className="sd-quick">{TRADES.map(t => <button key={t.k} className={'small' + (trade?.k === t.k ? ' acc' : '')} onClick={() => { setTrade(t); setQ(t.k); setRes(savedFor(t.k)); }}>{t.en.charAt(0).toUpperCase() + t.en.slice(1)}</button>)}</div>}
+              {r.level !== 2 && <input value={q} onChange={e => { setQ(e.target.value); setRes(savedFor(e.target.value)); }} placeholder="What their customers search, e.g. kitchen cabinets" />}
               <div className="sd-quick"><button className="small acc" onClick={run} disabled={busy}>{res ? 'Search again' : 'Search now'}</button>{busy && <span className="sd-spin" />}</div>
-              {res && <p className="hint">{res.mode === 'web' ? 'Google' : 'Google Maps'} in {String(res.location || '').replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}: {names(res).map((x, i) => (i + 1) + '. ' + x).join('  ')}{res.found ? '. They are #' + res.found : ''}</p>}
+              {res && <p className="hint"><b>Search: "{res.query}".</b> {res.mode === 'web' ? 'Google' : 'Google Maps'} in {String(res.location || '').replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}: {names(res).map((x, i) => (i + 1) + '. ' + x).join('  ')}{res.found ? '. They are #' + res.found : ''}</p>}
             </RStep>}
             <RStep no={nx()} t="Check the message">
               {needSearch && !res ? <p className="sd-wait">Search first: the message uses today's real results.</p> : <>
@@ -1712,7 +1716,7 @@ function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: a
       <label className="sd-lmsel"><span>Only</span><select value={fx.flag || ''} onChange={e => setX('flag', e.target.value)}><option value="">Everyone</option><option value="waiting">Waiting for our reply</option><option value="missed">Missed call not returned</option><option value="revive">Revive touch due now</option><option value="site">Shared a website</option><option value="invoice">Has an invoice</option><option value="nonotes">Call with no notes</option></select></label>
       {nFx > 0 && <button className="small" onClick={() => setFx({})}>Clear filters</button>}
     </div>}
-    <p className="hint">{list.length} of {tot} leads shown{sort !== 'urgent' ? ', ' + (SORTS.find(x => x[0] === sort)?.[1] || '').toLowerCase() + (asc ? ' (reversed)' : '') : ''}.</p>
+    <p className="hint">{view === 'table' ? 'Click a column name to sort by it, again to reverse. Scroll sideways for more columns. ' : ''}{list.length} of {tot} leads shown{sort !== 'urgent' ? ', ' + (SORTS.find(x => x[0] === sort)?.[1] || '').toLowerCase() + (asc ? ' (reversed)' : '') : ''}.</p>
     {view === 'table' ? (
       <div className="sd-tablewrap"><table className="sd-ltable">
         <thead><tr>{head('name', 'Lead')}{head('stage', 'Stage')}{head('prob', 'Chance')}{head('newest', 'First contact')}{head('them', 'Last from them')}{head('active', 'Last activity')}{head('state', 'Place')}{head('lang', 'Lang')}{head('know', 'We know')}<th>Our last message</th>{head('next', 'Next step')}{head('owner', 'Salesperson')}{head('value', 'Billed / paid')}</tr></thead>
