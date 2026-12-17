@@ -79,6 +79,16 @@ with the competitor, then the plan and one clear next step. Each scene has `img`
 (the voice, written for the owner by name, warm and specific). Scenes are cached, so fixing one scene re-renders only it.
 Look at stills from the busiest moments before uploading.
 
+Tone for the video and the report (Manav, 17 Dec 2026). A lead comes to us because they are missing from Google and AI
+answers, so the material must not keep telling them so. Be direct and honest, but say each absence once, with its number,
+at the moment it is proven ("we checked six of your products; you are not in Google's top ten for any of them"). After that,
+speak about what buyers see and why, and land every problem scene on the fix or on how close they are. Open with what
+genuinely works. Name competitors as "who buyers find today", not as a ranking to shame the owner.
+  Repeating:  "SincPromo isn't there." ... "SincPromo was not one of them." ... "You are not in the top ten."
+  Better:     "Buyers who ask ChatGPT this today get seven names. Your Etsy reputation is strong enough to be one of
+               them once your own site carries it."  /  "G S J J ranks third with a page much like yours. The difference
+               Google sees is the review count, the structured data and the words on the page: all things we can fix."
+
 Upload files over 4.3 MB in chunks (Vercel caps a request at 4.5 MB): POST `desk_media_put` with `total=<bytes>` and
 `off=<byte offset>`, each chunk but the last a multiple of 700,000 bytes (4,200,000 works), passing back the `name` the
 first chunk returns; the last chunk returns the `url`. Then `addDocs`: "Free check PDF for <Business>: full SEO and AI
