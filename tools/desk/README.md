@@ -116,7 +116,7 @@ Every revive item carries a `msg` that works as words alone, because most quiet 
 
 ## Fiverr buyers: the Manav S brand (Manav, 17 Dec 2026)
 
-Manav pastes a Fiverr buyer's chat into the desk's Fiverr tab (owner only). The desk reads it and he taps what to make. The cloud maker gets open requests from `fd_pull` and attaches finished files with `fd_push` (same task token, same media upload with an empty `lead`).
+Manav or anyone on his team pastes a Fiverr buyer's chat into the desk's Fiverr tab (open to the whole team since 17 Dec 2026; only Manav can remove a buyer or change the case study library). The desk reads it and they tap what to make; the person who asked gets the phone notification when it is ready. The cloud maker gets open requests from `fd_pull` and attaches finished files with `fd_push` (same task token, same media upload with an empty `lead`).
 
 - `curl -s "https://seoseason.com/api/control?action=fd_pull&t=TOKEN"` gives `{buyers:[{id (Fiverr username), name, biz, site, market, lang, service, stage, summary, wants, budget, deadline, notes, chatTail, docs, asks:[{id, k (audit|video|image|case), what, at}]}], cases:[...]}`.
 - Attach: `fd_push` with base64url JSON `{"buyers":[{"id":"<username>","addDocs":[{title, kind, url, msg, msgEn, note}],"askDone":[{id, url, note}],"askFail":[{id, why}]}]}`.

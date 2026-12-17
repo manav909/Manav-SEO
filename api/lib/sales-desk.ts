@@ -1242,7 +1242,6 @@ async function fdAll(db: Db): Promise<Json[]> {
   return (data || []).map((r: any) => r.value).filter(Boolean).sort((a: Json, b: Json) => (Date.parse(b.updatedAt || "") || 0) - (Date.parse(a.updatedAt || "") || 0));
 }
 export async function fdPost(action: string, body: Json, who: { owner: boolean; email: string }, db: Db, res: VercelResponse) {
-  if (!who.owner) return res.status(200).json({ error: "The Fiverr desk is only for Manav." });
   if (action === "fd_list") return res.status(200).json({ ok: true, buyers: await fdAll(db), cases: ((await readKey(db, FD_CASES)) || { list: [] }).list });
   if (action === "fd_check") {
     const chat = String(body.chat || "").trim();
@@ -1267,6 +1266,7 @@ export async function fdPost(action: string, body: Json, who: { owner: boolean; 
     const id = fdSlug(body.id); const b = id ? await readKey(db, FD_PREFIX + id) : null;
     if (!b) return res.status(200).json({ error: "Buyer not found" });
     const p: Json = body.patch || {}; const now = nowIso();
+    if (p.remove === true && !who.owner) return res.status(200).json({ error: "Only Manav can remove a buyer" });
     if (p.remove === true) { await db.from("bd_settings").delete().eq("key", FD_PREFIX + id); return res.status(200).json({ ok: true, removed: id }); }
     if (p.ask && FD_KINDS.includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
       if (["pack", "audit", "video"].includes(p.ask.k) && !b.site && !/^https?:\/\//.test(String(p.ask.site || ""))) return res.status(200).json({ error: "A pack, audit or video needs their website. Add it first." });
@@ -1283,6 +1283,7 @@ export async function fdPost(action: string, body: Json, who: { owner: boolean; 
     return res.status(200).json({ ok: true, buyer: b });
   }
   if (action === "fd_case") {
+    if (!who.owner) return res.status(200).json({ error: "Only Manav can change the case study library" });
     const lib: Json = (await readKey(db, FD_CASES)) || { list: [] };
     if (body.remove) lib.list = (lib.list || []).filter((c: Json) => c.id !== body.remove);
     else {

@@ -1276,7 +1276,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
     { k: 'check', label: 'Check chat', ico: 'check' },
     { k: 'book', label: 'Playbook', ico: 'book' },
     { k: 'team', label: me.owner ? 'Dashboard' : 'Progress', ico: 'team' },
-    ...(me.owner ? [{ k: 'fiverr' as Tab, label: 'Fiverr (Manav S)', ico: 'fiverr' }] : []),
+    { k: 'fiverr' as Tab, label: 'Fiverr (Manav S)', ico: 'fiverr' },
   ];
   const openLead = leads.find(l => l.id === open) || null;
   const [mini, setMini] = useState(false);
@@ -1319,7 +1319,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
           {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
-          {state === 'ok' && tab === 'fiverr' && me.owner && <FiverrDesk say={say} start={fdOpen} />}
+          {state === 'ok' && tab === 'fiverr' && <FiverrDesk say={say} start={fdOpen} owner={!!me.owner} />}
           {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
         </div>
       </main>
@@ -1788,7 +1788,7 @@ const FD_SCOPE: [string, string][] = [
   ['One next step', 'Inside Fiverr only: reply here, or a custom offer.'],
 ];
 const FD_VOICE = 'Voice: US English, plain and confident, short sentences, contractions, numbers said the way Americans say them, no jargon without a five-word explanation, no hype, no "kindly" or "do the needful". Each finding said once, then turned into the opportunity. 3 to 5 minutes, sent under 15.5 MB.';
-function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }) {
+function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: string; owner: boolean }) {
   const [buyers, setBuyers] = useState<any[]>([]);
   const [cases, setCases] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1810,7 +1810,7 @@ function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }
   const save = async (id: string, patch: any, ok?: string) => { try { const j = await api('fd_save', { id, patch }); if (j.removed) { setBuyers(bs => bs.filter(x => x.id !== j.removed)); setOpen(''); } else put(j.buyer); if (ok) say(ok); return j.buyer; } catch (e: any) { say(e.message); } };
   const b = buyers.find(x => x.id === open);
   const shown = buyers.filter(x => !q || [x.id, x.name, x.biz, x.service, x.market].some(v => String(v || '').toLowerCase().includes(q.toLowerCase())));
-  if (b) return <FdBuyer b={b} save={save} say={say} onBack={() => setOpen('')} onPaste={() => { setInto(b.id); setOpen(''); }} />;
+  if (b) return <FdBuyer b={b} owner={owner} save={save} say={say} onBack={() => setOpen('')} onPaste={() => { setInto(b.id); setOpen(''); }} />;
   return (<>
     <div className="sd-row"><div><h1>Fiverr: Manav S</h1><p className="hint">Paste a buyer's Fiverr chat. Everything made here is branded Manav S and Fiverr-safe: no links, phone numbers or emails. Download the files and upload them in the Fiverr chat.</p></div></div>
     <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1836,11 +1836,11 @@ function FiverrDesk({ say, start }: { say: (s: string) => void; start?: string }
     <div className="sd-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div className="sd-row"><b style={{ flex: 1 }}>Case study library ({cases.length})</b><button className="small" onClick={() => setShowCases(v => !v)}>{showCases ? 'Hide' : 'Open'}</button></div>
       <p className="hint">Case studies are made only from projects you add here, with results you can prove. A client is named only if you tick it.</p>
-      {showCases && <FdCases cases={cases} setCases={setCases} say={say} />}
+      {showCases && <FdCases cases={cases} setCases={setCases} say={say} owner={owner} />}
     </div>
   </>);
 }
-function FdBuyer({ b, save, say, onBack, onPaste }: any) {
+function FdBuyer({ b, owner, save, say, onBack, onPaste }: any) {
   const [k, setK] = useState('pack');
   const [what, setWhat] = useState('');
   const [site, setSite] = useState(b.site || '');
@@ -1898,17 +1898,18 @@ function FdBuyer({ b, save, say, onBack, onPaste }: any) {
       <textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Anything agreed outside the chat, the price you offered, what they liked" />
       <button className="small" onClick={async () => { if (!note.trim()) return; await save(b.id, { note: note.trim() }, 'Note saved'); setNote(''); }}>Save note</button>
     </div>
-    <div className="sd-quick">{!rm ? <button className="small" onClick={() => setRm(true)}>Remove this buyer</button> : <><button className="small acc" onClick={() => save(b.id, { remove: true }, 'Buyer removed')}>Yes, remove {b.name || b.id} and everything made</button><button className="small" onClick={() => setRm(false)}>Cancel</button></>}</div>
+    {owner && <div className="sd-quick">{!rm ? <button className="small" onClick={() => setRm(true)}>Remove this buyer</button> : <><button className="small acc" onClick={() => save(b.id, { remove: true }, 'Buyer removed')}>Yes, remove {b.name || b.id} and everything made</button><button className="small" onClick={() => setRm(false)}>Cancel</button></>}</div>}
   </>);
 }
-function FdCases({ cases, setCases, say }: any) {
+function FdCases({ cases, setCases, say, owner }: any) {
   const blank = { label: '', named: false, client: '', industry: '', market: '', service: '', period: '', did: '', results: '', proof: '' };
   const [c, setC] = useState<any>(blank);
   const [busy, setBusy] = useState(false);
   const f = (k: string, ph: string, rows = 0) => rows ? <textarea rows={rows} value={c[k]} onChange={e => setC({ ...c, [k]: e.target.value })} placeholder={ph} /> : <input value={c[k]} onChange={e => setC({ ...c, [k]: e.target.value })} placeholder={ph} />;
   const add = async () => { setBusy(true); try { const j = await api('fd_case', { case: c }); setCases(j.cases); setC(blank); say('Project saved to the library'); } catch (e: any) { say(e.message); } setBusy(false); };
   return (<>
-    {cases.map((x: any) => <div key={x.id} className="sd-rstep" style={{ padding: 10 }}><div><b>{x.label}{x.named && x.client ? ' (' + x.client + ', named)' : ' (client not named)'}</b><span className="hint">{[x.industry, x.market, x.service, x.period].filter(Boolean).join(' \u00b7 ')}</span><span className="hint"><b>Results:</b> {x.results || 'none given'}</span><button className="small" onClick={async () => { const j = await api('fd_case', { remove: x.id }); setCases(j.cases); }}>Remove</button></div></div>)}
+    {cases.map((x: any) => <div key={x.id} className="sd-rstep" style={{ padding: 10 }}><div><b>{x.label}{x.named && x.client ? ' (' + x.client + ', named)' : ' (client not named)'}</b><span className="hint">{[x.industry, x.market, x.service, x.period].filter(Boolean).join(' \u00b7 ')}</span><span className="hint"><b>Results:</b> {x.results || 'none given'}</span>{owner && <button className="small" onClick={async () => { const j = await api('fd_case', { remove: x.id }); setCases(j.cases); }}>Remove</button>}</div></div>)}
+    {owner ? <>
     <b>Add a past project</b>
     {f('label', 'Short label, e.g. European nativity scene store')}
     <label className="sd-row" style={{ gap: 8 }}><input type="checkbox" checked={c.named} onChange={e => setC({ ...c, named: e.target.checked })} style={{ width: 'auto' }} /> The client agreed to be named</label>
@@ -1919,6 +1920,7 @@ function FdCases({ cases, setCases, say }: any) {
     {f('results', 'Results you can prove (numbers only if you have them in Search Console, Shopify or the client\u2019s own words)', 3)}
     {f('proof', 'Where the proof is, e.g. Search Console screenshot in Drive, repeat orders on Fiverr', 2)}
     <button className="small acc" onClick={add} disabled={busy}>Save project</button>
+    </> : <p className="hint">Only Manav adds or removes projects here, so every case study stays provable.</p>}
   </>);
 }
 
