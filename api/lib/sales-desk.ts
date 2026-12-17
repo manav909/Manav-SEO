@@ -51,6 +51,9 @@ const MADE = {
   video: "Video made for",
   planpdf: "as a PDF (1 page",
   kickoff: "Kick-off checklist for",
+  recheck: "Fresh Google check for",
+  aipick: "What ChatGPT recommends, for",
+  city3: "Who gets found in",
 };
 const STALE_DAYS = 14;
 function cityOf(l: Json): string { return String(l.place || "").split(/[,(]/)[0].trim(); }
@@ -88,7 +91,104 @@ export function needsFor(l: Json): Json[] {
     const pdfs = docs.filter((x) => String(x.title || "").includes(MADE.planpdf));
     if (!pdfs.length || (Date.parse(plan.at || "") || 0) > newest(pdfs)) add("planpdf", "pdf", "Their plan page as a one-page PDF, to keep with the invoice or forward.", pdfs.length > 0);
   }
+  /* Reviving a quiet lead: the material for the next touch, made a day ahead (see reviveFor) */
+  const rv = reviveFor(l);
+  if (rv && rv.need && Date.parse(rv.dueAt || "") - Date.now() < 36 * 36e5 && !out.some((n) => n.k === rv.need)) {
+    const k = rv.need as keyof typeof MADE; const ds = k === "city3" ? docs.filter((d) => String(d.title || "").startsWith(MADE.city3)) : has(MADE[k]);
+    const fresh = ds.length && Date.now() - newest(ds) < REVIVE_FRESH_DAYS * 864e5;
+    if (!fresh) {
+      const why = "Revive touch " + rv.touch + " (" + rv.title + "): " + rv.makeWhy;
+      if (k === "city3") out.push({ k, fmt: "png", lang, why, title: MADE.city3 + " " + (city || "their area") + ": 3 local searches" });
+      else add(k, k === "video" ? "mp4" : "png", why, ds.length > 0);
+    }
+  }
   return out.map((n) => ({ ...n, url: n.k === "planpdf" ? (docs.find((d) => /seoseason\.com\/for\//.test(String(d.url || ""))) || {}).url : undefined, site: site || undefined, biz, city, place: l.place || "" }));
+}
+/* ── Reviving quiet leads ──
+   Two things decide the next touch. What we know: level 4 their website, 3 their trade and city, 2 their city only (from the
+   profile or area code), 1 nothing. How they react on WhatsApp: not delivered, delivered but not opened, read with no reply,
+   or replied before and went quiet. Every touch takes a new angle (something real about them, what ChatGPT tells their
+   customers, a reason that fits this week, a polite close), then one check-in a month with a new finding. Pictures and videos
+   go only to leads who have written back (Manav, 16 Dec): the others get the same finding in words, picture offered. */
+const REVIVE_GAP = [2, 3, 5, 7, 30];
+const REVIVE_FRESH_DAYS = 10;
+const NOT_FIT = /shopper|job seeker|accidental|vendor|no business need|seller/i;
+const US_QUIET_DAYS = ["12-24", "12-25", "12-31", "01-01", "07-04", "11-26"];
+function tzOffsetMin(tz: string, at: number): number {
+  try {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(new Date(at)).find((x) => x.type === "timeZoneName");
+    const m = /GMT([+-])(\d{2}):?(\d{2})?/.exec(String(p?.value || "")); if (!m) return 0;
+    return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0));
+  } catch { return -300; }
+}
+/* 10:30 am their time on the first good day (Mon to Sat, no US holiday) on or after the given moment */
+function goodLocalMorning(from: number, tz: string): number {
+  for (let i = 0; i < 10; i++) {
+    const off = tzOffsetMin(tz, from + i * 864e5);
+    const local = new Date(from + i * 864e5 + off * 6e4);
+    const md = String(local.getUTCMonth() + 1).padStart(2, "0") + "-" + String(local.getUTCDate()).padStart(2, "0");
+    if (local.getUTCDay() === 0 || US_QUIET_DAYS.includes(md)) continue;
+    const t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 10, 30) - off * 6e4;
+    if (t >= from) return t;
+  }
+  return from;
+}
+const STATE_TZ: Record<string, string> = { AL: 'America/Chicago', AK: 'America/Anchorage', AZ: 'America/Phoenix', AR: 'America/Chicago', CA: 'America/Los_Angeles', CO: 'America/Denver', CT: 'America/New_York', DE: 'America/New_York', FL: 'America/New_York', GA: 'America/New_York', HI: 'Pacific/Honolulu', ID: 'America/Boise', IL: 'America/Chicago', IN: 'America/Indiana/Indianapolis', IA: 'America/Chicago', KS: 'America/Chicago', KY: 'America/New_York', LA: 'America/Chicago', ME: 'America/New_York', MD: 'America/New_York', MA: 'America/New_York', MI: 'America/Detroit', MN: 'America/Chicago', MS: 'America/Chicago', MO: 'America/Chicago', MT: 'America/Denver', NE: 'America/Chicago', NV: 'America/Los_Angeles', NH: 'America/New_York', NJ: 'America/New_York', NM: 'America/Denver', NY: 'America/New_York', NC: 'America/New_York', ND: 'America/Chicago', OH: 'America/New_York', OK: 'America/Chicago', OR: 'America/Los_Angeles', PA: 'America/New_York', RI: 'America/New_York', SC: 'America/New_York', SD: 'America/Chicago', TN: 'America/Chicago', TX: 'America/Chicago', UT: 'America/Denver', VT: 'America/New_York', VA: 'America/New_York', WA: 'America/Los_Angeles', WV: 'America/New_York', WI: 'America/Chicago', WY: 'America/Denver', DC: 'America/New_York' };
+const REGION_TZ: [RegExp, string][] = [[/virginia/i, 'America/New_York'], [/california/i, 'America/Los_Angeles'], [/florida panhandle/i, 'America/Chicago'], [/florida/i, 'America/New_York'], [/texas/i, 'America/Chicago'], [/new york/i, 'America/New_York']];
+function leadTzOf(l: Json): string {
+  if (/^[A-Za-z_]+\/[A-Za-z_\/]+$/.test(String(l.tz || ""))) return String(l.tz);
+  const p = String(l.place || "") + " " + String(l.biz || "");
+  const m = p.match(/,\s*([A-Z]{2})\b/); if (m && STATE_TZ[m[1]]) return STATE_TZ[m[1]];
+  for (const [re, tz] of REGION_TZ) if (re.test(p)) return tz;
+  return "America/New_York";
+}
+export function reviveFor(l: Json): Json | null {
+  const st = String(l.stage || "new");
+  if (["lost", "won", "invoice", "new"].includes(st) || NOT_FIT.test(String(l.biz || ""))) return null;
+  if (l.waiting === "us") return null;
+  const lastUs = Date.parse(l.lastUsAt || "") || 0, lastThem = Date.parse(l.lastLeadAt || "") || 0;
+  if (!lastUs || lastThem > lastUs) return null;
+  const chat: Json[] = Array.isArray(l.chat) ? l.chat : [];
+  const realThem = (m: Json) => m.f === "them" && !/^\[(missed )?(voice|video) call/i.test(String(m.t || ""));
+  const firstUs = chat.findIndex((m) => m.f === "us");
+  const replied = chat.length ? firstUs >= 0 && chat.slice(firstUs + 1).some(realThem) : !!(l.biz || l.site);
+  let lastThemIdx = -1; chat.forEach((m, i) => { if (realThem(m)) lastThemIdx = i; });
+  const dayOf = (m: Json) => { const t = Date.parse(m.at || ""); return t ? new Date(t).toISOString().slice(0, 10) : String(m.w || "").replace(/,.*$/, ""); };
+  const days = new Set(chat.slice(lastThemIdx + 1).filter((m) => m.f === "us").map(dayOf).filter(Boolean));
+  /* the first day after their last message is our answer (or our opener), not a revival touch */
+  const touches = Math.max(0, days.size - 1);
+  const site = /^https?:\/\//.test(String(l.site || ""));
+  const trade = bizName(l) || String(l.niche || "").slice(0, 60), city = cityOf(l);
+  const level = site ? 4 : trade && city ? 3 : city ? 2 : 1;
+  const know = level === 4 ? "Their website" + (trade ? " and business (" + trade + ")" : "") + (city ? ", " + city : "")
+    : level === 3 ? trade + " in " + city : level === 2 ? "Only their area: " + city : "Nothing yet (no business, city or website)";
+  const os = String(l.ourStatus || "");
+  const reach = os === "sent" ? "notdelivered" : os === "delivered" ? "unopened" : replied ? "quiet" : os === "read" ? "readnoreply" : "unknown";
+  const reachTxt = { notdelivered: "Our last message has one grey tick: it has not reached their phone.", unopened: "Delivered but not opened: they see only the first line in their chat list.", readnoreply: "They read us" + (l.readAt ? " (" + new Date(l.readAt).toUTCString().slice(5, 11) + ")" : "") + " but never wrote back: they did not see it was about them.", quiet: "They talked to us before, then went quiet: a new reason brings them back.", unknown: "We have not seen whether they read us yet." }[reach];
+  const step = Math.min(touches, 4);
+  const tz = leadTzOf(l);
+  let due = goodLocalMorning(lastUs + REVIVE_GAP[step] * 864e5, tz);
+  const media = replied;
+  const words = media ? "Send the picture or video with the words below." : "Words only: they have not written back, so no picture, link or file. Put the finding in the first line (that is what shows in their chat list) and offer the picture.";
+  const angles = [
+    level === 4 ? { k: "finding", title: "A fresh look at their own Google results", how: "Search Google today for their main service in their market. Tell them who is on top, by name, and where they are. One question at the end.", need: "recheck", makeWhy: "today's Google results for their main service, competitors marked, and the finding in words" }
+      : level === 3 ? { k: "finding", title: "Who Google Maps shows first in " + city, how: "Search Google Maps for " + trade + " in " + city + ". Name the top 3 and say whether they are there. Ask if they want the picture.", need: "maps", makeWhy: "the Google Maps top results for their trade and city today, with the finding in words" }
+      : level === 2 ? { k: "finding", title: "Who gets found in " + city, how: "Show who Google puts first in " + city + " for three common local trades, then ask one easy question: which one is closest to their business?", need: "city3", makeWhy: "three local Google searches in their city, so they tell us their trade" }
+      : { k: "finding", title: "One easy question", how: "We know nothing about them yet. Ask one easy question they can answer in two words: what is your business and which city? Promise the free check in return.", need: "", makeWhy: "" },
+    level >= 3 ? { k: "ai", title: "What ChatGPT tells their customers", how: "Ask ChatGPT for the best " + (trade || "business like theirs") + " in " + (city || "their area") + ". Tell them who it named and whether they were in it. AI answers are new to most owners, so this gets read.", need: "aipick", makeWhy: "ChatGPT's answer for the best business of their kind in their city, with the finding in words" }
+      : { k: "proof", title: "A short story of a similar business", how: "Share how we helped a local business like the ones in their area (the Experience collection). Words first; offer the PDF.", need: "", makeWhy: "" },
+    { k: "season", title: "A reason that fits this week", how: "Use something true about this week for US local businesses (holiday hours, January bookings, a Google change). One line, one yes or no question.", need: "", makeWhy: "" },
+    { k: "close", title: "Polite close", how: "Ask if they want you to close their file or check back in January. Owners often answer this one. If they say later, set the date they give.", need: "", makeWhy: "" },
+    { k: "monthly", title: "Monthly check-in with something new", how: "Once a month only, and only with a new real finding about them (refresh the first angle). Stop if they say no or ask us to stop.", need: level === 4 ? "recheck" : level === 3 ? "maps" : level === 2 ? "city3" : "", makeWhy: "a fresh version of their first finding" },
+  ];
+  const a = angles[step];
+  let wait = "";
+  if (reach === "notdelivered") {
+    if (Date.now() - lastUs < 7 * 864e5) { wait = "Send nothing new until our last message shows two ticks (their phone may be off or the number new)."; due = goodLocalMorning(lastUs + 7 * 864e5, tz); }
+    else wait = "One grey tick for a week: send one short text. If it is still one tick by day 14, close them as unreachable.";
+  }
+  const blocker = (l.notes || []).some((n: any) => /no notes were written/i.test(String(n.text || n))) ? "A call happened with no notes. Write what was said first, or the next message may repeat or contradict the call." : "";
+  return { level, know, reach, reachTxt, replied, touch: step + 1, of: 4, angle: a.k, title: a.title, how: a.how, words: reach === "unopened" ? "Words only. They do not open us yet, so the first line must carry their city or business name in under 12 words." : words, media, need: wait && Date.now() - lastUs < 7 * 864e5 ? "" : a.need, makeWhy: a.makeWhy, dueAt: new Date(due).toISOString(), wait, blocker, tz };
 }
 /* One line per thing sent: from a Send tap on the desk, or seen in the chat by the scan. */
 function addSent(lead: Json, items: any[], by: string, via: string) {
@@ -430,7 +530,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
         .sort((a: any, b: any) => Number(b.onDesk) - Number(a.onDesk) || String(a.name).localeCompare(String(b.name)));
     } catch { /* team list is optional */ }
     let pushKey = ""; try { pushKey = (await vapid(db)).pub; } catch { /* push is optional */ }
-    return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, needs: needsFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
+    return res.status(200).json({ pushKey, leads: leads.map((l) => ({ ...l, needs: needsFor(l), revive: reviveFor(l) })), meta: meta || {}, me: { email: who.email, owner: who.owner }, team, staff });
   }
 
   if (action === "desk_act") {
@@ -553,7 +653,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       if (p.sentAt && !acts.some((a) => a.kind === "sent")) acts.push({ kind: "sent", lead: id, what: "Sent the suggested message" });
       await actLog(db, by, acts);
     } catch { /* the log never blocks the save */ }
-    return res.status(200).json({ ok: true, lead: { ...lead, needs: needsFor(lead) } });
+    return res.status(200).json({ ok: true, lead: { ...lead, needs: needsFor(lead), revive: reviveFor(lead) } });
   }
 
   if (action === "desk_add") {
@@ -914,7 +1014,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const leads = await allLeads(db);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), asks: (l.asks || []).filter((a: any) => a.status === "open" && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => a.status === "open" && a.k === "help").map((a: any) => ({ id: a.id, what: a.what, by: a.by, at: a.at })) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => a.status === "open" && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => a.status === "open" && a.k === "help").map((a: any) => ({ id: a.id, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }

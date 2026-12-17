@@ -324,7 +324,7 @@ function pickFor0(meta: any, l: Lead): { items: any[]; note: string } {
   return { items: out, note: known ? '' : 'Send it with one question: what business do you run, and in which city?' };
 }
 /* What the maker task will make for this lead next, and when it runs (11:07 am and 7:07 pm India time). */
-const NEED_LBL: Record<string, string> = { maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF' };
+const NEED_LBL: Record<string, string> = { recheck: 'Fresh Google check picture', aipick: 'ChatGPT answer picture', city3: 'Who gets found in their city (picture)', maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF' };
 /* The cloud maker runs every 2 hours at 7 minutes past (India time: 12:07 am, 2:07 am ... 10:07 pm). */
 function nextMakerRun(): string {
   const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -342,6 +342,28 @@ function nextCoachRun(): string {
 }
 /* Make invoice (17 Dec 2026): a US-style invoice PDF with the scope on page 2, numbered by the desk, put first in
    "Show or send" with the message to send. Mark paid makes the receipt and marks the lead won. */
+/* Reviving a quiet lead: what we know, how they react to us, and the next touch (planned by the desk, see reviveFor) */
+const LEVEL_TXT = ['', 'We know nothing yet', 'We know their area', 'We know their trade and city', 'We know their website'];
+function ReviveBox({ l }: { l: Lead }) {
+  const r = l.revive; if (!r) return null;
+  const due = Date.parse(r.dueAt || '');
+  const fmt = (tz: string) => { try { return new Date(due).toLocaleString('en-US', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+  const late = due && due < Date.now();
+  const made = (Array.isArray(l.docs) ? l.docs : []).find((d: any) => r.need && String(d.title || '').startsWith(({ recheck: 'Fresh Google check for', aipick: 'What ChatGPT recommends, for', city3: 'Who gets found in', maps: 'Google Maps picture for' } as any)[r.need] || '\u0000'));
+  return (
+    <div className="sd-box sd-revive">
+      <div className="sd-lbl">Revive plan <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Touch {Math.min(r.touch, 4)} of 4{r.touch > 4 ? ', then monthly' : ''}</span></div>
+      <p className="w"><b>{r.title}</b></p>
+      {r.blocker && <p className="sd-wait">{r.blocker}</p>}
+      {r.wait ? <p className="sd-wait">{r.wait}</p> : <p><b>{late ? 'Due now' : 'Send'}:</b> {late ? 'it was due ' + ago(r.dueAt) + '. Send at their next morning or evening.' : fmt(r.tz) + ' their time (' + fmt('Asia/Kolkata') + ' India)'}</p>}
+      <div className="sd-revrow"><span>{LEVEL_TXT[r.level]}</span><b>{r.know}</b></div>
+      <div className="sd-revrow"><span>How they react</span><b>{r.reachTxt}</b></div>
+      <p><b>How:</b> {r.how}</p>
+      <p className="sd-tip">{r.words}</p>
+      {r.need && (made ? <p className="hint">Ready for this touch: {made.title}. It is in Show or send below, with its message.</p> : <p className="hint">The material for this touch ({NEED_LBL[r.need] || r.need}) is made the day before it is due, by the {nextMakerRun()} run.</p>)}
+    </div>
+  );
+}
 function InvoiceBox({ l, save }: { l: Lead; save: any }) {
   const invs: any[] = Array.isArray(l.invoices) ? l.invoices : [];
   const bizName = String(l.biz || '').split(/[(:,]/)[0].trim();
@@ -1234,7 +1256,7 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
                     <span className="m">
                       <span className="n"><span className="nm">{nameOf(l)}</span><span className="d4 mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="es">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
                       <span className="s">{u.why}{l.ourStatus === 'read' && l.waiting !== 'us' ? ' Read' + (l.readAt ? ' ' + ago(l.readAt) : '') + ', no reply.' : l.ourStatus === 'sent' ? ' Not delivered yet.' : ''}{(() => { const t = theirTime(l); return t && t.tone === 'bad' ? ' Night there.' : ''; })()}</span>
-                      <span className="s2">{m.text}</span>
+                      {l.revive && !l.revive.wait && <span className="s"><b>Revive {Math.min(l.revive.touch, 4)}/4:</b> {l.revive.title}</span>}<span className="s2">{m.text}</span>
                     </span>
                   </button>
                   <div className="sd-tact">
@@ -1291,6 +1313,8 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
       </div>
 
       <div className={'sd-why ' + u.tone}><span>{u.why}</span></div>
+
+      <ReviveBox l={l} />
 
       {(ck?.win || l.ai?.win || l.ai?.next) && (
         <div className="sd-win">

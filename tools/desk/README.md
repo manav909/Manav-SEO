@@ -95,3 +95,21 @@ Upload files over 4.3 MB in chunks (Vercel caps a request at 4.5 MB): POST `desk
 first chunk returns; the last chunk returns the `url`. Then `addDocs`: "Free check PDF for <Business>: full SEO and AI
 audit (N pages)" and "Video made for <Business>: live audit walkthrough (N min)", each with `when` and `msg`; addDocs
 sends the team a phone notification ("Ready to send to ...").
+
+## Reviving quiet leads (Manav, 17 Dec 2026)
+
+The desk plans every quiet lead (`revive` on each lead in desk_pull, planned by `reviveFor` in api/lib/sales-desk.ts). Two things decide the touch:
+
+- What we know: level 4 their website, 3 their trade and city, 2 their city only, 1 nothing.
+- How they react: one grey tick (not delivered), delivered but not opened, read with no reply, or replied before and went quiet.
+
+Touches, each a new angle: 1 something real about them, 2 what ChatGPT tells their customers (levels 3 and 4) or a short story of a similar business (levels 1 and 2), 3 a reason that fits this week, 4 a polite close ("close your file or check back in January?"), then once a month only with a new finding. Waits: 2, 3, 5, 7, then 30 days, at 10:30 am their time, never on a Sunday or a US holiday.
+
+The material for the next touch shows up in `needs` a day before it is due. Make it like this:
+
+- `recheck` (level 4): run today's Google search for their main product or service in their market (serp_shot.py, US location), mark them and the top 3 with `--mark`. Title "Fresh Google check for <business>: <search words>". Also check one AI answer if it adds something.
+- `maps` (level 3): today's Google Maps results for their trade in their city, top results marked.
+- `aipick` (levels 3 and 4): ask ChatGPT (or Google's AI answer) "best <trade> in <city>" or the buyer's own question, screenshot the answer, mark the names. Title "What ChatGPT recommends, for <business>: <question>".
+- `city3` (level 2): one picture with the Google Maps top 3 for three common local trades in their city (pick trades that match our ads: roofing, HVAC, plumbing, unless their profile hints otherwise). Title "Who gets found in <city>: 3 local searches".
+
+Every revive item carries a `msg` that works as words alone, because most quiet leads never wrote back and the desk sends them words only. Put the finding in the first line with real names ("Searched 'roofer Orlando' on Google today: ABC Roofing, XYZ and Sunshine are the top 3."), say where they stand, end with one easy question and offer the picture ("Want the screenshot?"). Under 45 words. Spanish leads: Spanish msg plus `msgEn`. The `when` says "Revive touch N: send <day> 10:30 am their time". Never invent a ranking: say only what the search showed today, with the date.
