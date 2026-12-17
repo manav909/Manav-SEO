@@ -344,6 +344,8 @@ function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
   const [k, setK] = useState('');
   const [what, setWhat] = useState('');
   const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState('');
+  const ai: any = (l as any).ai || {};
   const asks: any[] = (Array.isArray(l.asks) ? l.asks : []).filter((a: any) => a.status !== 'cancelled').slice(-6).reverse();
   const help = k === 'help';
   const send = async () => { setBusy(true); const r = await save(l.id, { ask: { k, what: help && !what.trim() ? '' : what } }, help ? 'Requested. Their chat is read at ' + nextCoachRun() + ' (needs the laptop on)' : 'Requested. Ready after the ' + nextMakerRun() + ' run'); setBusy(false); if (r) { setK(''); setWhat(''); } };
@@ -359,7 +361,8 @@ function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
       </>}
       {asks.length > 0 && <ul className="sd-asks">{asks.map((a: any) => <li key={a.id} className={a.status}>
         <span className={'sd-chip ' + (a.status === 'done' ? 'ok' : a.status === 'failed' ? 'bad' : 'run')}>{a.status === 'done' ? 'Ready' : a.status === 'failed' ? 'Could not make' : 'Requested'}</span>
-        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : a.k === 'help' ? 'Chat help' : 'Video'}:</b> {a.what}{a.k === 'help' && a.status === 'done' && a.note ? <><br /><b>Answer:</b> {a.note}</> : null}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? (a.k === 'help' ? '' : '. It is in Show or send above.') : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
+        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : a.k === 'help' ? 'Chat help' : 'Video'}:</b> {a.what}{a.k === 'help' && a.status === 'done' && a.note ? <><br /><b>What they want:</b> {a.note}</> : null}
+          {a.k === 'help' && a.status === 'done' && ai.msg ? <span className="sd-helpmsg"><b>Reply to send now</b><span style={{ display: 'block', whiteSpace: 'pre-wrap', margin: '6px 0', padding: '10px 12px', borderRadius: 10, background: 'rgba(37,211,102,.08)', border: '1px solid rgba(37,211,102,.35)' }}>{ai.msg}</span>{ai.msgEn ? <span className="hint" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>In English: {ai.msgEn}</span> : null}<button className="small acc" onClick={() => copy(ai.msg, (m: string) => { setFlash(m); setTimeout(() => setFlash(''), 2000); })}><Ico n="copy" s={15} /> Copy the reply</button>{flash ? <span className="hint"> {flash}</span> : null}</span> : null}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? (a.k === 'help' ? '' : '. It is in Show or send above.') : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
         {a.status === 'open' && (me?.owner || a.by === me?.email) && <button className="small ghost" onClick={() => save(l.id, { askCancel: a.id }, 'Request cancelled')} aria-label="Cancel"><Ico n="close" s={15} /></button>}
       </li>)}</ul>}
     </div>
