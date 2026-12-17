@@ -498,7 +498,10 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.done !== undefined && Array.isArray(p.done)) lead.done = p.done.slice(0, 20).map((x: any) => Number(x) || 0);
     if (p.sentAt) { lead.lastUsAt = nowIso(); lead.waiting = "lead"; lead.missedCall = false; pushLog(lead, by, "Sent the suggested message"); }
     /* Requests from the team: a video, PDF or picture about anything for this lead, made in the cloud by the maker task */
-    if (p.ask && ["video", "pdf", "image"].includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
+    /* "help" (17 Dec 2026): read their latest WhatsApp chat and tell the team what they want and what to reply. Only the
+       Chrome WhatsApp coach can read WhatsApp, so these go to it (desk_pull "helps"), never to the cloud maker. */
+    if (p.ask && String(p.ask.k) === "help" && !String(p.ask.what || "").trim()) p.ask.what = "Read the latest chat and tell me what they want and what to reply";
+    if (p.ask && ["video", "pdf", "image", "help"].includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
       const asks: Json[] = Array.isArray(lead.asks) ? lead.asks : [];
       asks.push({ id: createHash("sha256").update(id + Date.now() + Math.random()).digest("hex").slice(0, 10), k: p.ask.k, what: clip(p.ask.what, 600), by, at: nowIso(), status: "open" });
       lead.asks = asks.slice(-30); pushLog(lead, by, "Asked for a " + p.ask.k + ": " + clip(p.ask.what, 100));
@@ -842,7 +845,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const leads = await allLeads(db);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), asks: (l.asks || []).filter((a: any) => a.status === "open").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), asks: (l.asks || []).filter((a: any) => a.status === "open" && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => a.status === "open" && a.k === "help").map((a: any) => ({ id: a.id, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }
@@ -903,7 +906,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
       if (Array.isArray(raw.sent)) addSent(lead, raw.sent.slice(0, 20), "coach", "chat");
-      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { readyAsks.push({ l: lead, a }); a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, 300); } }
+      if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { readyAsks.push({ l: lead, a }); a.status = "done"; a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, a.k === "help" ? 900 : 300); } }
       if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a) { a.status = "failed"; a.doneAt = nowIso(); a.note = clip(d.why, 300); } }
       if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
       lead.updatedAt = nowIso();
@@ -955,7 +958,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const n = r1.d.length;
         pushed += await notify(db, forLead(l), { title: "Ready to send to " + leadName(l), body: (n === 1 ? clip(r1.d[0].title, 120) : n + " new items: " + clip(r1.d.map((d: any) => d.title).join("; "), 120)) + ". Tap to see it on their card.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "event" });
       }
-      for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: "Ready: what you asked for " + leadName(r0.l), body: clip(r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
+      for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: (r0.a.k === "help" ? "Chat read: " : "Ready: what you asked for ") + leadName(r0.l), body: clip(r0.a.k === "help" ? (r0.a.note || r0.a.what) : r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
     } catch { /* a failed notification never blocks saving */ }
     return res.status(200).json({ ok: true, saved, pages, pushed, rejected, at: nowIso() });
   }

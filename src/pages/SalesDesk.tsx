@@ -178,7 +178,7 @@ const PATHS: Record<string, string> = {
   close: 'M6 6l12 12M18 6L6 18',
   down: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
-  ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z',  ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 function Ico({ n, s = 22 }: { n: string; s?: number }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={PATHS[n] || ''} /></svg>;
@@ -333,26 +333,33 @@ function nextMakerRun(): string {
   h = h % 24; const ap = h < 12 ? 'am' : 'pm'; const hh = h % 12 || 12;
   return hh + ':07 ' + ap + ' India time';
 }
-const ASK_K: [string, string, string][] = [['video', 'Video', 'e.g. A 1-minute video showing how their competitors on Google Maps get more reviews'], ['pdf', 'PDF', 'e.g. A one-page PDF with the price and what is included, for his partner'], ['image', 'Picture', 'e.g. A picture comparing their website with the top competitor in their city']];
+const ASK_K: [string, string, string][] = [['video', 'Video', 'e.g. A 1-minute video showing how their competitors on Google Maps get more reviews'], ['pdf', 'PDF', 'e.g. A one-page PDF with the price and what is included, for his partner'], ['image', 'Picture', 'e.g. A picture comparing their website with the top competitor in their city'], ['help', 'Read chat and help', 'e.g. He asked about the price and a call. What should I reply? (or leave empty)']];
+/* "Read chat and help" is done by the WhatsApp coach on Manav's laptop, which checks for these every hour at :17 from 9 am to 2 am India time */
+function nextCoachRun(): string {
+  const now = new Date(); const ist = new Date(now.getTime() + (330 + now.getTimezoneOffset()) * 60000);
+  for (let i = 0; i < 26; i++) { const t = new Date(ist); t.setMinutes(17, 0, 0); t.setHours(ist.getHours() + i); if (t <= ist) continue; const h = t.getHours(); if (h >= 9 || h <= 2) { const local = new Date(t.getTime() - (330 + now.getTimezoneOffset()) * 60000); return local.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } }
+  return 'next';
+}
 function AskBox({ l, save, me }: { l: Lead; save: any; me: any }) {
   const [k, setK] = useState('');
   const [what, setWhat] = useState('');
   const [busy, setBusy] = useState(false);
   const asks: any[] = (Array.isArray(l.asks) ? l.asks : []).filter((a: any) => a.status !== 'cancelled').slice(-6).reverse();
-  const send = async () => { setBusy(true); const r = await save(l.id, { ask: { k, what } }, 'Requested. Ready after the ' + nextMakerRun() + ' run'); setBusy(false); if (r) { setK(''); setWhat(''); } };
+  const help = k === 'help';
+  const send = async () => { setBusy(true); const r = await save(l.id, { ask: { k, what: help && !what.trim() ? '' : what } }, help ? 'Requested. Their chat is read at ' + nextCoachRun() + ' (needs the laptop on)' : 'Requested. Ready after the ' + nextMakerRun() + ' run'); setBusy(false); if (r) { setK(''); setWhat(''); } };
   return (
     <div className="sd-ask">
       <div className="sd-lbl">Ask for something new</div>
-      <div className="sd-seg3">{ASK_K.map(([kk, lbl]) => <button key={kk} className={k === kk ? 'on' : ''} onClick={() => setK(k === kk ? '' : kk)}><Ico n={kk === 'image' ? 'image' : kk === 'video' ? 'video' : 'doc'} s={17} /> {lbl}</button>)}</div>
+      <div className="sd-seg3">{ASK_K.map(([kk, lbl]) => <button key={kk} className={k === kk ? 'on' : ''} onClick={() => setK(k === kk ? '' : kk)}><Ico n={kk === 'image' ? 'image' : kk === 'video' ? 'video' : kk === 'help' ? 'chat' : 'doc'} s={17} /> {lbl}</button>)}</div>
       {k && <>
         <textarea rows={3} value={what} onChange={e => setWhat(e.target.value)} placeholder={'What should it show or explain? ' + (ASK_K.find(x => x[0] === k)?.[2] || '')} />
         {l.lang === 'ES' && <p className="hint">It will be in Spanish, with the English meaning for you.</p>}
-        <button className="acc" disabled={busy || what.trim().length < 8} onClick={send}>{busy ? 'Sending...' : 'Request this ' + (k === 'image' ? 'picture' : k)}</button>
-        <p className="hint">Made in the cloud from their chat, website and Google, with checked facts only. Ready after the {nextMakerRun()} run.</p>
+        <button className="acc" disabled={busy || (!help && what.trim().length < 8)} onClick={send}>{busy ? 'Sending...' : help ? 'Read their chat and help me' : 'Request this ' + (k === 'image' ? 'picture' : k)}</button>
+        <p className="hint">{help ? 'Their WhatsApp chat is read on Manav\'s laptop at ' + nextCoachRun() + ' (checked every hour, 9 am to 2 am India time; the laptop must be on). You get a notification, and what they want plus a reply to send appear here and in the message box.' : 'Made in the cloud from their chat, website and Google, with checked facts only. Ready after the ' + nextMakerRun() + ' run.'}</p>
       </>}
       {asks.length > 0 && <ul className="sd-asks">{asks.map((a: any) => <li key={a.id} className={a.status}>
         <span className={'sd-chip ' + (a.status === 'done' ? 'ok' : a.status === 'failed' ? 'bad' : 'run')}>{a.status === 'done' ? 'Ready' : a.status === 'failed' ? 'Could not make' : 'Requested'}</span>
-        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : 'Video'}:</b> {a.what}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? '. It is in Show or send above.' : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
+        <span><b>{a.k === 'image' ? 'Picture' : a.k === 'pdf' ? 'PDF' : a.k === 'help' ? 'Chat help' : 'Video'}:</b> {a.what}{a.k === 'help' && a.status === 'done' && a.note ? <><br /><b>Answer:</b> {a.note}</> : null}<br /><span className="hint">{String(a.by || '').split('@')[0]}, {ago(a.at)}{a.status === 'done' ? (a.k === 'help' ? '' : '. It is in Show or send above.') : a.status === 'failed' && a.note ? '. ' + a.note : ''}</span></span>
         {a.status === 'open' && (me?.owner || a.by === me?.email) && <button className="small ghost" onClick={() => save(l.id, { askCancel: a.id }, 'Request cancelled')} aria-label="Cancel"><Ico n="close" s={15} /></button>}
       </li>)}</ul>}
     </div>
