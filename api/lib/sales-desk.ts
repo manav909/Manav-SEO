@@ -144,7 +144,7 @@ function leadTzOf(l: Json): string {
 }
 export function reviveFor(l: Json): Json | null {
   const st = String(l.stage || "new");
-  if (["lost", "won", "invoice", "new"].includes(st) || NOT_FIT.test(String(l.biz || ""))) return null;
+  if (["lost", "won", "invoice", "new"].includes(st) || NOT_FIT.test(String(l.biz || "")) || l.reviveStopped) return null;
   if (l.waiting === "us") return null;
   const lastUs = Date.parse(l.lastUsAt || "") || 0, lastThem = Date.parse(l.lastLeadAt || "") || 0;
   if (!lastUs || lastThem > lastUs) return null;
@@ -156,7 +156,10 @@ export function reviveFor(l: Json): Json | null {
   const dayOf = (m: Json) => { const t = Date.parse(m.at || ""); return t ? new Date(t).toISOString().slice(0, 10) : String(m.w || "").replace(/,.*$/, ""); };
   const days = new Set(chat.slice(lastThemIdx + 1).filter((m) => m.f === "us").map(dayOf).filter(Boolean));
   /* the first day after their last message is our answer (or our opener), not a revival touch */
-  const touches = Math.max(0, days.size - 1);
+  const logged = (Array.isArray(l.revLog) ? l.revLog : []).filter((x: Json) => (Date.parse(x.at || "") || 0) > lastThem);
+  for (const x of logged) days.add(new Date(Date.parse(x.at)).toISOString().slice(0, 10));
+  const touches = Math.max(0, days.size - 1, logged.length);
+  const sentNow = logged.slice(-1)[0];
   const site = /^https?:\/\//.test(String(l.site || ""));
   const trade = bizName(l) || String(l.niche || "").slice(0, 60), city = cityOf(l);
   const level = site ? 4 : trade && city ? 3 : city ? 2 : 1;
@@ -188,7 +191,7 @@ export function reviveFor(l: Json): Json | null {
     else wait = "One grey tick for a week: send one short text. If it is still one tick by day 14, close them as unreachable.";
   }
   const blocker = (l.notes || []).some((n: any) => /no notes were written/i.test(String(n.text || n))) ? "A call happened with no notes. Write what was said first, or the next message may repeat or contradict the call." : "";
-  return { level, know, reach, reachTxt, replied, touch: step + 1, of: 4, angle: a.k, title: a.title, how: a.how, words: reach === "unopened" ? "Words only. They do not open us yet, so the first line must carry their city or business name in under 12 words." : words, media, need: wait && Date.now() - lastUs < 7 * 864e5 ? "" : a.need, makeWhy: a.makeWhy, dueAt: new Date(due).toISOString(), wait, blocker, tz };
+  return { level, know, reach, reachTxt, replied, touch: step + 1, of: 4, angle: a.k, title: a.title, how: a.how, words: reach === "unopened" ? "Words only. They do not open us yet, so the first line must carry their city or business name in under 12 words." : words, media, need: wait && Date.now() - lastUs < 7 * 864e5 ? "" : a.need, makeWhy: a.makeWhy, dueAt: new Date(due).toISOString(), wait, blocker, tz, trade, city, place: String(l.place || ""), site: site ? String(l.site) : "", log: logged.map((x: Json) => ({ touch: x.touch, angle: x.angle, at: x.at, by: x.by })), lastSent: sentNow ? sentNow.at : "" };
 }
 /* One line per thing sent: from a Send tap on the desk, or seen in the chat by the scan. */
 function addSent(lead: Json, items: any[], by: string, via: string) {
@@ -598,6 +601,22 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.followAt !== undefined) { lead.followAt = p.followAt ? clip(p.followAt, 40) : null; pushLog(lead, by, p.followAt ? "Follow-up set " + p.followAt : "Follow-up cleared"); }
     if (p.done !== undefined && Array.isArray(p.done)) lead.done = p.done.slice(0, 20).map((x: any) => Number(x) || 0);
     if (p.sentAt) { lead.lastUsAt = nowIso(); lead.waiting = "lead"; lead.missedCall = false; pushLog(lead, by, "Sent the suggested message"); }
+    /* Revive panel (17 Dec 2026): the team marks a revival touch as sent; the desk logs it and plans the next one */
+    if (p.reviveSent && typeof p.reviveSent === "object") {
+      const n = Math.max(1, Math.min(9, Number(p.reviveSent.touch) || 1));
+      const log: Json[] = Array.isArray(lead.revLog) ? lead.revLog : [];
+      log.push({ touch: n, angle: clip(p.reviveSent.angle, 20), msg: clip(p.reviveSent.msg, 600), pic: !!p.reviveSent.pic, at: nowIso(), by });
+      lead.revLog = log.slice(-20);
+      lead.lastUsAt = nowIso(); lead.waiting = "lead"; lead.ourStatus = ""; delete lead.readAt;
+      if (lead.stage === "new") { lead.stage = "follow"; lead.stageAt = nowIso(); lead.stageBy = by; }
+      const nx = reviveFor(lead); if (nx) lead.followAt = nx.dueAt;
+      pushLog(lead, by, "Revive touch " + n + " sent" + (nx ? ", next " + nx.dueAt.slice(0, 16).replace("T", " ") + " UTC" : ""));
+    }
+    if (p.reviveStop) {
+      if (lead.stage !== "lost") { lead.stage = "lost"; lead.stageAt = nowIso(); lead.stageBy = by; }
+      lead.followAt = null; lead.reviveStopped = clip(p.reviveStop, 200);
+      pushLog(lead, by, "Revive stopped: " + clip(p.reviveStop, 200));
+    }
     /* Requests from the team: a video, PDF or picture about anything for this lead, made in the cloud by the maker task */
     /* "help" (17 Dec 2026): read their latest WhatsApp chat and tell the team what they want and what to reply. Only the
        Chrome WhatsApp coach can read WhatsApp, so these go to it (desk_pull "helps"), never to the cloud maker. */

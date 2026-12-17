@@ -342,25 +342,151 @@ function nextCoachRun(): string {
 }
 /* Make invoice (17 Dec 2026): a US-style invoice PDF with the scope on page 2, numbered by the desk, put first in
    "Show or send" with the message to send. Mark paid makes the receipt and marks the lead won. */
-/* Reviving a quiet lead: what we know, how they react to us, and the next touch (planned by the desk, see reviveFor) */
-const LEVEL_TXT = ['', 'We know nothing yet', 'We know their area', 'We know their trade and city', 'We know their website'];
-function ReviveBox({ l }: { l: Lead }) {
+/* Reviving a quiet lead (Manav, 17 Dec 2026): its own panel with steps the team follows, a message built from today's
+   real Google results, and a tap that logs the touch and plans the next one. The plan comes from the desk (reviveFor). */
+const LEVEL_TXT = ['', 'What we know: nothing yet', 'What we know: their area only', 'What we know: their trade and city', 'What we know: their website'];
+const TRADES = [{ k: 'roofer', en: 'roofers', es: 'techos' }, { k: 'HVAC contractor', en: 'HVAC', es: 'aire acondicionado y calefacción' }, { k: 'plumber', en: 'plumbers', es: 'plomería' }];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function reviveDue(r: any) {
+  const due = Date.parse(r.dueAt || ''); if (!due) return '';
+  const f = (tz: string) => { try { return new Date(due).toLocaleString('en-US', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+  return due < Date.now() ? 'Due now (planned ' + f(r.tz) + ' their time)' : f(r.tz) + ' their time, ' + f('Asia/Kolkata') + ' India';
+}
+function names(res: any): string[] { return (res?.results || []).filter((x: any) => !x.pack || res.mode === 'web').slice(0, 3).map((x: any) => String(x.title || '').replace(/\s*[|:].*$/, '').slice(0, 40)); }
+function list3(n: string[], and: string) { return n.length > 1 ? n.slice(0, -1).join(', ') + ' ' + and + ' ' + n[n.length - 1] : (n[0] || ''); }
+/* The message for this touch, in English, and in Spanish for Spanish leads. Only facts from today's search or the desk library. */
+function reviveMsg(l: Lead, r: any, res: any, trade: any, pic: boolean): { text: string; en: string } {
+  const first = String(l.name || '').trim().split(/\s+/)[0] || '';
+  const hiEn = first && !/[0-9]/.test(first) ? 'Hi ' + first + '! ' : 'Hi! ', hiEs = first && !/[0-9]/.test(first) ? '¡Hola ' + first + '! ' : '¡Hola! ';
+  const city = r.city || 'your area';
+  const n = names(res); const top = (and: string) => list3(n, and);
+  const where = (es: boolean) => res && res.found ? (es ? 'tú apareces en el #' + res.found : 'you show at #' + res.found) : (es ? 'no te vi entre los 10 primeros' : "I didn't see you in the top 10");
+  const ask = (es: boolean) => pic ? (es ? 'Te mando la captura. ¿Quieres saber qué te subiría?' : 'Screenshot attached. Want to know what would move you up?') : (es ? '¿Te mando la captura?' : 'Want the screenshot?');
+  const month = new Date().getMonth(); const nextM = (month + 1) % 12;
+  const tEn = trade?.en || r.trade || 'your service', tEs = trade?.es || r.trade || 'tu servicio';
+  let en = '', es = '';
+  if (r.angle === 'finding' || r.angle === 'monthly') {
+    if (r.level === 1) { en = hiEn + "Quick one so I can help: what's your business, and which city are you in? I'll check how you show up on Google and Maps and send you the top 3 fixes, free."; es = hiEs + 'Una pregunta rápida para poder ayudarte: ¿qué negocio tienes y en qué ciudad estás? Reviso cómo apareces en Google y Maps y te mando los 3 arreglos principales, gratis.'; }
+    else if (!n.length) { en = ''; es = ''; }
+    else if (r.level === 2) { en = city + ' on Google Maps today, for ' + tEn + ': ' + top('and') + ' come up first. Is your business in ' + tEn + " or something else? Tell me and I'll check where you show up, free."; es = 'Hoy en Google Maps en ' + city + ', para ' + tEs + ': ' + top('y') + ' salen primero. ¿Tu negocio es de ' + tEs + ' o de otra cosa? Dime y reviso gratis dónde apareces.'; }
+    else if (r.level === 3) { en = 'Checked Google Maps in ' + city + ' today for ' + tEn + ': ' + top('and') + ' are the top 3, and ' + where(false) + '. ' + ask(false); es = 'Revisé hoy Google Maps en ' + city + ' para ' + tEs + ': ' + top('y') + ' son los 3 primeros, y ' + where(true) + '. ' + ask(true); }
+    else { const d = String(r.site || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]; en = 'I checked Google again today for "' + (res.query || tEn) + '": ' + top('and') + ' are the top 3, and ' + (res.found ? d + ' is at #' + res.found : d + " isn't in the top 10") + '. ' + ask(false); es = 'Revisé otra vez Google hoy para "' + (res.query || tEs) + '": ' + top('y') + ' son los 3 primeros, y ' + (res.found ? d + ' está en el #' + res.found : d + ' no está entre los 10 primeros') + '. ' + ask(true); }
+  } else if (r.angle === 'ai') {
+    if (!n.length) { en = ''; es = ''; }
+    else { en = "Quick fact: 72% of ChatGPT's local picks were in the Google Maps top 20 (Local Falcon, Nov 2026). For " + tEn + ' in ' + city + ', the top 3 there today are ' + top('and') + '. Want me to check where you stand?'; es = 'Dato rápido: el 72% de las recomendaciones locales de ChatGPT estaban en el top 20 de Google Maps (Local Falcon, nov 2026). Para ' + tEs + ' en ' + city + ', hoy los 3 primeros son ' + top('y') + '. ¿Reviso dónde estás tú?'; }
+  } else if (r.angle === 'proof') {
+    en = "We recently helped a local roofing company and other home service businesses show up on Google, Maps and ChatGPT and get steady calls. What's your business? I'll do a free check for you too."; es = 'Hace poco ayudamos a una empresa local de techos y a otros negocios de servicios a aparecer en Google, Maps y ChatGPT y recibir llamadas constantes. ¿Qué negocio tienes? Te hago una revisión gratis también.';
+  } else if (r.angle === 'season') {
+    if (month === 11) { en = 'Quick one before the holidays: people check Google for your hours before they call. Are your holiday hours set on your Google listing? I can check it for you, free.'; es = 'Una pregunta rápida antes de las fiestas: la gente revisa tu horario en Google antes de llamar. ¿Tienes tu horario de fiestas puesto en tu perfil de Google? Te lo reviso gratis.'; }
+    else { en = (month === 0 ? 'New year, quick check: ' : 'Quick check: ') + 'when someone in ' + city + " searches for what you do, do you show up? I can check it for free and send you the top 3 fixes."; es = (month === 0 ? 'Año nuevo, revisión rápida: ' : 'Revisión rápida: ') + 'cuando alguien en ' + city + ' busca lo que haces, ¿apareces? Te lo reviso gratis y te mando los 3 arreglos principales.'; }
+  } else if (r.angle === 'close') {
+    en = "I don't want to keep messaging if the timing isn't right. Should I close your file, or check back with you in " + MONTHS_EN[nextM] + '?'; es = 'No quiero seguir escribiéndote si no es buen momento. ¿Cierro tu solicitud o te escribo de nuevo en ' + MONTHS_ES[nextM] + '?';
+  }
+  return l.lang === 'ES' ? { text: es, en } : { text: en, en: '' };
+}
+function RStep({ no, t, children }: any) { return <li className="sd-rstep"><span className="no">{no}</span><div><b>{t}</b>{children}</div></li>; }
+function ReviveEntry({ l, onOpen }: { l: Lead; onOpen: () => void }) {
   const r = l.revive; if (!r) return null;
-  const due = Date.parse(r.dueAt || '');
-  const fmt = (tz: string) => { try { return new Date(due).toLocaleString('en-US', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
-  const late = due && due < Date.now();
-  const made = (Array.isArray(l.docs) ? l.docs : []).find((d: any) => r.need && String(d.title || '').startsWith(({ recheck: 'Fresh Google check for', aipick: 'What ChatGPT recommends, for', city3: 'Who gets found in', maps: 'Google Maps picture for' } as any)[r.need] || '\u0000'));
+  return <button className="sd-callbtn" style={{ borderLeftColor: 'var(--warn)' }} onClick={onOpen}><Ico n="send" s={20} /><span><b>Revive this lead: touch {Math.min(r.touch, 4)} of 4</b><small>{r.wait ? 'On hold: ' + r.wait : r.title + '. ' + reviveDue(r)}</small></span></button>;
+}
+function RevivePanel({ l, save, say, onCheck, onClose }: any) {
+  const r = l.revive;
+  const needSearch = r && !r.wait && r.level >= 2 && ['finding', 'monthly', 'ai'].includes(r.angle);
+  const today = new Date().toISOString().slice(0, 10);
+  const saved = (l.gchecks || []).find((g: any) => String(g.at || '').slice(0, 10) === today) || null;
+  const [trade, setTrade] = useState<any>(r && r.level === 2 ? TRADES[0] : null);
+  const [q, setQ] = useState<string>(r ? (r.level === 4 ? String(l.niche || r.trade || '') : r.level === 2 ? TRADES[0].k : String(l.niche || r.trade || '')) : '');
+  const [res, setRes] = useState<any>(saved);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [stopAsk, setStopAsk] = useState(false);
+  const [note, setNote] = useState('');
+  const built = r ? reviveMsg(l, r, res, trade || (q ? { en: q, es: q } : null), !!r.media) : { text: '', en: '' };
+  useEffect(() => { setMsg(built.text); }, [built.text]);
+  if (!r) return null;
+  const run = async () => {
+    if (!q.trim()) { say('Type what their customers search'); return; }
+    setBusy(true);
+    try {
+      const match = r.level === 4 ? String(r.site || '').replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : String(l.name || l.biz || '').split(/[,(]/)[0];
+      const j = await api('desk_serp', { q: q.trim(), loc: r.place || r.city, mode: r.level === 4 && r.angle !== 'ai' ? 'web' : 'maps', match, id: l.id });
+      setRes(j);
+    } catch (e: any) { say(e.message); }
+    setBusy(false);
+  };
+  const sent = async () => {
+    if (!msg.trim()) { say('There is no message yet: do the steps above first'); return; }
+    await save(l.id, { reviveSent: { touch: r.touch, angle: r.angle, msg: msg.trim(), pic: !!(r.media && res) } }, 'Touch ' + r.touch + ' saved. The next one is planned on the card.');
+    onClose();
+  };
+  let n = 0; const nx = () => ++n;
   return (
-    <div className="sd-box sd-revive">
-      <div className="sd-lbl">Revive plan <span className="hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Touch {Math.min(r.touch, 4)} of 4{r.touch > 4 ? ', then monthly' : ''}</span></div>
-      <p className="w"><b>{r.title}</b></p>
-      {r.blocker && <p className="sd-wait">{r.blocker}</p>}
-      {r.wait ? <p className="sd-wait">{r.wait}</p> : <p><b>{late ? 'Due now' : 'Send'}:</b> {late ? 'it was due ' + ago(r.dueAt) + '. Send at their next morning or evening.' : fmt(r.tz) + ' their time (' + fmt('Asia/Kolkata') + ' India)'}</p>}
-      <div className="sd-revrow"><span>{LEVEL_TXT[r.level]}</span><b>{r.know}</b></div>
-      <div className="sd-revrow"><span>How they react</span><b>{r.reachTxt}</b></div>
-      <p><b>How:</b> {r.how}</p>
-      <p className="sd-tip">{r.words}</p>
-      {r.need && (made ? <p className="hint">Ready for this touch: {made.title}. It is in Show or send below, with its message.</p> : <p className="hint">The material for this touch ({NEED_LBL[r.need] || r.need}) is made the day before it is due, by the {nextMakerRun()} run.</p>)}
+    <div className="sd-callview sd-call" role="dialog" aria-label={'Revive ' + nameOf(l)}>
+      <div className="vbar">
+        <button className="sd-iconbtn" onClick={onClose} aria-label="Close"><Ico n="back" /></button>
+        <b>Revive: {nameOf(l)}</b>
+        <span className="hint">Touch {Math.min(r.touch, 4)} of 4</span>
+      </div>
+      <div className="cbody">
+        <div className="sd-box sd-revive">
+          <p className="w">{r.title}</p>
+          <p><b>When:</b> {r.wait ? 'On hold' : reviveDue(r)}</p>
+          <div className="sd-revrow"><span>{LEVEL_TXT[r.level]}</span><b>{r.know}</b></div>
+          <div className="sd-revrow"><span>How they react</span><b>{r.reachTxt}</b></div>
+        </div>
+        <ol className="sd-rsteps">
+          {r.blocker && <RStep no={nx()} t="Write the call notes first">
+            <p className="hint">A call happened and nobody wrote what was said. Write it here so the next message fits the call.</p>
+            <textarea rows={3} value={note} onChange={e => setNote(e.target.value)} placeholder="What did they say on the call?" />
+            <button className="small acc" onClick={async () => { if (!note.trim()) { say('Write what was said first'); return; } await save(l.id, { note: 'Call notes: ' + note.trim() }, 'Call notes saved'); setNote(''); }}>Save call notes</button>
+          </RStep>}
+          <RStep no={nx()} t="Read the chat first">
+            <p className="hint">Open their chat and read the last messages. If they wrote back, stop here: the desk will plan the reply.</p>
+            <div className="sd-quick"><a className="small wa" href={waLink(l.id)} target="_blank" rel="noopener noreferrer"><Ico n="chat" s={16} /> Open their chat</a><button className="small" onClick={() => { onClose(); onCheck(l.id); }}>They wrote back</button></div>
+          </RStep>
+          {r.wait ? <RStep no={nx()} t="Wait, send nothing new">
+            <p className="hint">{r.wait}</p>
+            <p className="hint">Check again on {reviveDue(r).replace(/^Due now \(planned /, '').replace(/\)$/, '')}. If our message now shows two ticks, tap They wrote back above so the desk reads the chat again.</p>
+          </RStep> : <>
+            {needSearch && <RStep no={nx()} t={r.level === 2 ? "Pick a trade and get today's Google Maps results" : "Get today's Google results"}>
+              {r.level === 2 && <div className="sd-quick">{TRADES.map(t => <button key={t.k} className={'small' + (trade?.k === t.k ? ' acc' : '')} onClick={() => { setTrade(t); setQ(t.k); setRes(null); }}>{t.en.charAt(0).toUpperCase() + t.en.slice(1)}</button>)}</div>}
+              {r.level !== 2 && <input value={q} onChange={e => { setQ(e.target.value); }} placeholder="What their customers search, e.g. kitchen cabinets" />}
+              <div className="sd-quick"><button className="small acc" onClick={run} disabled={busy}>{res ? 'Search again' : 'Search now'}</button>{busy && <span className="sd-spin" />}</div>
+              {res && <p className="hint">{res.mode === 'web' ? 'Google' : 'Google Maps'} in {String(res.location || '').replace(/,United States$/, '').replace(/,/g, ', ')}, {new Date(res.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}: {names(res).map((x, i) => (i + 1) + '. ' + x).join('  ')}{res.found ? '. They are #' + res.found : ''}</p>}
+            </RStep>}
+            <RStep no={nx()} t="Check the message">
+              {needSearch && !res ? <p className="sd-wait">Search first: the message uses today's real results.</p> : <>
+                <textarea rows={5} value={msg} onChange={e => setMsg(e.target.value)} />
+                {built.en && <p className="hint"><b>What it means in English:</b> {built.en}</p>}
+                <p className="hint">{r.words}</p>
+                <button className="small" onClick={() => copy(msg, say)}>Copy message</button>
+              </>}
+            </RStep>
+            {r.media && res && <RStep no={nx()} t="Send the screenshot after the message">
+              <p className="hint">They have talked to us before, so a picture is fine.</p>
+              <button className="small wa" onClick={() => shareCheck(res, l, say)}><Ico n="send" s={16} /> Share the screenshot</button>
+            </RStep>}
+            {!r.media && res && <RStep no={nx()} t="Keep the screenshot for later"><p className="hint">They have not written back yet, so send words only. If they ask for it, share it from here or from the US Google check on the card.</p></RStep>}
+            <RStep no={nx()} t="Send it on WhatsApp">
+              <a className={'small wa' + (msg.trim() ? '' : ' off')} role="button" href={msg.trim() ? waLink(l.id, msg) : undefined} target="_blank" rel="noopener noreferrer"><Ico n="send" s={16} /> Open WhatsApp with the message</a>
+            </RStep>
+            <RStep no={nx()} t={'Mark touch ' + r.touch + ' as sent'}>
+              <p className="hint">The desk logs it and plans the next touch for you.</p>
+              <button className="acc" onClick={sent}>Touch {r.touch} sent {'\u2713'}</button>
+            </RStep>
+          </>}
+        </ol>
+        <div className="sd-box">
+          <div className="sd-lbl">The plan</div>
+          <ol className="sd-rplan">{['Something real about them', r.level >= 3 ? 'What ChatGPT tells their customers' : 'A short story of a similar business', 'A reason that fits this week', 'Polite close: close the file or check back later'].map((t, i) => { const done = (r.log || []).find((x: any) => x.touch === i + 1); return <li key={i} className={done ? 'on' : i + 1 === r.touch ? 'now' : ''}><b>Touch {i + 1}:</b> {t}{done ? ', sent ' + ago(done.at) : i + 1 === r.touch ? ' (now)' : ''}</li>; })}</ol>
+          <p className="hint">After touch 4, one message a month, only with a new finding.</p>
+        </div>
+        <div className="sd-box">
+          <div className="sd-lbl">They said no, stop, or not interested?</div>
+          {!stopAsk ? <button className="small" onClick={() => setStopAsk(true)}>Close this lead</button> : <div className="sd-quick"><button className="small acc" onClick={async () => { await save(l.id, { reviveStop: 'Said no or asked us to stop' }, 'Lead closed. No more touches.'); onClose(); }}>Yes, close it: no more messages</button><button className="small" onClick={() => setStopAsk(false)}>Cancel</button></div>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -1278,6 +1404,7 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
 /* ── the lead card: the same on Today and in the lead sheet ── */
 function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }: any) {
   const [call, setCall] = useState(false);
+  const [revive, setRevive] = useState(false);
   const [show, setShow] = useState<any>(null);
   const u = urgency(l);
   const m = bestMessage(l);
@@ -1314,7 +1441,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
 
       <div className={'sd-why ' + u.tone}><span>{u.why}</span></div>
 
-      <ReviveBox l={l} />
+      <ReviveEntry l={l} onOpen={() => setRevive(true)} />
 
       {(ck?.win || l.ai?.win || l.ai?.next) && (
         <div className="sd-win">
@@ -1442,6 +1569,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </details>
       )}
       {call && <CallHelper l={l} meta={meta} save={save} say={say} onClose={() => setCall(false)} />}
+      {revive && <RevivePanel l={l} save={save} say={say} onCheck={onCheck} onClose={() => setRevive(false)} />}
       {show && <Viewer list={show.list} start={show.i} leadId={l.id} onClose={() => setShow(null)} onSent={(it: any) => markSent(save, l, it, false)} />}
       {sheet && (
         <div className="sd-dock">
@@ -1455,41 +1583,102 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
 }
 
 /* ── Leads: search and filters ── */
+/* ── Lead management (Manav, 17 Dec 2026): every lead ever received, sorted and filtered many ways, as a list on the
+   phone or a table on a wide screen, and downloadable as a spreadsheet. ── */
+const STAGE_ORDER = ['new', 'talking', 'check', 'call', 'offer', 'invoice', 'follow', 'won', 'lost'];
+const KNOW_TXT = ['', 'Nothing yet', 'Area only', 'Trade and city', 'Website'];
+function leadFacts(l: Lead) {
+  const t = (x: any) => Date.parse(x || '') || 0;
+  const first = t(l.firstAt || l.createdAt), them = t(l.lastLeadAt), us = t(l.lastUsAt);
+  const p = String(l.place || '');
+  const st = (p.match(/,\s*([A-Z]{2})\b/) || [])[1] || (/virginia/i.test(p) ? 'VA' : /california/i.test(p) ? 'CA' : /florida/i.test(p) ? 'FL' : /texas/i.test(p) ? 'TX' : /new york/i.test(p) ? 'NY' : '');
+  const know = l.revive?.level || (/^https?:\/\//.test(String(l.site || '')) ? 4 : l.biz && p ? 3 : p ? 2 : 1);
+  const reach = l.ourStatus === 'read' ? 'Read' : l.ourStatus === 'delivered' ? 'Delivered, not opened' : l.ourStatus === 'sent' ? 'Not delivered' : '';
+  const next = t(l.revive && !l.revive.wait ? l.revive.dueAt : '') || t(l.followAt);
+  const value = (Array.isArray(l.invoices) ? l.invoices : []).reduce((a: number, i: any) => a + (i.status === 'paid' ? Number(i.amount) || 0 : 0), 0);
+  const billed = (Array.isArray(l.invoices) ? l.invoices : []).reduce((a: number, i: any) => a + (Number(i.amount) || 0), 0);
+  return { first, them, us, any: Math.max(them, us), st, know, reach, next, value, billed, msgs: Array.isArray(l.chat) ? l.chat.length : 0, stageIx: STAGE_ORDER.indexOf(l.stage || 'new') };
+}
+const SORTS: [string, string][] = [['urgent', 'Most urgent'], ['newest', 'Newest lead first'], ['oldest', 'Oldest lead first'], ['active', 'Latest activity'], ['them', 'Latest reply from them'], ['quiet', 'Quiet the longest'], ['prob', 'Chance to buy'], ['stage', 'Stage in the funnel'], ['next', 'Next step due soonest'], ['value', 'Billed and paid'], ['state', 'State'], ['name', 'Name or business A to Z'], ['lang', 'Language'], ['owner', 'Salesperson'], ['msgs', 'Most messages'], ['know', 'What we know about them']];
 function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: any) {
   const [q, setQ] = useState('');
-  const [f, setF] = useState('active');
+  const [f, setF] = useState('all');
   const [d, setD] = useState('all');
   const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [asc, setAsc] = useState(false);
+  const [more, setMore] = useState(false);
+  const [fx, setFx] = useState<Record<string, string>>({});
+  const [view, setView] = useState<'list' | 'table'>(typeof window !== 'undefined' && window.innerWidth >= 900 ? 'table' : 'list');
   const [adding, setAdding] = useState(false);
   const DAY = 864e5;
   const startOf = (n: number) => { const t = new Date(); t.setHours(0, 0, 0, 0); return t.getTime() - n * DAY; };
-  const inDate = (l: Lead) => {
-    const t = Date.parse(l.firstAt || l.createdAt || '') || 0;
-    if (d === 'today') return t >= startOf(0);
-    if (d === 'yday') return t >= startOf(1) && t < startOf(0);
-    if (d === '7') return t >= startOf(6);
-    if (d === '30') return t >= startOf(29);
-    if (d === 'from') return !from || t >= Date.parse(from);
-    return true;
-  };
   const norm = (s: any) => String(s || '').toLowerCase();
+  const all = useMemo(() => (leads as Lead[]).map(l => ({ l, x: leadFacts(l), u: urgency(l) })), [leads]);
+  const opts = useMemo(() => ({
+    states: Array.from(new Set(all.map(a => a.x.st).filter(Boolean))).sort(),
+    owners: Array.from(new Set(all.map(a => a.l.owner).filter(Boolean))).sort() as string[],
+  }), [all]);
   const list = useMemo(() => {
     const qq = norm(q).trim(); const qd = qq.replace(/\D/g, '');
-    return (leads as Lead[]).filter(l => {
-      if (!inDate(l)) return false;
-      if (f === 'active' && (l.stage === 'won' || l.stage === 'lost')) return false;
+    const inDate = (t: number) => d === 'today' ? t >= startOf(0) : d === 'yday' ? t >= startOf(1) && t < startOf(0) : d === '7' ? t >= startOf(6) : d === '30' ? t >= startOf(29) : d === '90' ? t >= startOf(89) : d === 'range' ? (!from || t >= Date.parse(from)) && (!to || t < Date.parse(to) + DAY) : true;
+    const rows = all.filter(({ l, x }) => {
+      if (!inDate(x.first)) return false;
+      const stg = l.stage || 'new';
+      if (f === 'active' && (stg === 'won' || stg === 'lost')) return false;
       if (f === 'mine' && l.owner !== me.email) return false;
-      if (!['active', 'mine', 'all'].includes(f) && (l.stage || 'new') !== f) return false;
+      if (!['active', 'mine', 'all'].includes(f) && stg !== f) return false;
+      if (fx.lang && (l.lang || 'EN') !== fx.lang) return false;
+      if (fx.st && x.st !== fx.st) return false;
+      if (fx.know && String(x.know) !== fx.know) return false;
+      if (fx.reach && x.reach !== fx.reach) return false;
+      if (fx.owner && (l.owner || '') !== (fx.owner === '-' ? '' : fx.owner)) return false;
+      if (fx.flag === 'waiting' && l.waiting !== 'us') return false;
+      if (fx.flag === 'missed' && !l.missedCall) return false;
+      if (fx.flag === 'site' && x.know !== 4) return false;
+      if (fx.flag === 'revive' && !(l.revive && !l.revive.wait && Date.parse(l.revive.dueAt) <= Date.now())) return false;
+      if (fx.flag === 'invoice' && !x.billed) return false;
+      if (fx.flag === 'nonotes' && !(l.notes || []).some((n: any) => /no notes were written/i.test(String(n.text || n)))) return false;
       if (!qq) return true;
       if (qd.length >= 3 && String(l.id).includes(qd)) return true;
-      return [l.name, l.biz, l.place, l.niche, l.site, ...(l.notes || []).map((n: any) => n.text)].some(x => norm(x).includes(qq));
-    }).map(l => ({ l, u: urgency(l) })).sort((a, b) => b.u.score - a.u.score);
-  }, [leads, q, f, me, d, from]);
+      return [l.name, l.biz, l.place, l.niche, l.site, l.owner, ...(l.notes || []).map((n: any) => n.text)].some(v => norm(v).includes(qq));
+    });
+    const nm = (l: Lead) => norm(l.name || l.biz || l.place || l.id);
+    const key: Record<string, (a: any) => any> = {
+      urgent: a => -a.u.score, newest: a => -a.x.first, oldest: a => a.x.first, active: a => -a.x.any, them: a => -a.x.them, quiet: a => a.x.any || 9e15,
+      prob: a => -(a.l.prob ?? -1), stage: a => a.x.stageIx, next: a => a.x.next || 9e15, value: a => -(a.x.value * 1e6 + a.x.billed), state: a => a.x.st || 'zz',
+      name: a => nm(a.l), lang: a => a.l.lang || 'EN', owner: a => a.l.owner || 'zz', msgs: a => -a.x.msgs, know: a => -a.x.know,
+    };
+    const k = key[sort] || key.newest; const dir = asc ? -1 : 1;
+    return rows.sort((a, b) => { const A = k(a), B = k(b); return (A < B ? -1 : A > B ? 1 : 0) * dir || b.x.first - a.x.first; });
+  }, [all, q, f, me, d, from, to, fx, sort, asc]);
   const count = (k: string) => (leads as Lead[]).filter(l => (l.stage || 'new') === k).length;
+  const setX = (k: string, v: string) => setFx(o => { const c = { ...o }; if (v) c[k] = v; else delete c[k]; return c; });
+  const nFx = Object.keys(fx).length;
+  const day = (t: number) => t ? new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : '2-digit' }) : '';
+  const head = (k: string, label: string) => <th><button className={'sd-th' + (sort === k ? ' on' : '')} onClick={() => { if (sort === k) setAsc(a => !a); else { setSort(k); setAsc(false); } }}>{label}{sort === k ? (asc ? ' \u2191' : ' \u2193') : ''}</button></th>;
+  const csv = () => {
+    const cols = ['Number', 'Name', 'Business', 'Place', 'State', 'Language', 'Stage', 'Chance %', 'First contact', 'Last from them', 'Last from us', 'Our last message', 'What we know', 'Website', 'Next step', 'Salesperson', 'Billed $', 'Paid $', 'Messages saved'];
+    const iso = (t: number) => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '';
+    const rows = list.map(({ l, x }) => ['+' + l.id, l.name || '', l.biz || '', l.place || '', x.st, l.lang || '', STAGE[l.stage || 'new']?.label || l.stage, l.prob ?? '', iso(x.first), iso(x.them), iso(x.us), x.reach, KNOW_TXT[x.know], l.site || '', iso(x.next), l.owner || '', x.billed || '', x.value || '', x.msgs]);
+    const esc = (v: any) => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const blob = new Blob(['\ufeff' + [cols, ...rows].map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'indi-it-leads-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say(list.length + ' leads downloaded');
+  };
+  const tot = all.length, won = count('won'), lost = count('lost');
+  const wk = all.filter(a => a.x.first >= startOf(6)).length;
   return (<>
-    <div className="sd-row"><div><h1>Leads</h1><p className="hint">Search by name, business, city or the last digits of the number</p></div><div className="sd-sp" /><button className="small acc" onClick={() => setAdding(v => !v)}>{adding ? 'Cancel' : '+ Add lead'}</button></div>
+    <div className="sd-row"><div><h1>Leads</h1><p className="hint">Every lead ever received. Sort, filter, open any of them.</p></div><div className="sd-sp" /><button className="small acc" onClick={() => setAdding(v => !v)}>{adding ? 'Cancel' : '+ Add lead'}</button></div>
+    <div className="sd-tiles">
+      <button className={'sd-tile' + (f === 'all' ? ' on' : '')} onClick={() => setF('all')}><b className="mono">{tot}</b><span>All leads ever</span></button>
+      <button className={'sd-tile run' + (f === 'active' ? ' on' : '')} onClick={() => setF('active')}><b className="mono">{tot - won - lost}</b><span>Still open</span></button>
+      <button className={'sd-tile ok' + (f === 'won' ? ' on' : '')} onClick={() => setF('won')}><b className="mono">{won}</b><span>Won</span></button>
+      <button className={'sd-tile' + (d === '7' ? ' on' : '')} onClick={() => setD(d === '7' ? 'all' : '7')}><b className="mono">{wk}</b><span>New in 7 days</span></button>
+    </div>
     {adding && <AddLead phone={q.replace(/\D/g, '').length >= 7 ? '+' + q.replace(/\D/g, '') : ''} onAdded={(l: Lead) => { setAdding(false); onAdded(l); }} say={say} />}
-    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, business, city, or type or paste a number" aria-label="Search leads" /></div>
+    <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Name, business, city, note, or type or paste a number" aria-label="Search leads" /></div>
     {(() => {
       const qd = q.replace(/\D/g, '');
       if (qd.length < 7) return null;
@@ -1498,31 +1687,70 @@ function Leads({ leads, me, team, meta, save, onCheck, onOpen, onAdded, say }: a
       if (hits.length === 0) return <div className="sd-card"><b>{'+' + qd} is not on the desk yet.</b><p className="hint" style={{ margin: '4px 0 10px' }}>Add it, or paste the chat in Check chat and it is read and saved.</p><div className="sd-quick"><button className="small acc" onClick={() => setAdding(true)}>Add this lead</button><button className="small" onClick={() => onCheck('')}>Check a chat</button></div></div>;
       return null;
     })()}
-    <div className="sd-pills" aria-label="When they first wrote">
-      {[['all', 'Any date'], ['today', 'Today'], ['yday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['from', 'From date']].map(([k, label]) => <button key={k} className={'sd-pill' + (d === k ? ' on' : '')} onClick={() => setD(k)}>{label}</button>)}
-    </div>
-    {d === 'from' && <input type="date" value={from} onChange={e => setFrom(e.target.value)} aria-label="First wrote on or after" />}
     <div className="sd-pills">
-      {[['active', 'Active'], ['mine', 'Mine'], ...STAGES.map(s => [s.k, s.label]), ['all', 'All']].map(([k, label]) => (
+      {[['all', 'All'], ['active', 'Open'], ['mine', 'Mine'], ...STAGE_ORDER.map(k => [k, STAGE[k]?.label || k])].map(([k, label]) => (
         <button key={k} className={'sd-pill' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{label}{STAGE[k] ? <b>{count(k)}</b> : null}</button>
       ))}
     </div>
-    <div className="sd-list">
-      {list.map(({ l, u }) => (
-        <button key={l.id} className="sd-li" onClick={() => onOpen(l.id)}>
-          <Av l={l} />
-          <div className="m">
-            <div className="n"><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(l)}</span><span className="sd-tag mono">{'…' + last4(l.id)}</span></div>
-            <div className="s">{[STAGE[l.stage || 'new']?.label, l.biz && l.biz !== l.name ? l.biz : ((l.name || l.biz) ? l.place : ''), l.followAt ? 'follow-up ' + whenTxt(l.followAt) : ''].filter(Boolean).join(' · ')}</div>
-          </div>
-          <div className="r">
-            {l.prob !== undefined && l.prob !== null && <span className="p mono">{l.prob}%</span>}
-            <span className={'sd-dot ' + (u.tone === 'bad' ? 'off' : u.tone === 'warn' ? 'mid' : u.tone === 'ok' ? 'on' : '')} style={{ margin: 0 }} />
-          </div>
-        </button>
-      ))}
-      {!list.length && <div className="sd-empty"><b>No lead found</b>Try fewer letters, or the last 4 digits of the number.</div>}
+    <div className="sd-lmbar">
+      <label className="sd-lmsel"><span>Sort by</span><select value={sort} onChange={e => { setSort(e.target.value); setAsc(false); }}>{SORTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+      <button className="small" onClick={() => setAsc(a => !a)} aria-label="Reverse the order">{asc ? '\u2191 Reversed' : '\u2193 Normal'}</button>
+      <label className="sd-lmsel"><span>First contact</span><select value={d} onChange={e => setD(e.target.value)}>{[['all', 'Any date'], ['today', 'Today'], ['yday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['range', 'Between dates']].map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+      <button className={'small' + (nFx ? ' acc' : '')} onClick={() => setMore(m => !m)}>Filters{nFx ? ' (' + nFx + ')' : ''}</button>
+      <div className="sd-sp" />
+      <button className={'small' + (view === 'list' ? ' acc' : '')} onClick={() => setView('list')}>List</button>
+      <button className={'small' + (view === 'table' ? ' acc' : '')} onClick={() => setView('table')}>Table</button>
+      <button className="small" onClick={csv}>Download</button>
     </div>
+    {d === 'range' && <div className="sd-grid2"><label className="sd-lmsel"><span>From</span><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label className="sd-lmsel"><span>To</span><input type="date" value={to} onChange={e => setTo(e.target.value)} /></label></div>}
+    {more && <div className="sd-card sd-lmfil">
+      <label className="sd-lmsel"><span>Language</span><select value={fx.lang || ''} onChange={e => setX('lang', e.target.value)}><option value="">Any</option><option value="EN">English</option><option value="ES">Spanish</option></select></label>
+      <label className="sd-lmsel"><span>State</span><select value={fx.st || ''} onChange={e => setX('st', e.target.value)}><option value="">Any</option>{opts.states.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label className="sd-lmsel"><span>What we know</span><select value={fx.know || ''} onChange={e => setX('know', e.target.value)}><option value="">Any</option>{[4, 3, 2, 1].map(k => <option key={k} value={String(k)}>{KNOW_TXT[k]}</option>)}</select></label>
+      <label className="sd-lmsel"><span>Our last message</span><select value={fx.reach || ''} onChange={e => setX('reach', e.target.value)}><option value="">Any</option>{['Read', 'Delivered, not opened', 'Not delivered'].map(k => <option key={k} value={k}>{k}</option>)}</select></label>
+      <label className="sd-lmsel"><span>Salesperson</span><select value={fx.owner || ''} onChange={e => setX('owner', e.target.value)}><option value="">Anyone</option><option value="-">Nobody yet</option>{opts.owners.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label className="sd-lmsel"><span>Only</span><select value={fx.flag || ''} onChange={e => setX('flag', e.target.value)}><option value="">Everyone</option><option value="waiting">Waiting for our reply</option><option value="missed">Missed call not returned</option><option value="revive">Revive touch due now</option><option value="site">Shared a website</option><option value="invoice">Has an invoice</option><option value="nonotes">Call with no notes</option></select></label>
+      {nFx > 0 && <button className="small" onClick={() => setFx({})}>Clear filters</button>}
+    </div>}
+    <p className="hint">{list.length} of {tot} leads shown{sort !== 'urgent' ? ', ' + (SORTS.find(x => x[0] === sort)?.[1] || '').toLowerCase() + (asc ? ' (reversed)' : '') : ''}.</p>
+    {view === 'table' ? (
+      <div className="sd-tablewrap"><table className="sd-ltable">
+        <thead><tr>{head('name', 'Lead')}{head('stage', 'Stage')}{head('prob', 'Chance')}{head('newest', 'First contact')}{head('them', 'Last from them')}{head('active', 'Last activity')}{head('state', 'Place')}{head('lang', 'Lang')}{head('know', 'We know')}<th>Our last message</th>{head('next', 'Next step')}{head('owner', 'Salesperson')}{head('value', 'Billed / paid')}</tr></thead>
+        <tbody>{list.map(({ l, x, u }) => (
+          <tr key={l.id} onClick={() => onOpen(l.id)} className={u.tone === 'bad' ? 'hot' : ''}>
+            <td><b>{nameOf(l)}</b><small className="mono">{'\u2026' + last4(l.id)}{l.biz && l.biz !== l.name ? ' \u00b7 ' + String(l.biz).split(/[,(]/)[0].slice(0, 40) : ''}</small></td>
+            <td><span className={'sd-stg ' + (STAGE[l.stage || 'new']?.tone || '')}>{STAGE[l.stage || 'new']?.label || l.stage}</span></td>
+            <td className="mono">{l.prob !== undefined && l.prob !== null ? l.prob + '%' : ''}</td>
+            <td>{day(x.first)}</td>
+            <td>{x.them ? ago(new Date(x.them).toISOString()) : 'Never'}</td>
+            <td>{x.any ? ago(new Date(x.any).toISOString()) : ''}</td>
+            <td>{String(l.place || '').slice(0, 26)}</td>
+            <td>{l.lang || ''}</td>
+            <td>{KNOW_TXT[x.know]}</td>
+            <td>{x.reach}</td>
+            <td>{x.next ? whenTxt(new Date(x.next).toISOString()) : ''}</td>
+            <td>{l.owner ? String(l.owner).split('@')[0] : ''}</td>
+            <td className="mono">{x.billed ? '$' + x.billed + (x.value ? ' / $' + x.value : ' / 0') : ''}</td>
+          </tr>))}</tbody>
+      </table></div>
+    ) : (
+      <div className="sd-list">
+        {list.map(({ l, x, u }) => (
+          <button key={l.id} className="sd-li" onClick={() => onOpen(l.id)}>
+            <Av l={l} />
+            <div className="m">
+              <div className="n"><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(l)}</span><span className="sd-tag mono">{'\u2026' + last4(l.id)}</span></div>
+              <div className="s">{[STAGE[l.stage || 'new']?.label, l.biz && l.biz !== l.name ? String(l.biz).split(/[,(]/)[0] : ((l.name || l.biz) ? l.place : ''), 'first ' + day(x.first), x.them ? 'replied ' + ago(new Date(x.them).toISOString()) : 'never replied', x.next ? 'next ' + whenTxt(new Date(x.next).toISOString()) : ''].filter(Boolean).join(' \u00b7 ')}</div>
+            </div>
+            <div className="r">
+              {l.prob !== undefined && l.prob !== null && <span className="p mono">{l.prob}%</span>}
+              <span className={'sd-dot ' + (u.tone === 'bad' ? 'off' : u.tone === 'warn' ? 'mid' : u.tone === 'ok' ? 'on' : '')} style={{ margin: 0 }} />
+            </div>
+          </button>
+        ))}
+      </div>
+    )}
+    {!list.length && <div className="sd-empty"><b>No lead found</b>Try fewer letters, the last 4 digits of the number, or clear the filters.</div>}
   </>);
 }
 
