@@ -25,8 +25,62 @@ Same look as the videos. Needs only Playwright with Chromium and pdfinfo (popple
     python3 make_lead_doc.py spec.json
 
 - `fmt: "png"` makes a 1080 x 1350 picture (fits WhatsApp). It stops with an error if the content is taller than 1350 px.
-- `fmt: "pdf"` makes a US Letter PDF. It stops with an error past 2 pages.
+- `fmt: "pdf"` makes a US Letter PDF. It stops with an error past 2 pages, so it is for the plan and the kick-off checklist,
+  never for the free audit (see the standard below).
 - Blocks: `rank` (Google Maps rows: [pos, name, rating, reviews, note]), `list` (items, `bad: true` for problems), `text`, `cta`.
 - Upload with `desk_media_put` (`ext=png` or `ext=pdf`) and attach with `addDocs`, titled with the ladder words the desk looks for:
   "Google Maps picture for <Business>", "Free check PDF for <Business>", "Video made for <Business>",
   "Your plan for <Business> as a PDF (1 page)", "Kick-off checklist for <Business>". Requests from the team: any title, then `askDone`.
+
+## The free audit standard (Manav, 17 Dec 2026)
+
+"Any audit to be sent from our company can't be so small or brief." A lead who asks for a free SEO and GEO (AI) audit gets
+a full-value audit that answers what a US business owner wants to know, with proof on every page, plus a walkthrough video.
+The desk refuses a "Free check PDF for ..." of ours under 8 pages (desk_push answers with `rejected`), so a 2-page check
+can never reach a lead's card again. The reference is the SincPromo audit on the desk (lead ending 0489): read its PDF and
+watch its video before making the first one.
+
+What the owner wants to know, and the page that answers it (10 to 14 US Letter pages, plain words, no jargon, no dashes):
+
+1. Cover: "Can buyers find <Business> on Google and in AI answers?", prepared for, date, what was checked (pages, links,
+   searches, AI questions).
+2. Summary: 6 number tiles (each verified), the 3 findings that cost them the most customers, what already works.
+3. The most urgent problem with its proof (a screenshot, the exact setting or text, Google's own words, what it costs).
+4. Google: 4 to 6 real searches for what they sell, from US cities where their buyers are. A table (search, where they
+   stand, top 5 shown) and real results page screenshots with the competitor and their own result marked.
+   AI Overviews: who Google's AI answer cites.
+5. AI assistants: what ChatGPT (or another assistant) answers when a buyer asks for what they sell, and when asked about
+   them by name. The exact answer, with the names it gives. Never guessed.
+6. Competitors: the one that wins most often, side by side with their page (what Google reads on each: title, heading,
+   words, schema, reviews shown).
+7. Page by page: the 20 to 30 most important pages in one table (title, description, heading, words, schema, speed).
+8. Technical findings, prioritised (Now / Soon / Later), each with the evidence, plus Google PageSpeed (phone and desktop).
+9. The plan: what week 1 of the $350 foundation fixes for THEM, what comes after (quoted separately), what we need from them.
+10. Method and sources: dates, tools, locations, what was and was not checked. Nothing estimated or guessed.
+
+How to collect it from a cloud session (no browser needed):
+
+- `GET https://seoseason.com/api/desk-audit?t=TOKEN&url=<site>&max=30&psi=1&ai=1&brand=<name>&aq=<q1>|<q2>` (about a
+  minute): crawl, domain and robots checks, llms.txt, sitemap, broken links, per-page facts, duplicates, PageSpeed (scores,
+  Core Web Vitals, real-user data, failed checks) and AI answers from the engines the server has keys for. The desktop
+  PageSpeed result carries `fullShot`, the whole home page as an image: crop it for the report, scroll it in the video.
+- `desk_serp` (web mode) for each search, from a US city; its `rawHtml` is the real results page. Screenshot it with
+  `python3 serp_shot.py --token TOKEN --raw <rawHtml> --out g_<search>.jpg --mark <competitor domain> --mark <their domain>`
+  (renders the page here with the network off; writes `_marked.jpg` and prints the box positions). Mind the SerpAPI budget
+  that desk_serp reports: 4 to 6 searches per audit.
+- Build the report as HTML and print it with Playwright (Letter, page numbers in the footer). Check every page visually
+  before uploading, and check every number against the data.
+
+The walkthrough video (`make_walkthrough.py spec.json`, 1920x1080, 3 to 5 minutes, US English voice): it shows the checks
+happening on screen, built only from real screenshots: the camera scrolls their site (`fullShot`), opens the PageSpeed
+finding, the real Google results pages with the competitor marked and their absence shown, the AI answers, the side by side
+with the competitor, then the plan and one clear next step. Each scene has `img` / `imgs` (stacked, to scroll) / `split` /
+`card`, `cam` windows to pan and zoom, `boxes` to mark (same pixel places the report uses), `cap` (the caption) and `say`
+(the voice, written for the owner by name, warm and specific). Scenes are cached, so fixing one scene re-renders only it.
+Look at stills from the busiest moments before uploading.
+
+Upload files over 4.3 MB in chunks (Vercel caps a request at 4.5 MB): POST `desk_media_put` with `total=<bytes>` and
+`off=<byte offset>`, each chunk but the last a multiple of 700,000 bytes (4,200,000 works), passing back the `name` the
+first chunk returns; the last chunk returns the `url`. Then `addDocs`: "Free check PDF for <Business>: full SEO and AI
+audit (N pages)" and "Video made for <Business>: live audit walkthrough (N min)", each with `when` and `msg`; addDocs
+sends the team a phone notification ("Ready to send to ...").
