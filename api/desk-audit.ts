@@ -123,6 +123,9 @@ async function psi(url: string, strategy: "mobile" | "desktop"): Promise<J> {
       weightKb: Math.round((A["total-byte-weight"]?.numericValue || 0) / 1024), requests: A["network-requests"]?.details?.items?.length || null,
       opps, failedSeo, failedA11y, field, origin,
       shot: strategy === "mobile" ? (A["final-screenshot"]?.details?.data || "") : "",
+      /* the whole page as Google's test browser saw it (desktop only): the video scrolls it, the report crops it */
+      fullShot: strategy === "desktop" ? (A["full-page-screenshot"]?.details?.screenshot?.data || "") : "",
+      fullShotSize: strategy === "desktop" ? { w: A["full-page-screenshot"]?.details?.screenshot?.width || 0, h: A["full-page-screenshot"]?.details?.screenshot?.height || 0 } : null,
     };
   } catch (e: any) { return { error: clip(e?.message || "PageSpeed did not answer", 160) }; }
 }

@@ -761,6 +761,19 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: 
   return res.status(200).send(body);
 }
 
+/* The free audit standard (Manav, 17 Dec 2026: "Any audit to be sent from our company can't be so small or brief"): a
+   "Free check PDF" of ours under AUDIT_MIN_PAGES pages is refused, so a thin check can never reach a lead's card. */
+const AUDIT_MIN_PAGES = 8;
+async function ourPdfPages(db: Db, url: string): Promise<number | null> {
+  const m = String(url).match(/^https:\/\/(?:www\.)?seoseason\.com\/m\/([a-f0-9]{24}\.pdf)$/);
+  if (!m) return null;
+  const meta = await readKey(db, "idesk_m_" + m[1]); if (!meta || !meta.parts) return null;
+  const bufs: Buffer[] = [];
+  for (let i = 0; i < meta.parts; i++) { const p = await readKey(db, "idesk_m_" + m[1] + "_" + i); if (!p || !p.b) return null; bufs.push(Buffer.from(p.b, "base64")); }
+  const txt = Buffer.concat(bufs).toString("latin1");
+  const counts = [...txt.matchAll(/\/Type\s*\/Pages\b[^]*?\/Count\s+(\d+)/g)].map((x) => parseInt(x[1], 10));
+  return counts.length ? Math.max(...counts) : (txt.match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
+}
 export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const q = (req.query || {}) as Json;
   const tok = String(q.t || "");
@@ -769,6 +782,16 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
 
   /* Facts about a lead's website for their personal video and pages: read here (the server can reach
      any site), plus a desktop screenshot from Google PageSpeed when its key is set. */
+  /* The real Google results page behind a desk_serp answer (its rawHtml), passed through because cloud sessions cannot
+     reach serpapi.com; the maker renders it with Playwright for an honest screenshot of what Google showed. */
+  if (action === "desk_serp_html") {
+    const u = String(q.u || "");
+    if (!/^https:\/\/serpapi\.com\/searches\/[A-Za-z0-9_\/.-]+\.html$/.test(u)) return res.status(200).json({ error: "u must be a serpapi.com raw_html_file link from desk_serp" });
+    const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return res.status(200).json({ error: "serpapi answered " + r.status });
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.status(200).send((await r.text()).slice(0, 4_000_000));
+  }
   if (action === "desk_site_facts") {
     let u = String(q.url || "").trim();
     if (!/^https?:\/\//.test(u)) u = "https://" + u;
@@ -827,7 +850,19 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const saved: string[] = [];
     const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = []; const readyDocs: { l: Json; d: Json[] }[] = [];
     let pushLib: Json[] | null = null;
+    const rejected: Json[] = [];
     for (const raw of (Array.isArray(data.leads) ? data.leads : []).slice(0, 12)) {
+      for (const key of ["addDocs", "docs"]) if (raw && Array.isArray(raw[key])) {
+        const keep: Json[] = [];
+        for (const d of raw[key]) {
+          if (d && /^free check pdf/i.test(String(d.title || ""))) {
+            const n = await ourPdfPages(db, String(d.url || ""));
+            if (n !== null && n < AUDIT_MIN_PAGES) { rejected.push({ lead: String(raw.id || "").slice(-4), title: clip(d.title, 100), pages: n, why: "A free audit must be at least " + AUDIT_MIN_PAGES + " pages: follow the audit standard in tools/desk/README.md" }); continue; }
+          }
+          keep.push(d);
+        }
+        raw[key] = keep;
+      }
       const id = digits(raw.id || raw.phone);
       if (id.length < 8) continue;
       const lead: Json = (await readKey(db, LEAD_PREFIX + id)) || { id, phone: id, createdAt: nowIso(), src: "ad", notes: [], log: [], stage: "new", stageAt: nowIso(), stageBy: "coach" };
@@ -918,7 +953,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       }
       for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: "Ready: what you asked for " + leadName(r0.l), body: clip(r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
     } catch { /* a failed notification never blocks saving */ }
-    return res.status(200).json({ ok: true, saved, pages, pushed, at: nowIso() });
+    return res.status(200).json({ ok: true, saved, pages, pushed, rejected, at: nowIso() });
   }
 
   return res.status(200).json({ error: "Unknown desk task action" });
