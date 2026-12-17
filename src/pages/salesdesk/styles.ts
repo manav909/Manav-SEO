@@ -18,6 +18,7 @@ export const CSS = [
 '.sd input,.sd select,.sd textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}',
 /* The main site's stylesheet forces every <select> to its dark theme colours with !important (white text): the desk wins it back */
 '.sd select{color:var(--ink)!important;background-color:var(--card)!important;border:1px solid var(--line)!important;border-radius:12px!important;-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2364748b%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:12px!important}.sd select:disabled{opacity:.6}',
+'.sd .sd-readline{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:12.5px}.sd .sd-readline .sd-dot{flex:none}',
 '.sd-top .t{white-space:nowrap}.sd-top .meta{white-space:nowrap}.sd .sd-bell.on{color:var(--acc);border-color:var(--acc)}',
 '@media (max-width:480px){.sd .sd-top .meta{font-size:0}}',
 '@media (max-width:360px){.sd .sd-top{gap:6px}.sd .sd-top .sd-bell{width:36px;height:36px;margin-right:2px}.sd .sd-top .me{width:32px;height:32px}}',

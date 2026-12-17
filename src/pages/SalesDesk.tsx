@@ -1360,6 +1360,16 @@ const GROUPS: { k: string; title: string; hint: string; tone: string }[] = [
   { k: 'follow', title: 'Follow-ups due', hint: 'We wrote last; time to nudge', tone: 'warn' },
   { k: 'move', title: 'Keep it moving', hint: 'Free check, offer or call due', tone: 'run' },
 ];
+/* When WhatsApp was last read and when the next full read is, in India time (Manav, 17 Dec 2026: he could not see whether the
+   evening read had happened once the header hid "Read ... ago" on phones). Full reads at 10:17 am and 6:17 pm India time. */
+function scanLine(at?: string) {
+  const ist = (d: Date) => d.toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', weekday: 'short' }).replace(',', '');
+  const now = new Date();
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(now).map(x => [x.type, x.value]));
+  const mins = (+p.hour % 24) * 60 + +p.minute;
+  const nextTxt = mins < 617 ? 'today 10:17 am' : mins < 1097 ? 'today 6:17 pm' : 'tomorrow 10:17 am';
+  return (at ? 'WhatsApp chats read ' + ist(new Date(at)) + ' India time (' + ago(at) + ')' : 'WhatsApp chats not read yet') + '. Next full read ' + nextTxt + '.';
+}
 function Today({ queue, all, meta, save, say, onOpen }: any) {
   const [q, setQ] = useState('');
   const [g, setG] = useState('');
@@ -1376,7 +1386,8 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
     await save(l.id, { sentAt: true, followAt: follow }, 'Saved. Next follow-up ' + whenTxt(follow));
   };
   return (<>
-    <div><h1>Today</h1><p className="hint">{list.length ? list.length + ' leads need you, most urgent first' : 'Nobody is waiting on you right now'}{later > 0 ? '. ' + later + ' more are waiting on the client.' : ''}</p></div>
+    <div><h1>Today</h1><p className="hint">{list.length ? list.length + ' leads need you, most urgent first' : 'Nobody is waiting on you right now'}{later > 0 ? '. ' + later + ' more are waiting on the client.' : ''}</p>
+      <p className="hint sd-readline"><span className={'sd-dot ' + (meta.lastScanAt ? (Date.now() - Date.parse(meta.lastScanAt) < 14 * 36e5 ? 'on' : 'mid') : 'off')} />{scanLine(meta.lastScanAt)}</p></div>
     {meta.ownerNote && <div className="sd-why run"><span>{meta.ownerNote}</span></div>}
     <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a lead: name, business, city or last digits" aria-label="Find a lead" /></div>
     <div className="sd-tiles">
