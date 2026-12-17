@@ -674,6 +674,10 @@ async function readBody(req: VercelRequest): Promise<Buffer> {
   for await (const c of req as any) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
   return Buffer.concat(chunks);
 }
+/* Upload: one request for files under 4.3 MB. Larger files (long walkthrough videos) come in chunks, because Vercel caps a
+   request at 4.5 MB: ?total=<bytes>&off=<byte offset>[&name=<from the first chunk>]; every chunk but the last is a whole
+   number of MEDIA_PART blocks, chunks arrive in order, and the meta record is written when the last chunk lands. */
+const MEDIA_MAX = 80_000_000;
 export async function deskMediaPut(req: VercelRequest, res: VercelResponse, db: Db) {
   const q = (req.query || {}) as Json;
   const tok = String(q.t || "");
@@ -681,12 +685,33 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse, db: 
   const ext = String(q.ext || "");
   if (!MEDIA_TYPES[ext]) return res.status(200).json({ error: "ext must be mp4, png, jpg or pdf" });
   const body = await readBody(req);
-  if (body.length < 100 || body.length > 4_300_000) return res.status(200).json({ error: "File must be under 4.3 MB" });
-  const name = createHash("sha256").update(tok + Date.now() + Math.random() + body.length).digest("hex").slice(0, 24) + "." + ext;
-  const parts = Math.ceil(body.length / MEDIA_PART);
-  for (let i = 0; i < parts; i++) await writeKey(db, "idesk_m_" + name + "_" + i, { b: body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
-  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: body.length, parts, at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
-  return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: body.length, parts });
+  if (body.length < 1 || body.length > 4_300_000) return res.status(200).json({ error: "Each request must be under 4.3 MB" });
+  const total = q.total != null ? parseInt(String(q.total), 10) : body.length;
+  const off = q.off != null ? parseInt(String(q.off), 10) : 0;
+  if (!(total >= 100 && total <= MEDIA_MAX) || !(off >= 0) || off % MEDIA_PART || off + body.length > total) return res.status(200).json({ error: "Bad total or off" });
+  const last = off + body.length === total;
+  if (!last && body.length % MEDIA_PART) return res.status(200).json({ error: "A chunk before the last must be a multiple of " + MEDIA_PART + " bytes" });
+  let name = String(q.name || "");
+  if (off === 0) name = createHash("sha256").update(tok + Date.now() + Math.random() + total).digest("hex").slice(0, 24) + "." + ext;
+  else if (!new RegExp("^[a-f0-9]{24}\\." + ext + "$").test(name)) return res.status(200).json({ error: "name from the first chunk is needed" });
+  const first = off / MEDIA_PART, n = Math.ceil(body.length / MEDIA_PART);
+  for (let i = 0; i < n; i++) await writeKey(db, "idesk_m_" + name + "_" + (first + i), { b: body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
+  if (!last) return res.status(200).json({ ok: true, name, next: off + body.length });
+  const parts = Math.ceil(total / MEDIA_PART);
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: total, parts, at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
+  return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: total, parts });
+}
+/* Vercel also caps a response at 4.5 MB, so a large file is only ever sent in byte ranges of up to MEDIA_SLICE (video
+   players ask for ranges anyway). A plain request for a large file gets a small page instead: a player, or with ?dl=1 a
+   page that fetches the ranges and saves the whole file. */
+const MEDIA_SLICE = 3_500_000;
+function mediaPage(n: string, meta: Json, dl: boolean): string {
+  const t = String(meta.title || "Indi IT Solutions").replace(/[<>&"]/g, "");
+  const fname = String(meta.title || "indi-it-file").replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "indi-it-file";
+  const ext = n.split(".").pop();
+  const head = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' + t + '</title><meta property="og:title" content="' + t + '"><style>body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:14px;padding:16px;box-sizing:border-box}video{width:100%;max-width:1100px;border-radius:12px;background:#000}a,button{color:#fff;background:#4f46e5;border:0;border-radius:10px;padding:10px 18px;font:inherit;text-decoration:none;cursor:pointer}h1{font-size:18px;font-weight:600;margin:0;text-align:center}</style></head><body>';
+  if (!dl) return head + '<h1>' + t + '</h1><video src="/m/' + n + '" controls playsinline preload="metadata"></video><a href="/m/' + n + '?dl=1">Download</a></body></html>';
+  return head + '<h1>' + t + '</h1><p id="s">Preparing your download...</p><script>(async()=>{const u="/m/' + n + '",s=document.getElementById("s");try{let a=0,tot=0,bufs=[];do{const r=await fetch(u,{headers:{Range:"bytes="+a+"-"}});if(r.status!==206&&r.status!==200)throw 0;const b=await r.arrayBuffer();bufs.push(b);const cr=r.headers.get("Content-Range")||"";tot=r.status===200?b.byteLength:parseInt(cr.split("/")[1],10);a+=b.byteLength;s.textContent="Downloading "+Math.round(100*a/tot)+"%"}while(a<tot);const url=URL.createObjectURL(new Blob(bufs,{type:"' + MEDIA_TYPES[ext as string] + '"}));const l=document.createElement("a");l.href=url;l.download="' + fname + '.' + ext + '";document.body.appendChild(l);l.click();s.textContent="Done. Check your downloads."}catch(e){s.textContent="The download did not finish. Please try again."}})()</script></body></html>';
 }
 export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: Db) {
   const n = String((req.query as any)?.n || "");
@@ -694,27 +719,43 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: 
   if (!m) return res.status(404).send("Not found");
   const meta = await readKey(db, "idesk_m_" + n);
   if (!meta || !meta.parts) return res.status(404).send("Not found");
-  const bufs: Buffer[] = [];
-  for (let i = 0; i < meta.parts; i++) { const p = await readKey(db, "idesk_m_" + n + "_" + i); if (!p || !p.b) return res.status(404).send("Not found"); bufs.push(Buffer.from(p.b, "base64")); }
-  const body = Buffer.concat(bufs);
-  res.setHeader("Content-Type", MEDIA_TYPES[m[2]]);
+  const size = Number(meta.size) || 0;
+  const readRange = async (a: number, b: number): Promise<Buffer | null> => {
+    const bufs: Buffer[] = [];
+    for (let i = Math.floor(a / MEDIA_PART); i <= Math.floor(b / MEDIA_PART); i++) { const p = await readKey(db, "idesk_m_" + n + "_" + i); if (!p || !p.b) return null; bufs.push(Buffer.from(p.b, "base64")); }
+    const base = Math.floor(a / MEDIA_PART) * MEDIA_PART;
+    return Buffer.concat(bufs).subarray(a - base, b - base + 1);
+  };
   res.setHeader("Accept-Ranges", "bytes");
-  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
-  if ((req.query as any)?.dl) {
-    const base = String(meta.title || "indi-it-file").replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "indi-it-file";
-    res.setHeader("Content-Disposition", 'attachment; filename="' + base + "." + m[2] + '"');
-  }
+  const dl = !!(req.query as any)?.dl;
   const range = String(req.headers.range || "");
   const rm = range.match(/^bytes=(\d*)-(\d*)$/);
   if (rm && (rm[1] || rm[2])) {
-    let a = rm[1] ? parseInt(rm[1], 10) : body.length - parseInt(rm[2], 10);
-    let b = rm[1] && rm[2] ? parseInt(rm[2], 10) : body.length - 1;
-    a = Math.max(0, a); b = Math.min(body.length - 1, b);
-    if (a > b) { res.setHeader("Content-Range", "bytes */" + body.length); return res.status(416).end(); }
-    res.setHeader("Content-Range", "bytes " + a + "-" + b + "/" + body.length);
+    let a = rm[1] ? parseInt(rm[1], 10) : size - parseInt(rm[2], 10);
+    let b = rm[1] && rm[2] ? parseInt(rm[2], 10) : size - 1;
+    a = Math.max(0, a); b = Math.min(size - 1, b, a + MEDIA_SLICE - 1);
+    if (a > b) { res.setHeader("Content-Range", "bytes */" + size); return res.status(416).end(); }
+    const body = await readRange(a, b);
+    if (!body) return res.status(404).send("Not found");
+    res.setHeader("Content-Type", MEDIA_TYPES[m[2]]);
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");
+    res.setHeader("Content-Range", "bytes " + a + "-" + b + "/" + size);
     res.setHeader("Content-Length", String(b - a + 1));
-    return res.status(206).send(body.subarray(a, b + 1));
+    return res.status(206).send(body);
+  }
+  if (size > MEDIA_SLICE) {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return res.status(200).send(mediaPage(n, meta, dl));
+  }
+  const body = await readRange(0, size - 1);
+  if (!body) return res.status(404).send("Not found");
+  res.setHeader("Content-Type", MEDIA_TYPES[m[2]]);
+  res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=31536000, immutable");
+  if (dl) {
+    const base = String(meta.title || "indi-it-file").replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "indi-it-file";
+    res.setHeader("Content-Disposition", 'attachment; filename="' + base + "." + m[2] + '"');
   }
   res.setHeader("Content-Length", String(body.length));
   return res.status(200).send(body);

@@ -222,6 +222,27 @@ function dlUrl(it: any): string {
   if (!/^https:\/\/(www\.)?seoseason\.com\/(m|desk-media)\/[^?#]+\.(mp4|pdf|png|jpe?g|pptx?)$/i.test(u)) return '';
   return u + '?dl=1';
 }
+/* Our large files (walkthrough videos) are served in byte ranges of a few MB, so a whole-file fetch asks range by range. */
+async function fetchWhole(u: string): Promise<Blob> {
+  const bufs: ArrayBuffer[] = []; let a = 0, tot = 0, type = '';
+  do {
+    const r = await fetch(u, { headers: { Range: 'bytes=' + a + '-' } });
+    if (r.status !== 206 && r.status !== 200) throw new Error('fetch ' + r.status);
+    type = (r.headers.get('Content-Type') || type).split(';')[0];
+    const b = await r.arrayBuffer(); bufs.push(b);
+    tot = r.status === 200 ? b.byteLength : parseInt((r.headers.get('Content-Range') || '').split('/')[1], 10);
+    a += b.byteLength;
+  } while (a < tot && bufs.length < 40);
+  return new Blob(bufs, { type });
+}
+async function saveWhole(it: any) {
+  try {
+    const blob = await fetchWhole(String(it.u || ''));
+    const url = URL.createObjectURL(blob); const l = document.createElement('a');
+    l.href = url; l.download = dlName(it); document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch { window.open(dlUrl(it), '_blank', 'noopener'); }
+}
 function dlName(it: any): string {
   const u = String(it.u || ''); const ext = (u.match(/\.([a-z0-9]+)$/i) || [, 'file'])[1];
   if (/\/desk-media\//.test(u)) return (u.split('/').pop() || 'file');
@@ -522,7 +543,7 @@ function Viewer({ list, start, onClose, leadId, onSent }: any) {
   };
   const shareFile = async () => {
     try {
-      const r = await fetch(u); const blob = await r.blob();
+      const blob = await fetchWhole(u);
       const name = dlName(it);
       const f = new File([blob], name, { type: blob.type });
       if ((navigator as any).canShare && (navigator as any).canShare({ files: [f] })) { await (navigator as any).share({ files: [f], text: it.msg || '' }); return; }
@@ -549,7 +570,7 @@ function Viewer({ list, start, onClose, leadId, onSent }: any) {
       <div className="vbot">
         {isEsItem(it) ? <p className="vw"><b>In Spanish.</b> {enOf(it, items) || it.w}</p> : it.w && <p className="vw">{it.w}</p>}
         <div className="vacts">
-          {dlUrl(it) && <a className="vsec" href={dlUrl(it)} download={dlName(it)}><Ico n="down" s={18} /> Download</a>}
+          {dlUrl(it) && (/^https:\/\/(www\.)?seoseason\.com\/m\//.test(u) ? <button className="vsec" onClick={() => saveWhole(it)}><Ico n="down" s={18} /> Download</button> : <a className="vsec" href={dlUrl(it)} download={dlName(it)}><Ico n="down" s={18} /> Download</a>)}
           {canFile && <button className="vsec" onClick={shareFile}><Ico n="send" s={18} /> Share as file</button>}
           {leadId ? <a className="vsend" href={waLink(leadId, (it.msg ? it.msg + ' ' : '') + u)} target="_blank" rel="noopener noreferrer" onClick={() => onSent && onSent(it, false)}><Ico n="check" s={20} /> Send in this chat</a>
             : <button className="vsend" onClick={() => { try { navigator.clipboard.writeText(u); } catch { /* ignore */ } }}><Ico n="copy" s={18} /> Copy link</button>}
