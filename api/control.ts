@@ -249,7 +249,7 @@ async function deskSerp(req: VercelRequest, res: VercelResponse, auth: any) {
   }
   const norm = (v: any) => String(v || "").toLowerCase();
   const hit = match ? results.find((r) => !r.pack && (norm(r.title).includes(match) || (r.site && match.includes(r.site)) || norm(r.site).includes(match))) || results.find((r) => norm(r.title).includes(match)) : null;
-  const out = { ok: true, at: new Date().toISOString(), mode, query, location: location || (city ? city + " (no exact location found)" : "United States"), results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: budget.cap, budget: { ...budget, used: deskSerpUse.n, left: Math.max(0, budget.left - 1) } };
+  const out = { ok: true, at: new Date().toISOString(), rawHtml: String(j?.search_metadata?.raw_html_file || ""), mode, query, location: location || (city ? city + " (no exact location found)" : "United States"), results, found: hit ? hit.position : null, foundPack: hit ? !!hit.pack : false, used: deskSerpUse.n, cap: budget.cap, budget: { ...budget, used: deskSerpUse.n, left: Math.max(0, budget.left - 1) } };
   /* Keep the latest checks on the lead, so the team and the coach task can reuse them (client pages, calls). */
   const leadId = String(b.id || "").replace(/\D/g, "").slice(0, 16);
   if (leadId.length >= 8) {

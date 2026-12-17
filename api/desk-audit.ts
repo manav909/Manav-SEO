@@ -187,7 +187,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const homeFacts = pageFacts(home.url, home, host);
   const isPage = (u: string) => !/\.(jpe?g|png|gif|webp|svg|pdf|zip|mp4|css|js|xml|ico)(\?|$)/i.test(u) && !/\/(cart|checkout|account|login|my-account|wp-admin|search)\b/i.test(u) && !/[?&](add-to-cart|sort|filter|page)=/i.test(u);
   const cands = [...new Set([...homeFacts._links, ...smUrls].map((u) => u.replace(/\/$/, "") || u))].filter((u) => isPage(u) && u.replace(/\/$/, "") !== home.url.replace(/\/$/, ""));
-  const pick = cands.slice(0, max - 1);
+  const low = (u: string) => /\/(info|privacy|terms|legal|dashboard|login|account|cart)(\/|$|\?)/i.test(u.replace(/^https?:\/\/[^/]+/, "") + "/");
+  const pick = [...cands.filter((u) => !low(u)), ...cands.filter(low)].slice(0, max - 1);
   const crawled = await pool(pick, 6, async (u) => { if (left() < 120_000) return { url: u, skipped: true } as J; const r = await get(u, 12000); return r.html ? pageFacts(u, r, host) : { url: u, status: r.status, err: r.err } as J; });
   const pages: J[] = [homeFacts, ...crawled.filter((p) => !p.skipped)];
 
@@ -220,7 +221,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   /* 6. Google PageSpeed: home page and the first two other pages, phone and desktop */
   let speed: J[] = [];
   if (q.psi !== "0") {
-    const targets = [home.url, ...ok.filter((p) => p.url !== homeFacts.url).slice(0, 2).map((p) => p.url)];
+    /* the busiest money pages (product or service pages), never legal, account or blog index pages */
+    const money = ok.filter((p) => p.url !== homeFacts.url && !/\/(info|privacy|terms|legal|dashboard|login|account|cart|contact|about|blogs?)(\/|$|\?)/i.test(new URL(p.url).pathname + "/") && !/privacy|terms|sign in/i.test(p.title || ""))
+      .sort((a, b) => (b.words || 0) - (a.words || 0));
+    const targets = [home.url, ...money.slice(0, 2).map((p) => p.url)];
     const jobs: [string, "mobile" | "desktop"][] = targets.flatMap((u, i) => (i === 0 ? [[u, "mobile"], [u, "desktop"]] : [[u, "mobile"]]) as [string, "mobile" | "desktop"][]);
     speed = await Promise.all(jobs.map(([u, s]) => psi(u, s)));
   }
