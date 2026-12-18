@@ -31,7 +31,7 @@ Spec: `{lang: "en"|"es", out, label, date, foot, scenes: [...]}`; scene types `t
 - **finish** with the same run id: `askDone:[{id, run, url, note}]` / `askFail:[{id, run, why}]`, or `wv_push status done/failed` with `run`. Only the holding run can finish a job. Check every answer: `refused` (Fiverr) or `error` (work videos) means you no longer hold it; stop working on it.
 - **A run that stops** (no beat for 50 minutes) loses the job: the next run's pull lists it again and may claim it (attempt 2). After 2 attempts it fails with a plain reason and the requester and Manav are told.
 - **Late**: a job that its worker passed twice without claiming is flagged on the desk and Manav is told once. So every run must claim and work, or fail with a reason, every request its pull returns, within the run's limits; never leave one silently.
-- Pull with `&by=maker` or `&by=coach` on `desk_pull` (the desk records each worker's last run for the bell's "Happening" view; `desk_nudge`, `fd_pull` and `wv_pull` record the maker by themselves).
+- The maker pulls with `&by=maker` on `desk_pull`; an untagged pull is the WhatsApp coach. The desk records each worker's last run for the bell's "Happening" view (`desk_nudge`, `fd_pull` and `wv_pull` also record the maker).
 
 ## Pictures and PDFs for a lead (make_lead_doc.py)
 

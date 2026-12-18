@@ -1086,7 +1086,9 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
   if (action === "desk_nudge") { await beat(db, "maker"); return res.status(200).json({ ok: true, ...(await deskNudge(db)) }); }
 
   if (action === "desk_pull") {
-    if (q.by === "maker" || q.by === "coach") await beat(db, q.by);
+    /* Two callers only: the cloud maker always adds by=maker; the WhatsApp coach (whose saved instructions need Manav's laptop
+       to change) calls without it, so an untagged pull is the coach */
+    await beat(db, q.by === "maker" ? "maker" : "coach");
     const leads = await allLeads(db);
     await leadJobsSweep(db, leads);
     return res.status(200).json({
