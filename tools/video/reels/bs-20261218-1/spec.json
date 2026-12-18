@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_bella",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 34,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "GOOGLE REJECTED YOUR VIDEO?",
+   "lines": [
+    "Show all",
+    "*3 proofs*"
+   ],
+   "n": "Did Google reject your verification video? Show all three proofs."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "The 3 proofs Google wants",
+   "items": [
+    "Where you are: street signs, building number",
+    "You exist: your sign, or tools and van",
+    "You run it: register, keys or a bill"
+   ],
+   "n": "Where you are: street signs. That you exist: your sign, or your tools and van. That you run it: the register, keys, or a bill in the business name."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "ONE LIVE TAKE",
+   "lines": [
+    "30 seconds,",
+    "*no edits*"
+   ],
+   "n": "Record it live on your phone. Thirty seconds or more, no breaks, no edits."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "Rejected? Tap Review issues, add what was missing",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Rejected? Tap Review issues and record again. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "VIDEO",
+   "REJECTED?"
+  ],
+  "sub": "Google verification: show all 3 proofs",
+  "pal": "yellow"
+ }
+}
