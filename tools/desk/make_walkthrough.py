@@ -64,6 +64,15 @@ def load(sc):
     if 'imgs' in sc: return np.vstack([cv2.imread(p) for p in sc['imgs']])
     return cv2.imread(sc['img'])
 
+TOP_BAND = 104   # the label and source tag live here; page content never goes under them (18 Dec 2026: the label covered
+                 # the start of chart titles in two delivered videos)
+
+def caption_top(cap):
+    """Top edge (px) of the caption panel for this caption, or the bottom margin when there is none."""
+    if not cap: return H - 36
+    d = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    return H - 60 - (34 + 50 * len(wrap(d, cap, font('s', 38), 1640)[:3]))
+
 def overlay_rgba(label, src, cap):
     """Caption panel (bottom), label (top left) and source tag (top right), drawn once per scene."""
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
@@ -89,9 +98,15 @@ def cam_at(cams, t):
     return [cams[i][k] + (cams[i + 1][k] - cams[i][k]) * f for k in range(3)]
 
 def render_scene(sc, img, dur, label, pipe):
+    """Title cards fill the frame (they leave room for the label themselves). Every other scene (pages, results, charts) is
+    drawn into the safe area between the top band and the caption panel, so the label, the source tag and the caption can
+    never cover what the scene shows. The camera keeps the safe area's shape, so zooms and boxes stay exact."""
     ih, iw = img.shape[:2]
     cams = sc.get('cam') or [[0, 0, iw]]
     ov, al = overlay_rgba(label, sc.get('src', ''), sc.get('cap', ''))
+    full = 'card' in sc
+    oy = 0 if full else TOP_BAND
+    CH = H if full else max(360, caption_top(sc.get('cap', '')) - 16 - TOP_BAND)
     rows = np.where(al[:, :, 0].max(axis=1) > 0)[0]; bands = []
     for r in rows:
         if bands and r == bands[-1][1]: bands[-1][1] = r + 1
@@ -100,17 +115,20 @@ def render_scene(sc, img, dur, label, pipe):
     for fi in range(n):
         t = fi / max(1, n - 1)
         x, y, w = cam_at(cams, min(1.0, t * 1.08))
-        h = w * H / W
-        if h > ih: h = ih; w = h * W / H
+        h = w * CH / W
+        if h > ih: h = ih; w = h * W / CH
         x = max(0, min(x, iw - w)) if w <= iw else (iw - w) / 2; y = max(0, min(y, ih - h))
         s = W / w
-        M = np.float32([[s, 0, -x * s], [0, s, -y * s]])
-        fr = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR, borderValue=(255, 255, 255))
+        M = np.float32([[s, 0, -x * s], [0, s, -y * s + oy]])
+        fr = np.full((H, W, 3), 255 if full else 248, np.uint8)
+        cv2.warpAffine(img, M, (W, H), dst=fr, flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_TRANSPARENT)
+        if not full:   # keep the page inside the safe area: clear anything drawn above or below it
+            fr[:oy] = 248; fr[oy + CH:] = 248
         for bx in sc.get('boxes', []):
             x0, y0, x1, y1, at = bx
             if t < at: continue
             k = min(1.0, (t - at) / 0.06)
-            p0 = (int((x0 - x) * s), int((y0 - y) * s)); p1 = (int((x1 - x) * s), int((y1 - y) * s))
+            p0 = (int((x0 - x) * s), int((y0 - y) * s) + oy); p1 = (int((x1 - x) * s), int((y1 - y) * s) + oy)
             grow = int((1 - k) * 18)
             cv2.rectangle(fr, (p0[0] - grow, p0[1] - grow), (p1[0] + grow, p1[1] + grow), (38, 38, 220), 7, cv2.LINE_AA)
         for (r0, r1) in bands:
@@ -141,7 +159,7 @@ def main(path):
         dur = sf.info(wav).duration
         imgs = [sc.get('img')] + list(sc.get('imgs') or []) + list(sc.get('split') or [])
         stamp = [os.path.getmtime(p) for p in imgs if p]
-        skey = hashlib.sha1(json.dumps([sc, spec.get('label', ''), round(dur, 4), stamp, 2]).encode()).hexdigest()[:16]
+        skey = hashlib.sha1(json.dumps([sc, spec.get('label', ''), round(dur, 4), stamp, 3]).encode()).hexdigest()[:16]
         seg = f'{cache}/{skey}.mp4'
         if not os.path.exists(seg):
             tmp = seg + '.tmp.mp4'
