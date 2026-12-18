@@ -1035,6 +1035,16 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     await writeKey(db, "idesk_paycfg", keep);
     return res.status(200).json({ ok: true, has: { card: !!keep.card, ach: !!keep.ach, wire: !!keep.wire, email: !!keep.from?.email } });
   }
+  /* Read-only report of every lead with its full chat, log, stages and material, plus the team's daily activity:
+     for Manav's status reports. No worker beat, no sweep, no write of any kind. */
+  if (action === "desk_report") {
+    const leads = await allLeads(db);
+    const days = Math.max(1, Math.min(31, Number(q.days || 14) || 14));
+    const { data } = await db.from("bd_settings").select("key,value").like("key", ACT_PREFIX + "%").limit(1000);
+    const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
+    const activity = (data || []).filter((r: any) => String(r.key).slice(ACT_PREFIX.length, ACT_PREFIX.length + 8) >= cutoff).map((r: any) => ({ key: r.key, ...r.value }));
+    return res.status(200).json({ at: nowIso(), leads: leads.map((l) => ({ ...l, needs: needsFor(l), revive: reviveFor(l) })), activity, beats: (await readKey(db, BEATS_KEY)) || {} });
+  }
   if (action === "desk_serp_html") {
     const u = String(q.u || "");
     if (!/^https:\/\/serpapi\.com\/searches\/[A-Za-z0-9_\/.-]+\.html$/.test(u)) return res.status(200).json({ error: "u must be a serpapi.com raw_html_file link from desk_serp" });
