@@ -729,9 +729,17 @@ def build_partners():
     wc = "".join(f'<div class="card"><h3>{E(t)}</h3><p>{E(d)}</p></div>' for t, d in what)
     hc = "".join(f'<div class="card"><h3>{E(t)}</h3><p>{E(d)}</p></div>' for t, d in how)
     body = f"""{h1("White-label local SEO", "for US agencies and web designers")}
-<p class="ans">Your clients ask for Google Maps rankings, ChatGPT visibility and ads. We do the work behind your brand, you keep the client and the margin.</p>
+<p class="ans">White-label local SEO means we do the Google Maps, local SEO and AI search work for your clients, and you deliver it under your own brand. You keep the client and the margin, you set the price, and you send our plain-English monthly reports as your own.</p>
 <h2>What we do <span class="ac">under your brand</span></h2>
 <div class="grid">{wc}</div>
+<h2 id="client-checks">5 Google checks for your clients <span class="ac">this season</span></h2>
+<p>Google changed several things for local businesses in late 2026. These are the five checks we run first for any client, each with a free how-to you can share (dates are when we last read Google's own help pages or the news report).</p>
+<ol class="steps"><li><b>Holiday hours set as Special hours.</b>Christmas Eve, Christmas Day, New Year's Eve and New Year's Day go in Special hours on the Google Business Profile, and the day after Christmas may have to be added by hand with Add a date (Google Business Profile Help, read Dec 17, 2026). <a href="/guides/holiday-hours-on-google">How to set holiday hours on Google</a>.</li>
+<li><b>A suspended profile handled the right way.</b>Fix the guideline problem first, then send one appeal with proof through Google's appeals tool, and never make a second profile for the same business. <a href="/guides/google-business-profile-suspended">How to get a suspended Google Business Profile back</a>.</li>
+<li><b>Ready for Google Maps to call.</b>Since November 16, 2026, Ask Maps in the US can phone nearby beauty, pet care, auto and home repair businesses to find an open slot for a customer (PPC Land, Nov 16, 2026). <a href="/guides/google-ask-maps-calling-your-business">Is Google Maps calling your client? 5 checks</a>.</li>
+<li><b>The Book button lands on the right calendar.</b>Since Google's December 7, 2026 announcement, appointment businesses can switch individual booking providers off themselves. <a href="/guides/google-business-profile-for-salons#booking-buttons">How to choose booking buttons on Google</a>.</li>
+<li><b>Fake reviews disputed once, with the right reason.</b>Report in Google's Reviews Management Tool under the rule the review breaks, wait while it says Decision pending, then use the one-time appeal (Google Business Profile Help, read Dec 13, 2026). <a href="/guides/remove-fake-google-reviews#dispute">How to dispute a Google review</a>.</li></ol>
+<p>Want us to run these checks on one of your clients first? <a href="/google-profile-score">Start with a free check</a> or send the client's business below, and we send a plain-English check you can share under your brand.</p>
 <h2>How it <span class="ac">works</span></h2>
 <div class="grid">{hc}</div>
 <div class="mid"><p>You stay the face, we stay out of sight. Your client never hears our name unless you want them to.</p><a class="btn" href="#check">Send us one client</a></div>
