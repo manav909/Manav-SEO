@@ -330,6 +330,35 @@ function pickFor0(meta: any, l: Lead): { items: any[]; note: string } {
 }
 /* What the maker task will make for this lead next, and when it runs (11:07 am and 7:07 pm India time). */
 const NEED_LBL: Record<string, string> = { recheck: 'Fresh Google check picture', aipick: 'ChatGPT answer picture', city3: 'Who gets found in their city (picture)', maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF', terms: 'Reading their new messages for terms', proposal: 'Proposal, remade for their latest terms', pvideo: 'Proposal video, remade for their latest terms' };
+/* The daily report for leadership (Manav, 19 Dec 2026): rebuilt every morning from the live desk, ready to send. */
+function LeaderReport({ r, say }: { r: any; say: (m: string) => void }) {
+  if (!r || !r.pdf) return null;
+  const share = async (u: string, t: string) => {
+    try { if ((navigator as any).share) { await (navigator as any).share({ title: t, url: u }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(u); say('Link copied'); } catch { window.open(u, '_blank'); }
+  };
+  const when = new Date(r.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const Row = ({ u, t, s }: { u: string; t: string; s: string }) => !u ? null : (
+    <div className="sd-row" style={{ gap: 8, flexWrap: 'wrap', padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+      <div style={{ flex: '1 1 180px', minWidth: 0 }}><b>{t}</b><div className="hint">{s}</div></div>
+      <a className="ghost" href={u} target="_blank" rel="noreferrer">Open</a>
+      <a className="ghost" href={u} download>Download</a>
+      <button className="acc" onClick={() => share(u, t)}>Share</button>
+    </div>
+  );
+  return (
+    <div className="sd-card">
+      <div className="sd-row"><h3 style={{ flex: 1 }}>Report for leadership</h3><span className="hint">Updated {when} India time</span></div>
+      <p className="hint" style={{ margin: '4px 0 6px' }}>Rebuilt every morning from the live desk: the latest leads, stages, stories and material.</p>
+      {Array.isArray(r.summary) && r.summary.length > 0 && <ul className="sd-ol" style={{ margin: '0 0 8px' }}>{r.summary.map((x: string, k: number) => <li key={k}>{x}</li>)}</ul>}
+      <Row u={r.pdf} t="Status report (PDF)" s={(r.pages ? r.pages + ' pages, ' : '') + 'landscape'} />
+      <Row u={r.videoWa} t="Video for WhatsApp" s={(r.minutes ? r.minutes + ', ' : '') + 'under 16 MB, sends as a normal video'} />
+      <Row u={r.video} t="Video, full HD" s="For a laptop, TV or meeting screen" />
+      {r.msg && <p className="hint" style={{ marginTop: 8 }}>Message to send with it: {r.msg}</p>}
+    </div>
+  );
+}
+
 /* The living proposal (Manav, 19 Dec 2026): the terms read from the chat, and whether the proposal, its video and the plan
    already match them. The maker reads every new message from the lead and remakes the material when scope, budget, timeline
    or their asks change, so the team always has the current version ready to send. */
@@ -351,6 +380,7 @@ function DealTerms({ l }: { l: Lead }) {
         {t.timeline && <p><b>Timeline:</b> {t.timeline}</p>}
         {Array.isArray(t.asks) && t.asks.length > 0 && <><p style={{ marginBottom: 4 }}><b>They asked for:</b></p><ul style={{ margin: '0 0 8px', paddingLeft: 18 }}>{t.asks.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></>}
         {t.quote && <p className="hint">In their words: “{t.quote}”</p>}
+        {t.priceAsk && <p className="sd-tip"><b>Price needed from Manav:</b> {t.priceAsk}. Until it is set, the proposal says it is quoted after a short call.</p>}
       </> : <p className="hint">Their messages are read for scope, budget, timeline and new asks at the next maker run ({nextMakerRun()}).</p>}
       {t?.ver && (remaking.length
         ? <p className="sd-tip" style={{ marginTop: 8 }}>Being remade for these terms at the {nextMakerRun()} run: {remaking.map((n: any) => NEED_LBL[n.k] || n.k).join(', ')}.</p>
@@ -2599,6 +2629,7 @@ function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
   const mineWon = (leads as Lead[]).filter(l => l.stage === 'won' && (me.owner || l.owner === me.email));
   return (<>
     <div><h1>{me.owner ? 'Dashboard' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
+    {me.owner && <LeaderReport r={meta.leaderReport} say={say} />}
     {me.owner && <Dashboard leads={leads} meta={meta} team={team} />}
     {me.owner && <ActivityLog leads={leads} team={team} me={me} onOpen={onOpen} />}
     {!me.owner && <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>}

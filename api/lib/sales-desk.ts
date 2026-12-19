@@ -1132,7 +1132,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
     catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
     const saved: string[] = [];
-    const termEvents: Json[] = [];
+    let newReport = false;
+    const termEvents: Json[] = []; const priceAsks: { l: Json; what: string }[] = [];
     const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = []; const readyDocs: { l: Json; d: Json[] }[] = [];
     let pushLib: Json[] | null = null;
     const rejected: Json[] = [];
@@ -1171,7 +1172,9 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const t = raw.terms, prev: Json = lead.terms || {};
         const seenTo = t.seenTo && !isNaN(Date.parse(t.seenTo)) ? clip(t.seenTo, 40) : nowIso();
         const change = clip(t.change, 400).replace(/[\u2013\u2014]/g, ",");
-        const fields = { scope: clip(t.scope, 600), budget: clip(t.budget, 200), timeline: clip(t.timeline, 300), asks: (Array.isArray(t.asks) ? t.asks : []).slice(0, 8).map((x: any) => clip(x, 240)).filter(Boolean), quote: clip(t.quote, 300) };
+        const fields = { scope: clip(t.scope, 600), budget: clip(t.budget, 200), timeline: clip(t.timeline, 300), asks: (Array.isArray(t.asks) ? t.asks : []).slice(0, 8).map((x: any) => clip(x, 240)).filter(Boolean), quote: clip(t.quote, 300), priceAsk: clip(t.priceAsk, 300) };
+        /* Something they asked for beyond the $350 foundation needs Manav's price: shown on the card, and Manav is told once */
+        if (fields.priceAsk && fields.priceAsk !== prev.priceAsk) priceAsks.push({ l: lead, what: fields.priceAsk });
         if (change) {
           if (prev.ver) lead.termsLog = [prev, ...(lead.termsLog || [])].slice(0, 6);
           lead.terms = { ...fields, change, seenTo, at: nowIso(), ver: (Number(prev.ver) || 0) + 1 };
@@ -1225,6 +1228,12 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     if (data.meta && typeof data.meta === "object") {
       const meta = (await readKey(db, META_KEY)) || {};
       if (data.meta.report) meta.report = data.meta.report;
+      /* The daily report for leadership (Manav, 19 Dec 2026: "make it happen for my boss video as well. Daily once atleast in the morning") */
+      if (data.meta.leaderReport && typeof data.meta.leaderReport === "object") {
+        const r = data.meta.leaderReport, url = (u: any) => (/^https:\/\/seoseason\.com\/m\//.test(String(u || "")) ? clip(u, 300) : "");
+        meta.leaderReport = { at: nowIso(), dataAt: clip(r.dataAt, 40), pdf: url(r.pdf), video: url(r.video), videoWa: url(r.videoWa), minutes: clip(r.minutes, 10), pages: Number(r.pages) || 0, summary: (Array.isArray(r.summary) ? r.summary : []).slice(0, 8).map((x: any) => clip(x, 200)), msg: clip(r.msg, 600) };
+        newReport = true;
+      }
       if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), en: clip(r.en, 400), msgEn: clip(r.msgEn, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
       if (Array.isArray(data.meta.scen)) {
         const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
@@ -1251,6 +1260,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const n = r1.d.length;
         pushed += await notify(db, forLead(l), { title: "Ready to send to " + leadName(l), body: (n === 1 ? clip(r1.d[0].title, 120) : n + " new items: " + clip(r1.d.map((d: any) => d.title).join("; "), 120)) + ". Tap to see it on their card.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "event" });
       }
+      if (newReport) pushed += await notify(db, (x) => isOwnerEmail(x.email), { title: "Leadership report ready", body: "Today's WhatsApp leads report: the PDF and the video, updated with the latest leads. Open Dashboard to send it.", url: "/sales-desk?tab=team", tag: "leader-report", kind: "event" });
+      for (const pa of priceAsks.slice(0, 8)) pushed += await notify(db, (x) => isOwnerEmail(x.email), { title: "Price needed: " + leadName(pa.l), body: clip(pa.what, 120) + ". Set the price on their card; the proposal says it is quoted after a short call until then.", url: "/sales-desk?lead=" + pa.l.id, tag: "price-" + pa.l.id, kind: "event" });
       for (const l of termEvents.slice(0, 8)) {
         if (l.stage === "lost") continue;
         pushed += await notify(db, forLead(l), { title: "New terms from " + leadName(l), body: clip((l.terms || {}).change, 120) + ". The proposal, video and plan are being remade to match.", url: "/sales-desk?lead=" + l.id, tag: "terms-" + l.id, kind: "event" });

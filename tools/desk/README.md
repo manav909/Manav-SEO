@@ -61,7 +61,7 @@ The desk gives two needs for every lead in a real conversation (stage talking or
    service, a doubt about price or trust, a date, "send me examples")? Push, for that lead only:
    `{"id": "<digits>", "terms": {"seenTo": "<at of the newest message you read>", "change": "<one line on what changed, in
    plain words, or empty>", "scope": "...", "budget": "...", "timeline": "...", "asks": ["..."], "quote": "<their exact
-   words that changed it, under 25 words>"}}`. Empty `change` only marks the messages as read. The first check of a lead
+   words that changed it, under 25 words>", "priceAsk": "<what they asked for beyond the $350 foundation, or empty>"}}`. Empty `change` only marks the messages as read. The first check of a lead
    with a clear need on record counts as a change ("First terms on record: ..."). Only what they or we wrote in the chat:
    never guess a budget or a date they did not give.
 2. After a change, `proposal` (pdf) and `pvideo` (mp4), titled exactly as the need says ("Proposal for <Business> (v2)",
@@ -77,8 +77,9 @@ dates and one simple price. A generic or agency-first proposal loses before the 
 - What changed: one short block naming their new ask and how this version answers it.
 - Scope as a checklist: included (the $350 foundation items that apply to their site, each with the page or issue it fixes
   from our own checks), and what is not included. Anything they asked for beyond the foundation (monthly SEO, ads, a new
-  site, Spanish pages) is listed as "Quoted separately after a 10-minute call": never invent a price; put it in the report's
-  needsManav so Manav prices it.
+  site, Spanish pages) is listed as "Quoted separately after a 10-minute call": never invent a price; put it in the terms
+  push as `priceAsk` (one line: what they asked for). It shows on their card and tells Manav. Client matters never go to
+  the Control Room (Manav, 19 Dec 2026): the desk is where WhatsApp clients are handled.
 - Budget: the one price, what it covers, how payment works as our invoice says, and "one time, no monthly fee" for the
   foundation. If they named a budget, say plainly how it fits.
 - Timeline: real calendar dates in their time zone (lead `tz`), day by day from the day after payment, 3 to 5 working days,
