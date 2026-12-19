@@ -47,6 +47,67 @@ Same look as the videos. Needs only Playwright with Chromium and pdfinfo (popple
   "Google Maps picture for <Business>", "Free check PDF for <Business>", "Video made for <Business>",
   "Your plan for <Business> as a PDF (1 page)", "Kick-off checklist for <Business>". Requests from the team: any title, then `askDone`.
 
+## The living proposal (Manav, 19 Dec 2026)
+
+"As chat develops and new terms or scope or anything changes, you need to recreate video and everything updated and ready to
+send ... research to be done and things to take care of and scope, budget, timelines and complementary study as we are not
+only demonstrating what's already discussed but value addition how US client wants to see and understand."
+
+The desk gives two needs for every lead in a real conversation (stage talking or later, they have written back):
+
+1. `terms` (fmt `check`): they wrote something since the last check. `desk_pull` gives `terms` (what is on record),
+   `termsLog` and `chatNew` (their and our messages since then, with English meaning in `en`). Read them and decide: did
+   the scope, budget, timeline or what they ask for change, or did they raise something the proposal must answer (a new
+   service, a doubt about price or trust, a date, "send me examples")? Push, for that lead only:
+   `{"id": "<digits>", "terms": {"seenTo": "<at of the newest message you read>", "change": "<one line on what changed, in
+   plain words, or empty>", "scope": "...", "budget": "...", "timeline": "...", "asks": ["..."], "quote": "<their exact
+   words that changed it, under 25 words>"}}`. Empty `change` only marks the messages as read. The first check of a lead
+   with a clear need on record counts as a change ("First terms on record: ..."). Only what they or we wrote in the chat:
+   never guess a budget or a date they did not give.
+2. After a change, `proposal` (pdf) and `pvideo` (mp4), titled exactly as the need says ("Proposal for <Business> (v2)",
+   "Proposal video for <Business> (v2)"). Pull again after pushing terms so these needs appear in the same run.
+
+### The proposal PDF (make_lead_doc.py, `"kind": "proposal"`, 3 to 5 US Letter pages)
+
+US owners decide on a page they can read in a minute, built for their business, with a checklist of what they get, real
+dates and one simple price. A generic or agency-first proposal loses before the price page. So, in this order:
+
+- Page 1, At a glance: their goal in their own words; what we will do (3 to 5 lines); the price; the start and finish dates;
+  what they get at the end; the one next step. Greet by first name. "Prepared for <Business>, <date>, version <n>".
+- What changed: one short block naming their new ask and how this version answers it.
+- Scope as a checklist: included (the $350 foundation items that apply to their site, each with the page or issue it fixes
+  from our own checks), and what is not included. Anything they asked for beyond the foundation (monthly SEO, ads, a new
+  site, Spanish pages) is listed as "Quoted separately after a 10-minute call": never invent a price; put it in the report's
+  needsManav so Manav prices it.
+- Budget: the one price, what it covers, how payment works as our invoice says, and "one time, no monthly fee" for the
+  foundation. If they named a budget, say plainly how it fits.
+- Timeline: real calendar dates in their time zone (lead `tz`), day by day from the day after payment, 3 to 5 working days,
+  skipping US holidays (24, 25, 31 Dec, 1 Jan, 4 Jul, Thanksgiving) and weekends, with the time they get each update.
+- Complementary study (free, the value-add): one extra piece of verified research they did not ask for that answers their
+  new ask or their market, from the desk's own checks this run (a Maps or Google check in their town, the top 3 competitors
+  with rating and reviews, what ChatGPT or AI search says when a buyer asks about them, a page on their site Google cannot
+  read). One clear finding, the screenshot or numbers, and what it means for them.
+- What we need from them (access list) and how they see the work (every change on their live site, a video walkthrough).
+- Trust: "We never promise a ranking: we fix what Google and AI tools read, and show you every change", who we are (Indi IT
+  Solutions), how to reach the team on WhatsApp.
+- Next step: one action (reply YES, or the meeting link if it is in the chat or notes). Never a phone number or bank details
+  in the proposal; the invoice carries payment.
+
+### The proposal video (make_lead_video.py, under 90 seconds and 4.3 MB)
+
+Spoken, first name: "You asked for X, so here is your updated plan." Scenes: what changed, the scope checklist, the dates,
+the complementary study finding (with its picture), the price and the next step, fine line as the lead video standard.
+
+### The plan page
+
+If the lead has a plan page (a `seoseason.com/for/<id>` doc), push the updated page with the same `id` in `pages` (same
+link, new content), then addDocs that link again with a new `when`, so the desk remakes the plan PDF. The proposal, its
+video and the plan must say the same scope, price and dates.
+
+Every item gets `when` (send it now, as the answer to their last message) and `msg` (the WhatsApp words: their new ask,
+what changed, one question), with `en` and `msgEn` for Spanish leads. The team is alerted when the terms change and again
+when the new material is ready.
+
 ## The free audit standard (Manav, 17 Dec 2026)
 
 "Any audit to be sent from our company can't be so small or brief." A lead who asks for a free SEO and GEO (AI) audit gets

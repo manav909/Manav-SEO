@@ -13,7 +13,7 @@ spec = {
   ]
 }
 Run: python3 make_lead_doc.py spec.json   (needs: pip install playwright; python3 -m playwright install chromium)
-Exits with an error if a picture overflows 1350 px or a PDF runs past 2 pages, so nothing goes out cut off."""
+Exits with an error if a picture overflows 1350 px or a PDF runs past 2 pages (5 with "kind": "proposal"), so nothing goes out cut off."""
 import asyncio, base64, json, subprocess, sys, html as H
 from playwright.async_api import async_playwright
 
@@ -109,8 +109,9 @@ async def main(path):
             await pg.wait_for_timeout(300)
             await pg.pdf(path=spec["out"], format="Letter", print_background=True, prefer_css_page_size=True)
             n = int(next(l.split()[-1] for l in subprocess.run(["pdfinfo", spec["out"]], capture_output=True, text=True).stdout.splitlines() if l.startswith("Pages")))
-            if n > 2:
-                raise SystemExit(f"PDF has {n} pages, over 2: shorten it")
+            cap = 5 if spec.get("kind") == "proposal" else 2  # the living proposal may run 3 to 5 pages (README)
+            if n > cap:
+                raise SystemExit(f"PDF has {n} pages, over {cap}: shorten it")
         await b.close()
     print(spec["out"])
 

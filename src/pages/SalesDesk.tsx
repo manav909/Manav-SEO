@@ -329,7 +329,37 @@ function pickFor0(meta: any, l: Lead): { items: any[]; note: string } {
   return { items: out, note: known ? '' : 'Send it with one question: what business do you run, and in which city?' };
 }
 /* What the maker task will make for this lead next, and when it runs (11:07 am and 7:07 pm India time). */
-const NEED_LBL: Record<string, string> = { recheck: 'Fresh Google check picture', aipick: 'ChatGPT answer picture', city3: 'Who gets found in their city (picture)', maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF' };
+const NEED_LBL: Record<string, string> = { recheck: 'Fresh Google check picture', aipick: 'ChatGPT answer picture', city3: 'Who gets found in their city (picture)', maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF', terms: 'Reading their new messages for terms', proposal: 'Proposal, remade for their latest terms', pvideo: 'Proposal video, remade for their latest terms' };
+/* The living proposal (Manav, 19 Dec 2026): the terms read from the chat, and whether the proposal, its video and the plan
+   already match them. The maker reads every new message from the lead and remakes the material when scope, budget, timeline
+   or their asks change, so the team always has the current version ready to send. */
+function DealTerms({ l }: { l: Lead }) {
+  const t: any = l.terms || null;
+  const needs: any[] = Array.isArray(l.needs) ? l.needs : [];
+  const remaking = needs.filter((n: any) => n.k === 'proposal' || n.k === 'pvideo');
+  const reading = needs.some((n: any) => n.k === 'terms');
+  if (!t?.ver && !reading) return null;
+  const docs: any[] = Array.isArray(l.docs) ? l.docs : [];
+  const latest = docs.filter((d: any) => /^Proposal for /.test(String(d.title || '')))[0];
+  return (
+    <div className="sd-box" style={{ borderLeft: '4px solid #0ea5a4' }}>
+      <div className="sd-lbl">Deal terms{t?.ver ? ' (version ' + t.ver + ')' : ''}</div>
+      {t?.ver ? <>
+        {t.change && <p><b>Latest change:</b> {t.change} <span className="hint">({ago(t.at)})</span></p>}
+        {t.scope && <p><b>Scope:</b> {t.scope}</p>}
+        {t.budget && <p><b>Budget:</b> {t.budget}</p>}
+        {t.timeline && <p><b>Timeline:</b> {t.timeline}</p>}
+        {Array.isArray(t.asks) && t.asks.length > 0 && <><p style={{ marginBottom: 4 }}><b>They asked for:</b></p><ul style={{ margin: '0 0 8px', paddingLeft: 18 }}>{t.asks.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul></>}
+        {t.quote && <p className="hint">In their words: “{t.quote}”</p>}
+      </> : <p className="hint">Their messages are read for scope, budget, timeline and new asks at the next maker run ({nextMakerRun()}).</p>}
+      {t?.ver && (remaking.length
+        ? <p className="sd-tip" style={{ marginTop: 8 }}>Being remade for these terms at the {nextMakerRun()} run: {remaking.map((n: any) => NEED_LBL[n.k] || n.k).join(', ')}.</p>
+        : latest ? <p className="hint" style={{ marginTop: 8 }}>The proposal, its video and the plan match these terms: {latest.title}, ready below.</p> : null)}
+      {reading && t?.ver && <p className="hint">Newer messages are read for changes at the {nextMakerRun()} run.</p>}
+    </div>
+  );
+}
+
 /* The cloud maker runs every 2 hours at 7 minutes past (India time: 12:07 am, 2:07 am ... 10:07 pm). */
 function nextMakerRun(): string {
   const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
@@ -1597,6 +1627,8 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
           })}
         </ul>
       </div>
+
+      <DealTerms l={l} />
 
       {(() => { const pk = pickFor(meta, l); return (
         <div>

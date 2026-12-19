@@ -55,6 +55,8 @@ const MADE = {
   recheck: "Fresh Google check for",
   aipick: "What ChatGPT recommends, for",
   city3: "Who gets found in",
+  proposal: "Proposal for",
+  pvideo: "Proposal video for",
 };
 const STALE_DAYS = 14;
 function cityOf(l: Json): string { return String(l.place || "").split(/[,(]/)[0].trim(); }
@@ -91,6 +93,23 @@ export function needsFor(l: Json): Json[] {
   if (plan) {
     const pdfs = docs.filter((x) => String(x.title || "").includes(MADE.planpdf));
     if (!pdfs.length || (Date.parse(plan.at || "") || 0) > newest(pdfs)) add("planpdf", "pdf", "Their plan page as a one-page PDF, to keep with the invoice or forward.", pdfs.length > 0);
+  }
+  /* The living proposal (Manav, 19 Dec 2026): "As chat develops and new terms or scope or anything changes, you need to recreate
+     video and everything updated and ready to send ... research ... scope, budget, timelines and complementary study ... value
+     addition how US client wants to see and understand". Two steps: any new message from them is read for terms (scope, budget,
+     timeline, new asks); when the terms change, the proposal, its video and the plan are remade to match, ready to send. */
+  const deal = open && !["new", "follow"].includes(st) && replied;
+  if (deal) {
+    const t: Json = l.terms || {};
+    const lastThem = chat.filter((m) => m.f === "them").map((m) => Date.parse(m.at || "") || 0).sort((x, y) => y - x)[0] || 0;
+    if (lastThem > (Date.parse(t.seenTo || "") || 0)) out.push({ k: "terms", fmt: "check", lang, why: "New messages from them since the last terms check: read them for scope, budget, timeline or new asks.", title: "Terms check for " + biz });
+    const tAt = Date.parse(t.at || "") || 0;
+    if (t.ver && tAt) {
+      const v = " (v" + t.ver + ")";
+      if (newest(has(MADE.proposal)) < tAt) add("proposal", "pdf", "Their terms changed" + (t.change ? ": " + clip(t.change, 160) : "") + ". The proposal is remade to match, with scope, budget, timeline and a free extra study.", has(MADE.proposal).length > 0);
+      if (newest(has(MADE.pvideo)) < tAt) add("pvideo", "mp4", "A short spoken walkthrough of the updated proposal, so they see the new plan in a minute.", has(MADE.pvideo).length > 0);
+      for (const n of out) if ((n.k === "proposal" || n.k === "pvideo") && !n.title.includes(v)) n.title = n.title.replace(/( \(updated\))?$/, v);
+    }
   }
   /* Reviving a quiet lead: the material for the next touch, made a day ahead (see reviveFor) */
   const rv = reviveFor(l);
@@ -1103,7 +1122,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     await leadJobsSweep(db, leads);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k === "help").map((a: any) => ({ id: a.id, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), terms: l.terms || null, termsLog: (l.termsLog || []).slice(0, 3), chatNew: (l.chat || []).filter((m: any) => (Date.parse(m.at || "") || 0) > (Date.parse((l.terms || {}).seenTo || "") || 0)).slice(-40).map((m: any) => ({ f: m.f, t: m.t, en: m.e || m.en || "", at: m.at || "", w: m.w || "" })), chatTail: (l.chat || []).slice(-12).map((m: any) => ({ f: m.f, t: clip(m.t, 600), at: m.at || "" })), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k === "help").map((a: any) => ({ id: a.id, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }
@@ -1113,6 +1132,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     try { data = JSON.parse(Buffer.from(String(q.d || ""), "base64url").toString("utf8")); }
     catch { return res.status(200).json({ error: "d must be base64url JSON" }); }
     const saved: string[] = [];
+    const termEvents: Json[] = [];
     const events: { l: Json; missed: boolean }[] = []; const readyAsks: { l: Json; a: Json }[] = []; const readyDocs: { l: Json; d: Json[] }[] = [];
     let pushLib: Json[] | null = null;
     const rejected: Json[] = [];
@@ -1146,6 +1166,19 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (Array.isArray(raw.clear)) for (const k of raw.clear) if (["lastUsAt", "followAt", "readAt", "ourStatus", "prev", "waiting"].includes(k)) delete lead[k];
       if (raw.log) pushLog(lead, "coach", clip(raw.log, 240));
       if (raw.followAt && (raw.seed || !lead.followAt || lead.stageBy === "coach")) lead.followAt = clip(raw.followAt, 40);
+      /* Terms read from the chat by the maker: seenTo = the newest message considered; change = what changed ("" = nothing new) */
+      if (raw.terms && typeof raw.terms === "object") {
+        const t = raw.terms, prev: Json = lead.terms || {};
+        const seenTo = t.seenTo && !isNaN(Date.parse(t.seenTo)) ? clip(t.seenTo, 40) : nowIso();
+        const change = clip(t.change, 400).replace(/[\u2013\u2014]/g, ",");
+        const fields = { scope: clip(t.scope, 600), budget: clip(t.budget, 200), timeline: clip(t.timeline, 300), asks: (Array.isArray(t.asks) ? t.asks : []).slice(0, 8).map((x: any) => clip(x, 240)).filter(Boolean), quote: clip(t.quote, 300) };
+        if (change) {
+          if (prev.ver) lead.termsLog = [prev, ...(lead.termsLog || [])].slice(0, 6);
+          lead.terms = { ...fields, change, seenTo, at: nowIso(), ver: (Number(prev.ver) || 0) + 1 };
+          pushLog(lead, "maker", "New terms from the chat: " + change);
+          termEvents.push(lead);
+        } else lead.terms = { ...prev, ...(prev.ver ? {} : fields), seenTo };
+      }
       if (raw.ai && typeof raw.ai === "object") {
         const a = raw.ai;
         lead.ai = {
@@ -1158,8 +1191,8 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       }
       /* addDocs puts new items first (or last, with end: true) and keeps the existing ones (same link replaced) */
       if (Array.isArray(raw.addDocs)) { const had = new Set(((lead.docs || []) as any[]).map((d: any) => d.url)); const fresh = raw.addDocs.filter((d: any) => d && d.title && /^https:\/\//.test(String(d.url || "")) && !had.has(String(d.url))); if (fresh.length) readyDocs.push({ l: lead, d: fresh }); }
-      if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: nowIso(), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 12); }
-      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 12).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: d.at && !isNaN(Date.parse(d.at)) ? clip(d.at, 40) : nowIso() })).filter((d: any) => d.title);
+      if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: nowIso(), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 20); }
+      if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 20).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: d.at && !isNaN(Date.parse(d.at)) ? clip(d.at, 40) : nowIso() })).filter((d: any) => d.title);
       if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
@@ -1217,6 +1250,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const l = r1.l; if (l.stage === "lost" || l.stage === "won") continue;
         const n = r1.d.length;
         pushed += await notify(db, forLead(l), { title: "Ready to send to " + leadName(l), body: (n === 1 ? clip(r1.d[0].title, 120) : n + " new items: " + clip(r1.d.map((d: any) => d.title).join("; "), 120)) + ". Tap to see it on their card.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "event" });
+      }
+      for (const l of termEvents.slice(0, 8)) {
+        if (l.stage === "lost") continue;
+        pushed += await notify(db, forLead(l), { title: "New terms from " + leadName(l), body: clip((l.terms || {}).change, 120) + ". The proposal, video and plan are being remade to match.", url: "/sales-desk?lead=" + l.id, tag: "terms-" + l.id, kind: "event" });
       }
       for (const r0 of readyAsks.slice(0, 8)) pushed += await notify(db, (x) => x.email === r0.a.by, { title: (r0.a.k === "help" ? "Chat read: " : "Ready: what you asked for ") + leadName(r0.l), body: clip(r0.a.k === "help" ? (r0.a.note || r0.a.what) : r0.a.what, 140), url: "/sales-desk?lead=" + r0.l.id, tag: "ask-" + r0.a.id, kind: "event" });
     } catch { /* a failed notification never blocks saving */ }
