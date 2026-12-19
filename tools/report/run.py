@@ -225,7 +225,10 @@ def publish():
     pdf = upload(wpath('out', 'report.pdf'), 'pdf', f'Leadership report {d} (PDF)')
     wa = upload(wpath('out', 'report_video_whatsapp.mp4'), 'mp4', f'Leadership report {d} (WhatsApp video)')
     hd = upload(wpath('out', 'report_video.mp4'), 'mp4', f'Leadership report {d} (full HD video)')
-    rep = {'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': S.get('summary') or [], 'msg': S.get('msg') or ''}
+    M = jload('metrics.json')
+    nums = [f"{M['total']} leads since {M['sinceShort']}, {M['answered']} answered, {M['frtMedian']} minute typical first reply",
+            f"{M['offers']} owner{'s' if M['offers'] != 1 else ''} at offer or invoice, ${M['offerValue']:,} out"]
+    rep = {'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': nums + [x for x in (S.get('summary') or []) if not re.match(r'\d+ (leads|owners?)\b', x)][:3], 'msg': S.get('msg') or ''}
     data = base64.urlsafe_b64encode(json.dumps({'meta': {'leaderReport': rep}}, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')
     j = json.loads(urllib.request.urlopen(API + '?action=desk_push&t=' + TOKEN + '&d=' + data, timeout=60).read())
     print(json.dumps({'pushed': j, **rep}))

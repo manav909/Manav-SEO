@@ -43,7 +43,7 @@ report is positive (below).
    "video": "<one of the lead's mp4 doc urls, or empty>", "videoLabel": "HIS VIDEO, 1 MIN",
    "whyHeadline": "<optional>", "say": "<narration for the story>", "sayWhy": "<narration for the why scene>" } ],
  "spanish": {"lead": "<a Spanish lead id>", "them": "<at of their message>", "us": "<at of our Spanish reply>", "picture": "<a png doc url, optional>"},
- "summary": ["3 to 5 lines for the desk card"], "msg": "<one or two sentences Manav can send with the files>"}
+ "summary": ["1 to 3 story highlights for the desk card (the numbers line is added by the build)"], "msg": "<one or two sentences Manav can send with the files>"}
 ```
 - Their words (`who: them`) are copied exactly from one of their messages, with that message's `at`. `check` refuses
   anything else (Manav: "never show a client quote that cannot be proven from the client's own words").
