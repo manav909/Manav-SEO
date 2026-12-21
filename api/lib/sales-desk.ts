@@ -391,6 +391,16 @@ function pushLog(lead: Json, by: string, what: string) {
    because the coach set the stage back after 24 hours): a lead a person closed or won stays so until a person reopens it, and
    a lead marked "no calls" is never moved to the Call stage. "force" is the coach's own correction or first seed: it may undo
    the coach's earlier stage, never a person's decision. */
+/* For a lead marked "no calls", a call from them with no written message after our last one is not "waiting for our
+   reply" (Manav, 21 Dec 2026: the missed call had turned into a standing "Reply now" alert once the call alert stopped). */
+const CALL_MARK = /^\[(missed )?(voice|video) call/i;
+function onlyCalledUs(l: Json): boolean {
+  const chat: Json[] = Array.isArray(l.chat) ? l.chat : [];
+  let lastUs = -1; chat.forEach((m, i) => { if (m.f === "us") lastUs = i; });
+  const after = chat.slice(lastUs + 1).filter((m) => m.f === "them");
+  return after.length > 0 && after.every((m) => CALL_MARK.test(String(m.t || "")));
+}
+function quietNoCall(l: Json) { if (l.noCall && l.waiting === "us" && onlyCalledUs(l)) l.waiting = "lead"; }
 const byPerson = (l: Json) => !!l.stageBy && !["coach", "check", "system"].includes(String(l.stageBy));
 function applyAiStage(lead: Json, aiStage: string, force = false) {
   if (!STAGES.includes(aiStage)) return;
@@ -680,7 +690,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (p.noCall !== undefined) {
       if (p.noCall) {
         const why = clip(p.noCall, 160).replace(/[\u2013\u2014]/g, ",").trim() || "Team decision";
-        lead.noCall = { why, by, at: nowIso() }; lead.missedCall = false;
+        lead.noCall = { why, by, at: nowIso() }; lead.missedCall = false; quietNoCall(lead);
         if (lead.stage === "call") { lead.stage = "follow"; lead.stageAt = nowIso(); lead.stageBy = by; }
         pushLog(lead, by, "No calls: " + why);
       } else if (lead.noCall) { delete lead.noCall; pushLog(lead, by, "Calls allowed again"); }
@@ -1224,6 +1234,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (Array.isArray(raw.askDone)) for (const d of raw.askDone) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a && !jobFinish(a, String(d.run || ""), true)) { readyAsks.push({ l: lead, a }); a.doneAt = nowIso(); a.url = /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : ""; a.note = clip(d.note, a.k === "help" ? 900 : 300); } }
       if (Array.isArray(raw.askFail)) for (const d of raw.askFail) { const a = (lead.asks || []).find((x: Json) => x.id === d.id); if (a && !jobFinish(a, String(d.run || ""), false)) { a.note = clip(d.why, 300); await notify(db, (s) => s.email === a.by || isOwnerEmail(s.email), { title: "Could not make it: " + leadName(lead), body: clip(a.note, 160), url: "/sales-desk?lead=" + lead.id, tag: "ask-" + a.id, kind: "event" }); } }
       if (Array.isArray(raw.picks)) { if (!pushLib) pushLib = libList(await readKey(db, META_KEY)); lead.picks = cleanPicks(raw.picks, lead, pushLib); lead.picksAt = nowIso(); }
+      quietNoCall(lead);
       lead.updatedAt = nowIso();
       await writeKey(db, LEAD_PREFIX + id, lead);
       saved.push(id.slice(-4));
@@ -1272,6 +1283,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         const l = ev.l;
         if (l.stage === "lost" && byPerson(l) && !ev.missed) { pushed += await notify(db, forLead(l), { title: leadName(l) + " wrote again", body: "This lead is closed. Open it if they want to talk; it stays closed otherwise.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" }); continue; }
         if (l.stage === "lost" || l.stage === "won") continue;
+        if (l.noCall && !ev.missed && l.waiting !== "us") continue;
         const lastThem = ((l.chat || []) as Json[]).filter((m) => m.f === "them").slice(-1)[0];
         pushed += await notify(db, forLead(l), { title: ev.missed ? leadName(l) + " called: call back now" : leadName(l) + " wrote to us", body: ev.missed ? "Nobody called back yet. Open the desk for what to say." : (lastThem ? "\u201C" + clip(lastThem.e || lastThem.t, 110) + "\u201D " : "") + "Tap for the exact reply.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" });
       }
