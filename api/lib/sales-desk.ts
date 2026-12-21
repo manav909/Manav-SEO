@@ -327,8 +327,8 @@ function nudgeFor(email: string, leads: Json[]): Note | null {
   const mine = (l: Json) => !l.owner || l.owner === email || isOwnerEmail(email);
   const open = leads.filter((l) => l.stage !== "lost" && l.stage !== "won" && mine(l));
   const now = Date.now();
-  const waiting = open.filter((l) => l.waiting === "us" || l.missedCall).sort((a, b) => (Date.parse(a.lastLeadAt || "") || 0) - (Date.parse(b.lastLeadAt || "") || 0));
-  if (waiting.length) { const l = waiting[0]; return { title: waiting.length === 1 ? leadName(l) + " is waiting for your reply" : waiting.length + " leads are waiting for a reply", body: (l.missedCall ? leadName(l) + " called and nobody called back. " : "Oldest: " + leadName(l) + ". ") + "Open the desk for the exact message to send.", url: "/sales-desk?lead=" + l.id, tag: "waiting", kind: "nudge" }; }
+  const waiting = open.filter((l) => l.waiting === "us" || (l.missedCall && !l.noCall)).sort((a, b) => (Date.parse(a.lastLeadAt || "") || 0) - (Date.parse(b.lastLeadAt || "") || 0));
+  if (waiting.length) { const l = waiting[0]; return { title: waiting.length === 1 ? leadName(l) + " is waiting for your reply" : waiting.length + " leads are waiting for a reply", body: (l.missedCall && !l.noCall ? leadName(l) + " called and nobody called back. " : "Oldest: " + leadName(l) + ". ") + "Open the desk for the exact message to send.", url: "/sales-desk?lead=" + l.id, tag: "waiting", kind: "nudge" }; }
   const ready = open.map((l) => ({ l, d: (l.docs || []).find((d: Json) => d.at && now - Date.parse(d.at) < 3 * 864e5 && !(l.sent || []).some((x: Json) => x.u === d.url)) })).filter((x) => x.d);
   if (ready.length) { const { l, d } = ready[0]; return { title: "Ready to send to " + leadName(l), body: clip(d.title, 120) + ". It is on their card with Show, Download and Send.", url: "/sales-desk?lead=" + l.id, tag: "ready-" + l.id, kind: "nudge" }; }
   const due = open.filter((l) => l.followAt && Date.parse(l.followAt) <= now);
@@ -386,12 +386,19 @@ function pushLog(lead: Json, by: string, what: string) {
 }
 
 /* The coach (or a check) suggests a stage. A person's stage choice wins for
-   24 hours, so a scan never undoes what the salesperson just did. */
-function applyAiStage(lead: Json, aiStage: string) {
+   24 hours, so a scan never undoes what the salesperson just did.
+   Decisions that stay (Manav, 21 Dec 2026: a lead the team chose not to call kept its "call" alert from the day it was made,
+   because the coach set the stage back after 24 hours): a lead a person closed or won stays so until a person reopens it, and
+   a lead marked "no calls" is never moved to the Call stage. "force" is the coach's own correction or first seed: it may undo
+   the coach's earlier stage, never a person's decision. */
+const byPerson = (l: Json) => !!l.stageBy && !["coach", "check", "system"].includes(String(l.stageBy));
+function applyAiStage(lead: Json, aiStage: string, force = false) {
   if (!STAGES.includes(aiStage)) return;
-  const personal = lead.stageBy && lead.stageBy !== "coach" && lead.stageBy !== "check";
+  const personal = byPerson(lead);
+  if (personal && (lead.stage === "lost" || lead.stage === "won")) return;
+  if (lead.noCall && aiStage === "call") { if (lead.stage !== "call") return; aiStage = "follow"; }
   const fresh = lead.stageAt && Date.now() - Date.parse(lead.stageAt) < 24 * 36e5;
-  if (personal && fresh) return;
+  if (!force && personal && fresh) return;
   if (lead.stage !== aiStage) { lead.stage = aiStage; lead.stageAt = nowIso(); lead.stageBy = "coach"; }
 }
 
@@ -650,7 +657,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     const by = who.email;
     const t0 = nowIso();
     /* Undo: every tap that changes the lead's status keeps the state before it, so a wrong tap can be taken back */
-    const SNAP = ["stage", "stageAt", "stageBy", "followAt", "missedCall", "waiting", "lastUsAt", "owner", "done", "wonAt"];
+    const SNAP = ["stage", "stageAt", "stageBy", "followAt", "missedCall", "waiting", "lastUsAt", "owner", "done", "wonAt", "noCall"];
     if (p.undo) {
       if (!lead.prev) return res.status(200).json({ error: "Nothing to undo" });
       for (const k of SNAP) { if (lead.prev[k] === undefined) delete lead[k]; else lead[k] = lead.prev[k]; }
@@ -658,7 +665,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       await writeKey(db, LEAD_PREFIX + id, lead);
       return res.status(200).json({ ok: true, lead });
     }
-    if (p.stage !== undefined || p.sentAt || p.owner !== undefined || p.followAt !== undefined) {
+    if (p.stage !== undefined || p.sentAt || p.owner !== undefined || p.followAt !== undefined || p.noCall !== undefined) {
       const snap: Json = { at: nowIso() }; for (const k of SNAP) snap[k] = lead[k];
       lead.prev = snap;
     }
@@ -666,6 +673,17 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
       pushLog(lead, by, "Stage: " + (lead.stage || "new") + " to " + p.stage);
       lead.stage = p.stage; lead.stageAt = nowIso(); lead.stageBy = by;
       if (p.stage === "won") lead.wonAt = nowIso();
+      if (p.stage === "call" && lead.noCall) { delete lead.noCall; pushLog(lead, by, "Calls allowed again (stage set to Call)"); }
+    }
+    /* No calls (Manav, 21 Dec 2026): the team decides not to call a lead. Messages still go; the call alerts, the Call stage and
+       call-back pushes stop for good. false allows calls again. */
+    if (p.noCall !== undefined) {
+      if (p.noCall) {
+        const why = clip(p.noCall, 160).replace(/[\u2013\u2014]/g, ",").trim() || "Team decision";
+        lead.noCall = { why, by, at: nowIso() }; lead.missedCall = false;
+        if (lead.stage === "call") { lead.stage = "follow"; lead.stageAt = nowIso(); lead.stageBy = by; }
+        pushLog(lead, by, "No calls: " + why);
+      } else if (lead.noCall) { delete lead.noCall; pushLog(lead, by, "Calls allowed again"); }
     }
     if (p.owner !== undefined) {
       if (!who.owner && p.owner && p.owner !== by) return res.status(200).json({ error: "Only Manav can give a lead to someone else" });
@@ -1122,7 +1140,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     await leadJobsSweep(db, leads);
     return res.status(200).json({
       at: nowIso(),
-      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), terms: l.terms || null, termsLog: (l.termsLog || []).slice(0, 3), chatNew: (l.chat || []).filter((m: any) => (Date.parse(m.at || "") || 0) > (Date.parse((l.terms || {}).seenTo || "") || 0)).slice(-40).map((m: any) => ({ f: m.f, t: m.t, en: m.e || m.en || "", at: m.at || "", w: m.w || "" })), chatTail: (l.chat || []).slice(-12).map((m: any) => ({ f: m.f, t: clip(m.t, 600), at: m.at || "" })), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k === "help").map((a: any) => ({ id: a.id, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })) })),
+      leads: leads.map((l) => ({ id: l.id, name: l.name, biz: l.biz, place: l.place, lang: l.lang, site: l.site, stage: l.stage, stageBy: l.stageBy, noCall: l.noCall ? "No calls (" + l.noCall.why + "): message only, never suggest or plan a call" : undefined, decided: byPerson(l) && (l.stage === "lost" || l.stage === "won") ? "A person set this stage: it stays until a person changes it" : undefined, owner: l.owner, followAt: l.followAt, lastUsAt: l.lastUsAt, lastLeadAt: l.lastLeadAt, aiAt: l.ai?.at, notes: (l.notes || []).slice(0, 3).map((n: any) => n.text), chatSaved: (l.chat || []).length, chatLast: (l.chat || []).slice(-1)[0] || null, docs: (l.docs || []).map((d: any) => ({ title: d.title, url: d.url, at: d.at || "", when: d.when || "", msg: d.msg || "", en: d.en || "", msgEn: d.msgEn || "" })), picks: (l.picks || []).map((x: any) => x.u), sent: (l.sent || []).map((x: any) => ({ u: x.u, t: x.t, at: x.at, via: x.via })), needs: needsFor(l), revive: reviveFor(l), terms: l.terms || null, termsLog: (l.termsLog || []).slice(0, 3), chatNew: (l.chat || []).filter((m: any) => (Date.parse(m.at || "") || 0) > (Date.parse((l.terms || {}).seenTo || "") || 0)).slice(-40).map((m: any) => ({ f: m.f, t: m.t, en: m.e || m.en || "", at: m.at || "", w: m.w || "" })), chatTail: (l.chat || []).slice(-12).map((m: any) => ({ f: m.f, t: clip(m.t, 600), at: m.at || "" })), ourStatus: l.ourStatus || "", readAt: l.readAt || "", asks: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k !== "help").map((a: any) => ({ id: a.id, k: a.k, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })), helps: (l.asks || []).filter((a: any) => (a.status === "open" || isStale(a)) && a.k === "help").map((a: any) => ({ id: a.id, attempt: a.attempt || 0, what: a.what, by: a.by, at: a.at })) })),
       lib: libList(await readKey(db, META_KEY)),
     });
   }
@@ -1161,9 +1179,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (raw.ourStatus) { lead.ourStatus = ["sent", "delivered", "read"].includes(raw.ourStatus) ? raw.ourStatus : ""; lead.ourStatusAt = nowIso(); if (raw.readAt) lead.readAt = clip(raw.readAt, 40); }
       if (raw.tz && /^[A-Za-z_]+\/[A-Za-z_]+$/.test(String(raw.tz))) lead.tz = clip(raw.tz, 40);
       if (raw.lastUsAt) lead.lastUsAt = clip(raw.lastUsAt, 40);
-      if ((raw.waiting === "us" && lead.waiting !== "us") || (raw.missedCall === true && !lead.missedCall)) events.push({ l: lead, missed: raw.missedCall === true });
+      const missedNow = raw.missedCall === true && !lead.noCall;
+      if ((raw.waiting === "us" && lead.waiting !== "us") || (missedNow && !lead.missedCall)) events.push({ l: lead, missed: missedNow });
       if (raw.waiting === "us" || raw.waiting === "lead") lead.waiting = raw.waiting;
-      if (raw.missedCall !== undefined) lead.missedCall = !!raw.missedCall;
+      if (raw.missedCall !== undefined) lead.missedCall = missedNow;
       if (Array.isArray(raw.clear)) for (const k of raw.clear) if (["lastUsAt", "followAt", "readAt", "ourStatus", "prev", "waiting"].includes(k)) delete lead[k];
       if (raw.log) pushLog(lead, "coach", clip(raw.log, 240));
       if (raw.followAt && (raw.seed || !lead.followAt || lead.stageBy === "coach")) lead.followAt = clip(raw.followAt, 40);
@@ -1190,13 +1209,13 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
           research: (Array.isArray(a.research) ? a.research : []).slice(0, 6).map((s: any) => clip(s, 500)),
         };
         if (a.prob !== undefined) { lead.prob = Math.max(0, Math.min(100, Number(a.prob) || 0)); lead.band = clip(a.band, 10); }
-        if (a.stage) { if (raw.correct && STAGES.includes(String(a.stage))) { lead.stage = String(a.stage); lead.stageAt = nowIso(); lead.stageBy = "coach"; } else applyAiStage(lead, String(a.stage)); }
+        if (a.stage) applyAiStage(lead, String(a.stage), !!raw.correct);
       }
       /* addDocs puts new items first (or last, with end: true) and keeps the existing ones (same link replaced) */
       if (Array.isArray(raw.addDocs)) { const had = new Set(((lead.docs || []) as any[]).map((d: any) => d.url)); const fresh = raw.addDocs.filter((d: any) => d && d.title && /^https:\/\//.test(String(d.url || "")) && !had.has(String(d.url))); if (fresh.length) readyDocs.push({ l: lead, d: fresh }); }
       if (Array.isArray(raw.addDocs)) { const all = raw.addDocs.slice(0, 6).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: nowIso(), end: !!d.end })).filter((d: any) => d.title && d.url); const strip = (d: any) => { const { end, ...rest } = d; return rest; }; const front = all.filter((d: any) => !d.end).map(strip), back = all.filter((d: any) => d.end).map(strip); lead.docs = [...front, ...((lead.docs || []) as any[]).filter((d: any) => !all.some((x: any) => x.url === d.url)), ...back].slice(0, 20); }
       if (Array.isArray(raw.docs)) lead.docs = raw.docs.slice(0, 20).map((d: any) => ({ title: clip(d.title, 140), when: clip(d.when, 300), url: /^https:\/\//.test(String(d.url || "")) ? clip(d.url, 400) : "", msg: clip(d.msg, 400), en: clip(d.en, 400), msgEn: clip(d.msgEn, 400), at: d.at && !isNaN(Date.parse(d.at)) ? clip(d.at, 40) : nowIso() })).filter((d: any) => d.title);
-      if (raw.seed && raw.stage && STAGES.includes(raw.stage)) { lead.stage = raw.stage; lead.stageBy = "coach"; lead.stageAt = nowIso(); }
+      if (raw.seed && raw.stage && STAGES.includes(raw.stage)) applyAiStage(lead, String(raw.stage), true);
       if (raw.note) { lead.notes = [{ at: nowIso(), by: "coach", text: clip(raw.note, 1200) }, ...(lead.notes || [])].slice(0, 60); }
       if (Array.isArray(raw.chat)) mergeChat(lead, raw.chat);
       if (Array.isArray(raw.sent)) addSent(lead, raw.sent.slice(0, 20), "coach", "chat");
@@ -1250,7 +1269,9 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     let pushed = 0;
     try {
       for (const ev of events.slice(0, 8)) {
-        const l = ev.l; if (l.stage === "lost" || l.stage === "won") continue;
+        const l = ev.l;
+        if (l.stage === "lost" && byPerson(l) && !ev.missed) { pushed += await notify(db, forLead(l), { title: leadName(l) + " wrote again", body: "This lead is closed. Open it if they want to talk; it stays closed otherwise.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" }); continue; }
+        if (l.stage === "lost" || l.stage === "won") continue;
         const lastThem = ((l.chat || []) as Json[]).filter((m) => m.f === "them").slice(-1)[0];
         pushed += await notify(db, forLead(l), { title: ev.missed ? leadName(l) + " called: call back now" : leadName(l) + " wrote to us", body: ev.missed ? "Nobody called back yet. Open the desk for what to say." : (lastThem ? "\u201C" + clip(lastThem.e || lastThem.t, 110) + "\u201D " : "") + "Tap for the exact reply.", url: "/sales-desk?lead=" + l.id, tag: "lead-" + l.id, kind: "event" });
       }

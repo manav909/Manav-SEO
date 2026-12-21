@@ -104,12 +104,12 @@ function urgency(l: Lead): { score: number; why: string; tone: string; kind: str
   const st = l.stage || 'new'; const now = Date.now();
   const p = (Number(l.prob) || 0) / 100;
   if (st === 'won' || st === 'lost') return { score: 0, why: st === 'won' ? 'Won. Look after the client.' : 'Closed.', tone: 'ok', kind: 'done' };
-  if (l.missedCall) return { score: 100 + p, why: 'They called and nobody answered. Call back now.', tone: 'bad', kind: 'call' };
+  if (l.missedCall && !l.noCall) return { score: 100 + p, why: 'They called and nobody answered. Call back now.', tone: 'bad', kind: 'call' };
   if (l.waiting === 'us' && st !== 'new') return { score: 82 + Math.min(12, (now - Date.parse(l.lastLeadAt || l.updatedAt || l.createdAt)) / 36e5) + p, why: 'They wrote ' + (ago(l.lastLeadAt) || 'last') + ' and are waiting for you.', tone: 'bad', kind: 'reply' };
   if (st === 'new') return { score: 88 + p, why: 'New lead. Reply within 5 minutes with one question.', tone: 'bad', kind: 'reply' };
   if (st === 'invoice') return { score: 86 + p, why: 'Invoice sent. Get it paid today.', tone: 'warn', kind: 'pay' };
   if (l.followAt && Date.parse(l.followAt) <= now) return { score: 70 + p, why: 'Follow-up ' + whenTxt(l.followAt) + '.', tone: 'warn', kind: 'follow' };
-  if (st === 'call') return { score: 66 + p, why: 'A call is due.', tone: 'warn', kind: 'move' };
+  if (st === 'call' && !l.noCall) return { score: 66 + p, why: 'A call is due.', tone: 'warn', kind: 'move' };
   if (st === 'offer') return { score: 60 + p, why: 'Offer sent. Find out which doubt is holding them.', tone: 'run', kind: 'move' };
   if (st === 'check') return { score: 58 + p, why: 'Their free check is due.', tone: 'run', kind: 'move' };
   if (l.followAt) return { score: 12 + p, why: 'Next follow-up ' + whenTxt(l.followAt) + '.', tone: 'run', kind: 'wait' };
@@ -1379,7 +1379,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const save = useCallback(async (id: string, patch: Record<string, any>, msg?: string) => {
     try {
       const j = await api('desk_save', { id, patch }); putLead(j.lead);
-      const undoable = patch.stage !== undefined || patch.sentAt || patch.owner !== undefined || patch.followAt !== undefined;
+      const undoable = patch.stage !== undefined || patch.sentAt || patch.owner !== undefined || patch.followAt !== undefined || patch.noCall !== undefined;
       if (msg) say(msg, undoable ? id : undefined); return j.lead;
     }
     catch (e: any) { say(e.message); return null; }
@@ -1544,6 +1544,32 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
   </>);
 }
 
+/* No calls (Manav, 21 Dec 2026: "we dont want to call that person"). The team marks a lead "no calls" with a reason: the call
+   alerts, the Call stage and call-back pushes stop for good, messages still go. To stop everything, set the stage to Closed:
+   a close made by a person stays until a person opens the lead again. Both can be undone from the toast. */
+const NO_CALL_WHY = ['Not a fit (not a US business or not a buyer)', 'They prefer messages', 'They asked us not to call', 'Not worth a call now'];
+function NoCallBox({ l, save }: { l: Lead; save: any }) {
+  const [ask, setAsk] = useState(false);
+  if (l.noCall) return (
+    <div>
+      <div className="sd-lbl">Calls</div>
+      <p className="hint" style={{ margin: '0 0 6px' }}>No calls: {l.noCall.why}{l.noCall.by ? ' (' + String(l.noCall.by).split('@')[0] + ')' : ''}. Messages only.</p>
+      <button className="small ghost" onClick={() => save(l.id, { noCall: false }, 'Calls allowed again')}>Allow calls again</button>
+    </div>
+  );
+  return (
+    <div>
+      <div className="sd-lbl">Calls</div>
+      {!ask ? <button className="small" onClick={() => setAsk(true)}>Don't call this lead</button> : (
+        <div className="sd-quick" style={{ flexWrap: 'wrap' }}>
+          {NO_CALL_WHY.map(w => <button key={w} className="small acc" onClick={async () => { setAsk(false); await save(l.id, { noCall: w }, 'No calls for this lead. Call alerts stopped.'); }}>{w}</button>)}
+          <button className="small ghost" onClick={() => setAsk(false)}>Cancel</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── the lead card: the same on Today and in the lead sheet ── */
 function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }: any) {
   const [call, setCall] = useState(false);
@@ -1576,8 +1602,9 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </div>
         <div className="chips">
           <StageChip k={l.stage || 'new'} />
+          {l.noCall && <span className="sd-chip" title={'No calls: ' + l.noCall.why}>No calls</span>}
           {l.lang === 'ES' && <span className="sd-chip acc">Spanish</span>}
-          {(() => { const t = theirTime(l); return t ? <span className={'sd-chip ' + (t.tone === 'ok' ? 'ok' : t.tone === 'warn' ? 'warn' : 'bad')} title={t.hint}>{t.text.split(' ')[0] + ' ' + t.text.split(' ')[1]} there{t.tone === 'ok' ? ', good to call' : t.tone === 'warn' ? ', message first' : ', message only'}</span> : null; })()}
+          {(() => { const t = theirTime(l); return t ? <span className={'sd-chip ' + (t.tone === 'ok' ? 'ok' : t.tone === 'warn' ? 'warn' : 'bad')} title={t.hint}>{t.text.split(' ')[0] + ' ' + t.text.split(' ')[1]} there{l.noCall ? ', message only' : t.tone === 'ok' ? ', good to call' : t.tone === 'warn' ? ', message first' : ', message only'}</span> : null; })()}
           {pos && <span className="hint">{pos}</span>}
         </div>
       </div>
@@ -1595,7 +1622,7 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
         </div>
       )}
 
-      <button className="sd-callbtn" onClick={() => setCall(true)}><Ico n="phone" s={20} /><span><b>Call helper</b><small>Script for this lead, answers to doubts, things to show</small></span></button>
+      <button className="sd-callbtn" onClick={() => setCall(true)}><Ico n="phone" s={20} /><span><b>Call helper</b><small>{l.noCall ? 'Calls are off for this lead (' + l.noCall.why + '). Message only.' : 'Script for this lead, answers to doubts, things to show'}</small></span></button>
 
       <GoogleCheck l={l} say={say} />
 
@@ -1681,8 +1708,9 @@ function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }:
       <div className="sd-grid2">
         <div>
           <div className="sd-lbl">Stage</div>
-          <select value={l.stage || 'new'} onChange={e => save(l.id, { stage: e.target.value }, 'Stage saved')}>{STAGES.map(s => <option key={s.k} value={s.k}>{s.label}</option>)}</select>
+          <select value={l.stage || 'new'} onChange={e => save(l.id, { stage: e.target.value }, e.target.value === 'lost' ? 'Closed. No more alerts; it stays closed until someone opens it again.' : 'Stage saved')}>{STAGES.map(s => <option key={s.k} value={s.k}>{s.label}</option>)}</select>
         </div>
+        <NoCallBox l={l} save={save} />
         <div>
           <div className="sd-lbl">Follow-up {l.followAt ? <span className="hint" style={{ textTransform: 'none', letterSpacing: 0 }}>{whenTxt(l.followAt)}</span> : null}</div>
           <div className="sd-quick">
