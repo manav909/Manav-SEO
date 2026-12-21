@@ -1295,6 +1295,9 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [toast, setToast] = useState('');
   const [undoId, setUndoId] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  /* Today's green button on a lead being revived opens its card straight on the Revive steps (Manav, 21 Dec 2026) */
+  const [reviveOpen, setReviveOpen] = useState('');
+  const openPlain = useCallback((id: string | null) => { setReviveOpen(''); setOpen(id); }, []);
   const [checkFor, setCheckFor] = useState<string>('');
   const [pushKey, setPushKey] = useState('');
   const [bell, setBell] = useState(false);
@@ -1437,13 +1440,13 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'today' && pushState() === 'off' && <button className="sd-pushban" onClick={() => setBell(true)}><Ico n="bell" s={20} /><span><b>Turn on notifications</b><br />Hear when a lead writes, when something is ready to send, and get a quick practice question when it is quiet.</span></button>}
           {state === 'load' && <div className="sd-empty"><span className="sd-spin" /></div>}
           {state === 'err' && <div className="sd-card"><h3>Could not load the desk</h3><p className="hint" style={{ margin: '6px 0 10px' }}>{err}</p><button onClick={() => load()}>Try again</button></div>}
-          {state === 'ok' && tab === 'today' && <Today queue={queue} all={active} meta={meta} save={save} say={say} onOpen={setOpen} />}
-          {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={setOpen} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
-          {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={(id) => setOpen(id)} />}
+          {state === 'ok' && tab === 'today' && <Today queue={queue} all={active} meta={meta} save={save} say={say} onOpen={openPlain} onRevive={(id: string) => { setReviveOpen(id); setOpen(id); }} />}
+          {state === 'ok' && tab === 'leads' && <Leads leads={leads} me={me} team={team} meta={meta} save={save} onCheck={goCheck} onOpen={openPlain} onAdded={(l) => { putLead(l); setOpen(l.id); }} say={say} />}
+          {state === 'ok' && tab === 'check' && <Check leads={leads} preset={checkFor} onDone={(l) => { if (l) putLead(l); }} say={say} onOpen={openPlain} />}
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
           {state === 'ok' && tab === 'fiverr' && <FiverrDesk say={say} start={fdOpen} owner={!!me.owner} />}
           {state === 'ok' && tab === 'work' && <WorkVideos say={say} start={wvOpen} me={me} />}
-          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={setOpen} />}
+          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={openPlain} />}
         </div>
       </main>
       <nav className="sd-tabs" aria-label="Sections">
@@ -1457,7 +1460,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
               <div className="xt" aria-hidden={!mini}><b>{openLead.name || openLead.biz || openLead.place || phoneFmt(openLead.id)}</b><span>{STAGE[openLead.stage || 'new']?.label}</span></div>
               <a className="sd-wabtn" href={waLink(openLead.id)} target="_blank" rel="noopener noreferrer" aria-label="Open this chat in WhatsApp"><Ico n="check" s={20} /></a>
             </div>
-            <LeadCard l={openLead} me={me} team={team} meta={meta} save={save} say={say} onCheck={goCheck} sheet onClose={() => setOpen(null)} />
+            <LeadCard l={openLead} me={me} team={team} meta={meta} save={save} say={say} onCheck={goCheck} sheet onClose={() => { setOpen(null); setReviveOpen(''); }} startRevive={reviveOpen === openLead.id} />
           </div>
         </div>
       )}
@@ -1484,7 +1487,7 @@ function scanLine(at?: string) {
   const nextTxt = mins < 617 ? 'today 10:17 am' : mins < 1097 ? 'today 6:17 pm' : 'tomorrow 10:17 am';
   return (at ? 'WhatsApp chats read ' + ist(new Date(at)) + ' India time (' + ago(at) + ')' : 'WhatsApp chats not read yet') + '. Next full read ' + nextTxt + '.';
 }
-function Today({ queue, all, meta, save, say, onOpen }: any) {
+function Today({ queue, all, meta, save, say, onOpen, onRevive }: any) {
   const [q, setQ] = useState('');
   const [g, setG] = useState('');
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -1518,6 +1521,10 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
           <div className="sd-list">
             {rows.map(({ l, u }) => {
               const m = bestMessage(l);
+              /* A lead being revived: the next message is the revive touch, built in its panel (often from today's Google
+                 search, with a screenshot). The old chat-scan message was already sent, so it is never offered here. */
+              const rv = l.revive && l.waiting !== 'us' ? l.revive : null;
+              const rvMsg = rv && !rv.wait ? reviveMsg(l, rv, null, null, false).text : '';
               return (
                 <div key={l.id} className="sd-trow">
                   <button className="sd-tmain" onClick={() => onOpen(l.id)} aria-label={'Open ' + nameOf(l)}>
@@ -1525,11 +1532,15 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
                     <span className="m">
                       <span className="n"><span className="nm">{nameOf(l)}</span><span className="d4 mono">{'\u2026' + last4(l.id)}</span>{l.lang === 'ES' && <span className="es">ES</span>}<span className="tm">{l.lastLeadAt && l.waiting === 'us' ? ago(l.lastLeadAt).replace(' ago', '') : l.followAt ? whenTxt(l.followAt).replace('due ', '').replace(' ago', '') : ''}</span></span>
                       <span className="s">{u.why}{l.ourStatus === 'read' && l.waiting !== 'us' ? ' Read' + (l.readAt ? ' ' + ago(l.readAt) : '') + ', no reply.' : l.ourStatus === 'sent' ? ' Not delivered yet.' : ''}{(() => { const t = theirTime(l); return t && t.tone === 'bad' ? ' Night there.' : ''; })()}</span>
-                      {l.revive && !l.revive.wait && <span className="s"><b>Revive {Math.min(l.revive.touch, 4)}/4:</b> {l.revive.title}</span>}<span className="s2">{m.text}</span>
+                      {rv ? <>
+                        <span className="s"><b>Revive {Math.min(rv.touch, 4)}/4:</b> {rv.wait ? 'on hold' : rv.title}</span>
+                        <span className="s2">{rv.wait ? 'Send nothing new yet: ' + rv.wait : rvMsg ? 'Message ready: ' + rvMsg : "Tap the green button: one Google search for today's results writes this message" + (rv.media ? ', with the screenshot to send' : '') + '.'}</span>
+                      </> : <span className="s2">{m.text}</span>}
                     </span>
                   </button>
                   <div className="sd-tact">
-                    {pending[l.id]
+                    {rv ? <button className="sd-round wa" onClick={() => onRevive(l.id)} aria-label={'Open the revive steps for ' + nameOf(l)} title="Open the revive steps"><Ico n="send" /></button>
+                      : pending[l.id]
                       ? <button className="sd-round acc" onClick={() => sent(l)} aria-label={'Mark sent to ' + nameOf(l)}><Ico n="done" /></button>
                       : <a className="sd-round wa" href={waLink(l.id, m.text)} target="_blank" rel="noopener noreferrer" onClick={() => setPending(p => ({ ...p, [l.id]: true }))} aria-label={'Open WhatsApp with the message for ' + nameOf(l)}><Ico n={grp.k === 'call' ? 'phone' : 'send'} /></a>}
                   </div>
@@ -1540,7 +1551,7 @@ function Today({ queue, all, meta, save, say, onOpen }: any) {
         </section>
       );
     })}
-    <p className="hint">The green button opens that chat in WhatsApp with the message typed in. Read their last message, send, come back and tap the tick. Tap a lead for its full card.</p>
+    <p className="hint">The green button opens that chat in WhatsApp with the message typed in. Read their last message, send, come back and tap the tick. For a lead marked Revive, it opens the Revive steps instead: they give the message and any screenshot to send, then you tap Touch sent. Tap a lead for its full card.</p>
   </>);
 }
 
@@ -1571,9 +1582,10 @@ function NoCallBox({ l, save }: { l: Lead; save: any }) {
 }
 
 /* ── the lead card: the same on Today and in the lead sheet ── */
-function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta }: any) {
+function LeadCard({ l, me, team, save, say, onCheck, onSent, pos, sheet, meta, startRevive }: any) {
   const [call, setCall] = useState(false);
-  const [revive, setRevive] = useState(false);
+  const [revive, setRevive] = useState(!!startRevive && !!l.revive);
+  useEffect(() => { if (startRevive && l.revive) setRevive(true); }, [startRevive, l.id]);
   const [show, setShow] = useState<any>(null);
   const u = urgency(l);
   const m = bestMessage(l);
