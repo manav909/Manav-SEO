@@ -3075,3 +3075,25 @@ GUIDES.append({
    ("How long does it take a law firm to show in the Google Maps top 3?", "Profile fixes can help within weeks. In a big city, competitive practice areas like personal injury can take six months or more, because distance and prominence matter as much as the profile itself."),
   ],
 })
+
+# 22 Dec 2026 (Business Santa daily, cloud). insight-BS-20261222-1 (core update complete 18 Dec; one held body change per
+# run, first: client proof blocks on pages with impressions) and council-202652 (proof blocks from the live client stories,
+# figures exactly as the stories state). /seo-for-roofers had impressions in the last reading (climb plan baseline: roofing
+# seo 138, seo for roofers 23, roofing seo services 71). No roofing client story exists, so this says so and shows the
+# closest real one: the Seattle-area remodeling group (results.json "us-remodeling-group"; its brands include siding and
+# storm and flood restoration). Every figure and the quote are copied from that story with its own month. Company names only.
+# Body only: title, H1, description and first answer unchanged (bs-ranking-reset-20261215, bs-climb-plan-20261215 a).
+ROOF_PROOF = ("<p>We do not have a roofing client story to show yet, so here is the closest one: a home-improvement group around Seattle "
+  "whose five brands include siding and storm and flood restoration (United Signature, TOV Siding and three sister brands). "
+  "What won the calls there is what wins roofing calls: speed when a storm hits, budgets that follow the season, and every lead traced to the sales team.</p>"
+  "<div class=\"tiles\" data-track=\"roof-proof\"><div><b>6 of 11</b><span>leads booked as appointments in two weeks (July 2025)</span></div>"
+  "<div><b>&lt; 1 day</b><span>to launch a flood-response campaign and landing page (December 2025)</span></div>"
+  "<div><b>5</b><span>brands run as one plan</span></div>"
+  "<div><b>21 mo</b><span>partnership, from one website to five brands</span></div></div>"
+  "<blockquote class=\"qt\">\u201cGoogle ads have been bringing us consistent leads.\u201d<small>Marketing lead, remodeling and construction group, Seattle area, March 2025</small></blockquote>"
+  "<p class=\"src\">These are home-improvement results from the client's story, each with its month, not roofing results, and no one can guarantee leads or rankings. "
+  "<a href=\"/results/remodeling-contractor-leads-seattle\">Read the full remodeling group story</a>, or start with the "
+  "<a href=\"/google-profile-score\">free Google profile check for your roofing company</a>.</p>")
+_rfp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-roofers")
+assert "res" not in _rfp
+_rfp["res"] = {"head": "Real results <span class=\"ac\">for a home-improvement contractor</span>", "after": ROOF_PROOF, "sub": True}
