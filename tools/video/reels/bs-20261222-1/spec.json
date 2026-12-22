@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 35,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "DID GOOGLE CHANGE YOUR HOURS?",
+   "lines": [
+    "Look for",
+    "*blue text*"
+   ],
+   "n": "Did Google change your hours? Look for blue text."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Google updates, explained",
+   "items": [
+    "Google can edit it from user reports",
+    "Blue text means Google changed it",
+    "A notice shows at the top"
+   ],
+   "n": "Google can edit your profile from user reports. Blue text in your editor means Google changed it, and a notice shows at the top."
+  },
+  {
+   "f": "poster",
+   "pal": "yellow",
+   "kicker": "A CUSTOMER SUGGESTED AN EDIT?",
+   "lines": [
+    "You get",
+    "*4 days*"
+   ],
+   "n": "A customer suggested an edit? You get four days to accept or reject it, or Google may publish it."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "New year: check your profile for blue text",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New year, quick check. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "BLUE TEXT",
+   "ON GOOGLE?"
+  ],
+  "sub": "Google changed your profile: how to check",
+  "pal": "sky"
+ }
+}
