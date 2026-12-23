@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_heart",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "pluck",
+ "seed": 36,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "CLOSED OVER THE HOLIDAYS?",
+   "lines": [
+    "Mark it",
+    "*open again*"
+   ],
+   "n": "Closed over the holidays? Mark your business open again on Google."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Reopen on Google",
+   "items": [
+    "Edit profile, then Hours",
+    "Edit, then Open with main hours",
+    "Tick your days, set times, save"
+   ],
+   "n": "Choose Edit profile, then Hours. Under business hours, choose Edit, then Open with main hours. Tick your days, set the times, and save."
+  },
+  {
+   "f": "poster",
+   "pal": "yellow",
+   "kicker": "SHORT CLOSURE NEXT TIME?",
+   "lines": [
+    "Use",
+    "*special hours*"
+   ],
+   "n": "Closed for less than a week next time? Use special hours instead of temporarily closed."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "New year: does Google show you open?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New year, quick check. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "STILL CLOSED",
+   "ON GOOGLE?"
+  ],
+  "sub": "Reopen your profile after the holidays",
+  "pal": "coral"
+ }
+}
