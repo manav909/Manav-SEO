@@ -75,7 +75,9 @@ def hook(d, im, s, t, T):
 
 def title(d, im, s, t):
     d.text((W // 2, 300), s['tag'], font=F(30, 'Bold'), fill=YEL, anchor='mm')
-    d.text((W // 2, 450), s['big'], font=F(118), fill=WHITE, anchor='mm')
+    bs = 118
+    while bs > 72 and d.textlength(s['big'], font=F(bs)) > 1824 - 96 - 40: bs -= 4   # keep long names inside the YouTube safe zone
+    d.text((W // 2, 450), s['big'], font=F(bs), fill=WHITE, anchor='mm')
     d.text((W // 2, 570), s['sub'], font=F(54, 'SemiBold'), fill=MUT, anchor='mm')
     d.rounded_rectangle((W // 2 - 260, 660, W // 2 + 260, 668), 4, fill=YEL)
 
@@ -198,7 +200,9 @@ def quote(d, im, s, t, T):
         y = 340 + k * slot + int((1 - ease(t, a0)) * 50)
         d.rounded_rectangle((120, y, W - 120, y + bh), 18, fill=(28, 40, 66))
         d.rounded_rectangle((120, y, 134, y + bh), 7, fill=YEL)
-        d.text((180, y + bh // 2), ln, font=F(54, 'SemiBold'), fill=WHITE, anchor='lm')
+        fs = 54
+        while fs > 34 and d.textlength(ln, font=F(fs, 'SemiBold')) > W - 120 - 180 - 40: fs -= 2   # fit long quotes inside the card
+        d.text((180, y + bh // 2), ln, font=F(fs, 'SemiBold'), fill=WHITE, anchor='lm')
 
 def fixes(d, im, s, t, T):
     heading(d, s['title'])
