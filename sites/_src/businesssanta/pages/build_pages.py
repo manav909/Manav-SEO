@@ -12,7 +12,7 @@ CLUSTER_GUIDES = ROOF_GUIDES + DENT_GUIDES + SALON_GUIDES + PLUMB_GUIDES + REST_
 EXTRAS = {"seo-for-roofers": ROOF_EXTRA, "seo-for-dentists": DENT_EXTRA, "seo-for-salons-and-spas": SALON_EXTRA, "seo-for-plumbers": PLUMB_EXTRA, "seo-for-hvac": HVAC_EXTRA}
 ALLG = GUIDES + CLUSTER_GUIDES + HOLIDAY_GUIDES
 XH = "/" + HOLIDAY_HUB["slug"]
-RES_FOR = {"plumbing": ["us-hvac-durham", "us-remodeling-group"], "roofing": ["us-remodeling-group", "us-hvac-durham"], "hvac": ["us-hvac-durham"]}
+RES_FOR = {"plumbing": ["us-hvac-durham", "us-remodeling-group"], "roofing": ["us-remodeling-group", "us-hvac-durham"], "hvac": ["us-hvac-durham"], "salon": ["us-barbershop-la", "us-headshot-photographer"]}
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../businesssanta"))
 E = html.escape
@@ -231,7 +231,7 @@ def shell(slug, title, desc, body, graph, crumb_name, og_type="website", parent=
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
-{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-10" else f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>')}
+{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-10" else (f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-25" else '<a class="xm" href="/google-profile-score">New year check: <b>is your Google profile right for January?</b></a>'))}
 <header class="hd"><div class="w"><a class="brand" href="/"><img src="/assets/img/logo-96.webp" alt="" width="36" height="36">Business <i>Santa</i></a><a class="btn dk" href="#check">Free check</a></div></header>
 <main class="w">
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">Business Santa</a> › {f'<a href="/{par["slug"]}">{E(par["h1"])}</a> › ' if par else ''}{f'<a href="{crumb_mid[0]}">{E(crumb_mid[1])}</a> › ' if crumb_mid else ''}<span>{E(crumb_name)}</span></nav>

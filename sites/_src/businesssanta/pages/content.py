@@ -3097,3 +3097,25 @@ ROOF_PROOF = ("<p>We do not have a roofing client story to show yet, so here is 
 _rfp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-roofers")
 assert "res" not in _rfp
 _rfp["res"] = {"head": "Real results <span class=\"ac\">for a home-improvement contractor</span>", "after": ROOF_PROOF, "sub": True}
+
+# 23 Dec 2026 (Business Santa daily, cloud). insight-BS-20261222-1 (one held body change per run; order: client proof blocks
+# on pages with impressions first) and council-202652 (proof blocks from the live client stories, figures exactly as the
+# stories state, company names only). /seo-for-salons-and-spas showed pet hospice and HVAC cards; it now shows the closest
+# real stories (Naamza barbershops in Los Angeles, a Glendale headshot studio) and a proof block copied from the Naamza
+# story (results.json "us-barbershop-la", live check 13 Nov 2026, March 2026 report, client's own words with month).
+# Body only: title, H1, description and first answer unchanged (bs-ranking-reset-20261215).
+SALON_PROOF = ("<p>Naamza runs two barbershops in Los Angeles, on Olympic Blvd and in Koreatown, known for Asian straight hair and the Korean men's perm. "
+  "They had tried links-only SEO before with nothing to show for it. From November 2025 the work went into what they do best: "
+  "service pages for the men's perm, blogs on Asian straight hair written in their clients' words, and Google listings for both shops. "
+  "Here is where it stood, with the source and date for every number.</p>"
+  "<div class=\"tiles\" data-track=\"salon-proof\"><div><b>#3</b><span>on Google US for \"mens perm los angeles\" (13 Nov 2026)</span></div>"
+  "<div><b>#3</b><span>for \"asian mens haircut los angeles\" (13 Nov 2026)</span></div>"
+  "<div><b>Page 1</b><span>for 3 core Los Angeles searches (13 Nov 2026)</span></div>"
+  "<div><b>837</b><span>organic visits a month (March 2026 report)</span></div></div>"
+  "<blockquote class=\"qt\">\u201cI love the content about Korean down perm.\u201d<small>Owner, barbershops, Los Angeles, February 2026</small></blockquote>"
+  "<p class=\"src\">Sources: the #3 and page 1 results are from live Google US screenshots on 13 November 2026; traffic is from the March 2026 report. "
+  "Rankings change over time and no one can guarantee them. <a href=\"/results/barbershop-seo-los-angeles\">Read the full Naamza story</a>, or start with the "
+  "<a href=\"/google-profile-score\">free Google profile check for your salon or spa</a>.</p>")
+_slp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-salons-and-spas")
+assert "res" not in _slp
+_slp["res"] = {"head": "Real results <span class=\"ac\">for a barbershop</span>", "after": SALON_PROOF, "sub": True}
