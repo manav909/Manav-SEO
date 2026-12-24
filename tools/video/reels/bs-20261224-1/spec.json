@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_puck",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 37,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "A BAD REVIEW FROM DECEMBER?",
+   "lines": [
+    "Answer it",
+    "*calm and brief*"
+   ],
+   "n": "How do I reply to a bad Google review from December? Keep it calm and brief."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Reply in 3 lines",
+   "items": [
+    "Thank them, no arguing",
+    "Never share customer details",
+    "Invite them to call you"
+   ],
+   "n": "Thank them for the feedback, and don't argue. Never share customer details. Then invite them to call you directly."
+  },
+  {
+   "f": "poster",
+   "pal": "yellow",
+   "kicker": "THINK IT IS FAKE?",
+   "lines": [
+    "Report it,",
+    "*then reply*"
+   ],
+   "n": "Think it's fake? Report it to Google first, then reply calmly while you wait."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "New customers read your reply",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New customers read your reply more than the review. Save this for January."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "BAD REVIEW",
+   "IN DECEMBER?"
+  ],
+  "sub": "How to reply in 3 calm lines",
+  "pal": "yellow"
+ }
+}
