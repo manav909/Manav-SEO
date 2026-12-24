@@ -12,7 +12,7 @@ CLUSTER_GUIDES = ROOF_GUIDES + DENT_GUIDES + SALON_GUIDES + PLUMB_GUIDES + REST_
 EXTRAS = {"seo-for-roofers": ROOF_EXTRA, "seo-for-dentists": DENT_EXTRA, "seo-for-salons-and-spas": SALON_EXTRA, "seo-for-plumbers": PLUMB_EXTRA, "seo-for-hvac": HVAC_EXTRA}
 ALLG = GUIDES + CLUSTER_GUIDES + HOLIDAY_GUIDES
 XH = "/" + HOLIDAY_HUB["slug"]
-RES_FOR = {"plumbing": ["us-hvac-durham", "us-remodeling-group"], "roofing": ["us-remodeling-group", "us-hvac-durham"], "hvac": ["us-hvac-durham"], "salon": ["us-barbershop-la", "us-headshot-photographer"]}
+RES_FOR = {"plumbing": ["us-hvac-durham", "us-remodeling-group"], "roofing": ["us-remodeling-group", "us-hvac-durham"], "hvac": ["us-hvac-durham"], "salon": ["us-barbershop-la", "us-headshot-photographer"], "dental": ["uk-dental-practice", "us-hvac-durham"]}
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../businesssanta"))
 E = html.escape

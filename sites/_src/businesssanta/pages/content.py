@@ -3119,3 +3119,25 @@ SALON_PROOF = ("<p>Naamza runs two barbershops in Los Angeles, on Olympic Blvd a
 _slp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-salons-and-spas")
 assert "res" not in _slp
 _slp["res"] = {"head": "Real results <span class=\"ac\">for a barbershop</span>", "after": SALON_PROOF, "sub": True}
+
+# 24 Dec 2026 (Business Santa daily, cloud). insight-BS-20261222-1 (one held body change per run; client proof blocks on pages
+# with impressions first: roofers 22 Dec, salons 23 Dec, dentists today) and council-202652 (proof blocks from the live client
+# stories, figures exactly as the stories state, company names only). /seo-for-dentists showed pet hospice and HVAC cards; it
+# now shows the dental story (results.json "uk-dental-practice": #1 screenshot 13 Nov 2026, backlinks 28 to 122, client's own
+# words with month). The practice is in England, said plainly for the US reader. Body only: title, H1, description and first
+# answer unchanged (bs-ranking-reset-20261215).
+DENTAL_PROOF = ("<p>Manningtree Dental Practice is a general and implant practice in Essex, England. Implants were the treatment they most wanted "
+  "patients to find, and every patient-facing word had to be clinically accurate. From late 2025 the work went into a faster website, "
+  "implant pages and blogs reviewed line by line with the practice, steady links from sites real people read, and weekly Google profile posts "
+  "with the practice's own photos. The market is in the UK, but the method is the same one a US practice needs for \"dental implants near me\".</p>"
+  "<div class=\"tiles\" data-track=\"dental-proof\"><div><b>#1</b><span>on Google UK for \"dental implants manningtree\" (13 Nov 2026)</span></div>"
+  "<div><b>4x</b><span>more backlinks, from 28 to 122</span></div>"
+  "<div><b>10</b><span>quality links every week</span></div>"
+  "<div><b>Weekly</b><span>Google profile and social posts</span></div></div>"
+  "<blockquote class=\"qt\">\u201cI'm happy with the GMB publications.\u201d<small>Practice lead, dental practice, UK, July 2026</small></blockquote>"
+  "<p class=\"src\">Sources: the #1 result is from a live Google UK screenshot on 13 November 2026; the link figures are as the full story states them. "
+  "Rankings change over time and no one can guarantee them. <a href=\"/results/dental-implants-seo-essex\">Read the full dental practice story</a>, or start with the "
+  "<a href=\"/google-profile-score\">free Google profile check for your practice</a>.</p>")
+_dnp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-dentists")
+assert "res" not in _dnp
+_dnp["res"] = {"head": "Real results <span class=\"ac\">for a dental practice</span>", "after": DENTAL_PROOF, "sub": True}
