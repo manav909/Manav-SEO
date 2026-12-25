@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_bella",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "pluck",
+ "seed": 38,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "WHAT DO I POST AFTER CHRISTMAS?",
+   "lines": [
+    "A thank you,",
+    "*with January hours*"
+   ],
+   "n": "What do I post on Google after Christmas? A thank you, with January hours."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Post it in 3 steps",
+   "items": [
+    "Posts, then Add post, then Update",
+    "Thank your customers",
+    "Add January hours and a review link"
+   ],
+   "n": "In your Business Profile, choose Posts, then Add post, then Update. Thank your customers, then add your January hours and a link to leave a review."
+  },
+  {
+   "f": "poster",
+   "pal": "yellow",
+   "kicker": "ONE THING TO SKIP",
+   "lines": [
+    "No phone number",
+    "*in the post text*"
+   ],
+   "n": "Leave your phone number out of the post text. Google may reject it."
+  },
+  {
+   "f": "cta",
+   "pal": "sky",
+   "headline": "New year: is your Google profile right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New year, quick check. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "WHAT TO POST",
+   "AFTER CHRISTMAS"
+  ],
+  "sub": "A thank you post with your January hours",
+  "pal": "navy"
+ }
+}
