@@ -231,7 +231,7 @@ def shell(slug, title, desc, body, graph, crumb_name, og_type="website", parent=
 <script type="application/ld+json">{ld}</script>
 </head>
 <body>
-{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-10" else (f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-25" else '<a class="xm" href="/google-profile-score">New year check: <b>is your Google profile right for January?</b></a>'))}
+{"" if slug == HOLIDAY_HUB["slug"] else (f'<a class="xm" href="{XH}#offer">Holiday Google tune-up, $149 until Dec 10: <b>get found by Christmas shoppers</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-10" else (f'<a class="xm" href="{XH}">Christmas is close: <b>see what to fix on Google before December 25</b></a>' if __import__('datetime').date.today().isoformat() <= "2026-12-24" else '<a class="xm" href="/google-profile-score">New year check: <b>is your Google profile right for January?</b></a>'))}
 <header class="hd"><div class="w"><a class="brand" href="/"><img src="/assets/img/logo-96.webp" alt="" width="36" height="36">Business <i>Santa</i></a><a class="btn dk" href="#check">Free check</a></div></header>
 <main class="w">
 <nav class="crumb" aria-label="Breadcrumb"><a href="/">Business Santa</a> › {f'<a href="/{par["slug"]}">{E(par["h1"])}</a> › ' if par else ''}{f'<a href="{crumb_mid[0]}">{E(crumb_mid[1])}</a> › ' if crumb_mid else ''}<span>{E(crumb_name)}</span></nav>
@@ -952,12 +952,16 @@ LM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lastmod.json")
 state = json.load(open(LM)) if os.path.exists(LM) else {}
 now = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 
+XMB = re.compile(rb'<a class="xmb?"[^>]*>.*?</a>', re.S)
+
 def files_for(u):
     return ["home-desktop.html", "home-phone.html"] if u == "" else [u + ".html"]
 
 def lastmod(u):
     fs = [os.path.join(OUT, f) for f in files_for(u) if os.path.exists(os.path.join(OUT, f))]
-    h = hashlib.sha1(b"".join(re.sub(rb'/assets/js/app\.[0-9a-f]+\.js', b'', open(f, "rb").read()) for f in fs)).hexdigest()
+    # The dated top banner (class xm on built pages, xmb on the phone home) is left out of the hash: a seasonal banner swap
+    # is not a real change to the page, so it must not move <lastmod> on every page at once (25 Dec 2026).
+    h = hashlib.sha1(b"".join(XMB.sub(b'', re.sub(rb'/assets/js/app\.[0-9a-f]+\.js', b'', open(f, "rb").read())) for f in fs)).hexdigest()
     old = state.get(u)
     if old and old[0] == h: return old[1]
     d = now
