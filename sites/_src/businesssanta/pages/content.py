@@ -2130,7 +2130,7 @@ _mp.update({'date': '2026-11-30',
  'src_html': '<p class="src">Sources: <a href="https://support.google.com/business/answer/145585?hl=en" rel="noopener">Google Business Profile Help: Find your business on Google</a> (verification, '
              'suspension, new profile and edit times; read November 30, 2026) and <a href="https://support.google.com/business/answer/7091" rel="noopener">How to improve your local ranking on '
              'Google</a>.</p>',
- 'after_src': '<div class="mid"><p>Want it fixed before Christmas? This fix was Day 3 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>. Start with a free check '
+ 'after_src': '<div class="mid"><p>Want it fixed for January? This fix was Day 3 of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>. Start with a free check '
               'and we tell you exactly what is keeping your business off Google Maps.</p><a class="btn" '
               'href="#check">Get my free check</a></div>',
  'faq': [['Why is my business not showing up on Google Maps when I search the name?',
@@ -2190,7 +2190,7 @@ _sd2["faq"] = [['What is the last day to ship for Christmas 2026?',
 # Sources read 1 Dec 2026: Google's Keyword blog (16 Apr 2026) and Search Engine Roundtable (20 Oct 2026).
 GOOGLE_PROTECT = ("https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/", "Google Keyword blog: New ways we're protecting businesses on Maps (April 16, 2026)")
 SER_APPEALS = ("https://www.seroundtable.com/google-business-profiles-review-appeals-delays-42331.html", "Search Engine Roundtable: Google Business Profiles review appeals are delayed again (October 20, 2026)")
-_TUNE = ('<div class="mid"><p>Want help before Christmas? Get a free check of your Google profile and we tell you what to fix first. '
+_TUNE = ('<div class="mid"><p>Want help in January? Get a free check of your Google profile and we tell you what to fix first. '
          'This fix was part of the <a href="/12-days-of-business-santa">12 Days of Business Santa</a>, December 1 to 12.</p><a class="btn" href="#check">Get my free check</a></div>')
 _fr = _g23("guides/remove-fake-google-reviews")
 _fr["date"] = "2026-12-01"

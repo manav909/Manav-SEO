@@ -539,7 +539,7 @@ def build_nominate():
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Want a real person to check your Google profile before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="/google-profile-score">Get my free check</a></div>
+<div class="mid"><p>Want a real person to check your Google profile for January? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="/google-profile-score">Get my free check</a></div>
 {byline()}"""
     ev = {"@type": "Event", "@id": url + "#event", "name": "12 Days of Business Santa", "description": p["desc"], "startDate": "2026-12-01", "endDate": "2026-12-12",
           "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode", "eventStatus": "https://schema.org/EventScheduled",
@@ -595,7 +595,7 @@ fetch('https://formsubmit.co/ajax/seo%40businesssanta.com',{method:'POST',header
 <div class="mid"><p>Know another small business that deserves a free tune-up? From December 1 to 12 we give one away every day.</p><a class="btn" href="/{NOMINATE['slug']}">Nominate a business</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Want it done before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
+<div class="mid"><p>Want it done in January? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
 {byline()}{js}"""
     return shell(p["slug"], p["title"], p["desc"], body, [faq_ld(url, p["faq"])], "Dear Business Santa")
 
@@ -646,7 +646,7 @@ def build_nice():
 <div class="mid"><p>Know a small business that deserves a free Holiday Google tune-up? From December 1 to 12 we give one away every day.</p><a class="btn" href="/{NOMINATE['slug']}">Nominate a business</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
-<div class="mid"><p>Want your own profile in this shape before Christmas? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
+<div class="mid"><p>Want your own profile in this shape for the new year? Start with a free Google and ChatGPT visibility check.</p><a class="btn" href="#check">Get my free check</a></div>
 {byline()}"""
     il = {"@type": "ItemList", "@id": url + "#list", "name": "Business Santa's Nice List, week 1 (" + p["checked"] + ")",
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": {"@type": "LocalBusiness", "name": n, "address": {"@type": "PostalAddress", "addressLocality": c.split(", ")[0], "addressRegion": c.split(", ")[1], "addressCountry": "US"}}} for i, (n, t, c, q, r, v, pos) in enumerate(p["list"])]}
