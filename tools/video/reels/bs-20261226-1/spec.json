@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_heart",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 41,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "REMOVE HOLIDAY HOURS?",
+   "lines": [
+    "No. They end",
+    "*on their own*"
+   ],
+   "n": "Remove holiday hours on Google? No. They show only on the days you set."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Check it in 2 minutes",
+   "items": [
+    "Special hours show only on their dates",
+    "Other days show your regular hours",
+    "Keep it set to Open with main hours"
+   ],
+   "n": "Every other day shows your regular hours. Just keep your profile set to Open with main hours, or your special hours will not show at all."
+  },
+  {
+   "f": "poster",
+   "pal": "yellow",
+   "kicker": "SET A WRONG DATE?",
+   "lines": [
+    "Select it,",
+    "*then edit or delete*"
+   ],
+   "n": "Set a wrong date? Under Special hours, select the date to edit it, or delete it."
+  },
+  {
+   "f": "cta",
+   "pal": "navy",
+   "headline": "New year: is your Google profile right?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New year, quick check. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "REMOVE HOLIDAY",
+   "HOURS ON GOOGLE?"
+  ],
+  "sub": "No. Special hours end on their own",
+  "pal": "paper"
+ }
+}
