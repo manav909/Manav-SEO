@@ -47,6 +47,12 @@ THEMES = {
 }
 
 
+# Each look carries its own mood: the music bed (music.py) and the narrator's voice (Kokoro), so editions feel different to the ear too.
+MOOD = {'midnight': ('calm', 'af_heart', 'en-us', 'Calm'), 'aurora': ('lofi', 'af_bella', 'en-us', 'Easy'),
+        'editorial': ('warm', 'af_nicole', 'en-us', 'Warm'), 'signal': ('bright', 'am_michael', 'en-us', 'Upbeat'),
+        'sunrise': ('warm', 'bf_emma', 'en-gb', 'Fresh'), 'carbon': ('cinematic', 'am_fenrir', 'en-us', 'Cinematic')}
+
+
 def fonts_ok(name):
     try:
         have = subprocess.run(['fc-list', ':', 'family'], capture_output=True, text=True).stdout

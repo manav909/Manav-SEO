@@ -9,17 +9,19 @@ updated video like, any pattern, leads oriented, client stories and success stor
 video making, more advanced, designs, layouts, effects and it should look fresh", and "portal work or something can be on
 demand creation as not everytime is required but on demand". So:
 - Each edition is **new content only**: what moved since yesterday (or this week on a quiet day), one or two patterns from the
-  data, a client story, a fresh piece of material, the pipeline and what is ahead.
+  data, a client story, the AI and search research of the week, what is new in our system plus one new skill the desk learns
+  that day, and as fits: what the desk knows about a trade, owners in their own words, a fresh piece, pipeline, what is ahead.
 - **System chapters are on demand.** The desk walkthrough, alerts, playbook, process, trust, Spanish, team, the material wall,
   ads lead quality and all-time numbers appear only when Manav asks on the Dashboard ("Add to the next edition"), as topics or
   in his own words. The next edition covers every open ask and marks it done.
-- **The look rotates.** `themes.py` has six looks (midnight, aurora, editorial, signal, sunrise, carbon); each edition takes the
-  one used longest ago, never yesterday's. Every chapter alternates its layout by edition number.
+- **The look and mood rotate.** `themes.py` has six looks (midnight, aurora, editorial, signal, sunrise, carbon), each with its
+  own music mood and narrator voice; each edition takes the one used longest ago, never yesterday's. Every chapter alternates
+  its layout by edition number; headlines rise word by word, with film grain and gradient type on the dark looks.
 - **Nothing repeats by accident.** The desk keeps the last 20 editions (theme, chapters, story leads, patterns, spotlight).
   `check` refuses a pattern shown in the last 4 editions while fresh ones exist, a spotlight shown in the last 6, and
   yesterday's story when nothing new happened to that owner.
 
-## Run (cloud session, about 25 to 40 minutes)
+## Run (cloud session, about 20 to 30 minutes)
 
 ```
 export REPORT_WORK=/tmp/report DESK_TOKEN=<desk task token>
@@ -30,9 +32,9 @@ python3 run.py prepare                        # brief.json (every lead with full
 # read brief.json, facts.json and edition_ctx.json; write quality.json, stories.json and edition.json (below)
 python3 run.py plan                           # prints a starting edition.json: fresh patterns, a new spotlight, every open ask
 python3 run.py check                          # must print OK; fix what it lists and run it again
-python3 run.py build                          # PDF, footage, voice, video, WhatsApp copy
+python3 run.py build                          # PDF, voice, video, WhatsApp copy (desk footage only when asked)
 python3 run.py sheet                          # look at out/sheet_pdf.jpg and out/sheet_video.jpg
-python3 run.py publish                        # uploads and puts it on the desk Dashboard
+python3 run.py publish                        # uploads, puts it on the desk Dashboard, adds the learned scenario to the playbook
 ```
 
 ## What the morning session writes
@@ -79,22 +81,46 @@ report is positive (below).
 ```
 {"headline": "<one line for the cover, 80 characters or less, may hold one <em>...</em>: today's real news>",
  "closing": "<optional last line, may hold <em>>",
- "segments": [                                     // 5 to 12, in the order you want them seen
+ "segments": [                                     // 6 to 14, in the order you want them seen
    {"type": "moves"},                              // what moved since the last edition (facts.json day, or week on a quiet day)
    {"type": "insight", "id": "<facts.json insights id>", "headline": "<optional>", "say": "<optional narration>"},   // 1 or 2
    {"type": "story", "n": 1},                      // a story from stories.json (n = 1 or 2); gives the story and its "why"
+   {"type": "research", "items": [                 // REQUIRED: 2 or 3 pieces of AI and search news or research of the week
+     {"title": "<your own short title>", "source": "<publication>", "url": "<https page you read>", "date": "<YYYY-MM-DD published>",
+      "finding": "<what it found, in your own words, 230 characters or less>", "soWhat": "<what it means for US owners and our work, 170 or less>"}]},
+   {"type": "upgrades",                            // REQUIRED: new in our system, and one thing the desk learns today
+    "items": [{"ref": "<facts.json upgrades hash>", "text": "<plain words for leadership, 110 or less>"}],   // 0 to 3
+    "learned": {"id": "<new-kebab-id>", "k": "<open|qualify|diagnose|price|trust|close|calls|follow|lang|other>",
+                "t": "<what the owner says>", "mean": "<what it really means>", "do": "<how to handle it>",
+                "en": "<the exact reply>", "es": "<the same in Spanish>"}},
+   {"type": "market", "id": "<facts.json markets trade>", "headline": "<optional>", "say": "<optional>"},   // what we know about a trade
+   {"type": "voices", "quotes": [{"lead": "<lead id>", "at": "<message at>", "text": "<their exact words>", "context": "<who, no names>"}]},  // 1 to 3
    {"type": "spotlight", "doc": "<facts.json spots url>", "label": "<optional>", "say": "<optional>"},
    {"type": "pipeline"}, {"type": "ahead"},
    {"type": "topic", "id": "<desk|alerts|playbook|process|trust|spanish|team|wall|quality|numbers>", "ask": "<ask id>"},
    {"type": "custom", "ask": "<ask id>", "kicker": "...", "headline": "...", "points": ["2 to 4 short facts"], "say": "...", "chart": "<optional insight id>"}]}
 ```
-- Needs a moves, an insight and a story segment. Choose what makes today worth watching: lead with the strongest news, and
-  pick patterns that are fresh (not in edition_ctx.json editions[-4:] insights) and say something leadership can act on.
+- Needs moves, an insight, a story, research and upgrades. Choose what makes today worth watching: lead with the strongest news,
+  and pick patterns that are fresh (not in edition_ctx.json editions[-4:] insights) and say something leadership can act on.
+- **Research of the week (Manav, 27 Dec 2026: "relevant independent research of the week from current AI release, research").**
+  Search the web that morning (WebSearch, then WebFetch the page) for AI and search news that touches US local owners or our
+  desk: Google AI Mode and AI Overviews, Business Profile and Maps changes, ChatGPT and Gemini local answers, studies of how AI
+  picks businesses, WhatsApp and Meta business AI, new model releases that change what we can do. Published within 21 days,
+  a source not used in the last 7 editions, the date and source as printed on the page. Paraphrase only, never more than a short
+  phrase of the source's words. Numbers inside research items come from the source, so `check` lets them through; everywhere
+  else numbers must be in facts.json or the metrics.
+- **Upgrades (Manav: "include every day something new which makes our system more capable").** `items` describe real changes
+  from facts.json upgrades (the repository's last 8 days). `learned` is one new playbook scenario, ideally drawn from today's
+  research or from a real chat; publish writes it into the desk's playbook (meta.scen), so the team gains it the same day.
+  Never one already learned (edition_ctx.json editions[].learned).
+- **Market** (optional): not a trade shown in the last 3 editions. **Voices** (optional, for the human side): owners' exact
+  words from brief.json, checked like stories; no phone numbers or emails.
 - Every open ask in edition_ctx.json asks gets covered: each topic as a `topic` segment with that ask id, written text as a
-  `custom` segment answering it from the data. System topics appear only when asked.
-- Words: positive, no dashes, never say Manav or the company name in "say", and every number must exist in facts.json or
-  the metrics (`check` refuses any other number).
-- The theme and layouts are chosen by the build; open and close frame every edition.
+  `custom` segment answering it from the data. System topics appear only when asked, and are drawn fresh in the day's look
+  (desk, playbook and alerts filmed that morning).
+- Words: positive, no dashes, never say Manav or the company name in "say".
+- The look, the music mood and the narrator's voice come with the theme (themes.py MOOD) and are chosen by the build; open
+  and close frame every edition.
 
 ## The standard (Manav, 18 to 19 Dec 2026)
 
@@ -104,7 +130,7 @@ report is positive (below).
 - Fresh every day (27 Dec 2026): new chapters, new patterns, new stories, a rotating look. Client videos as a sneak peek,
   animations, captions, a music bed.
 - On demand (27 Dec 2026): real footage of the desk (filmed with today's data, phone numbers masked, waiting and doubt notes
-  hidden), alerts, the playbook, lead quality for the ads team (tiles, map, four ideas), trust, process, Spanish, team,
+  hidden), alerts, the playbook, lead quality for the ads team (chart and four ideas), trust, process, Spanish, team,
   the material wall and all-time numbers, only when Manav asks for them.
 - No phone numbers, bank details or invoices on any page or frame. No em dashes or en dashes.
 - WhatsApp copy under 16 MB, full HD for meetings. Everything lives on the desk (Dashboard, owner); WhatsApp client matters

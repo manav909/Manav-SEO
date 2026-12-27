@@ -253,7 +253,58 @@ def facts(rep, quality, prev_at=None):
              'checks': [who(l) for l in L if l.get('stage') == 'check'], 'talking': sum(1 for l in L if l.get('stage') == 'talking'),
              'plans': len(rv)}
     F['ahead'] = ahead
+
+    # what the system now knows about each kind of business: every Google Maps check the desk ran for a lead, by trade
+    TRADE = [(r'hvac|air condition|heating|ac repair', 'HVAC'), (r'plumb', 'Plumbing'), (r'roof', 'Roofing'), (r'cabinet|kitchen', 'Kitchen cabinets'),
+             (r'dent', 'Dental'), (r'cna|nurs|school|class', 'Training schools'), (r'credit', 'Credit repair'), (r'cajun|food|restaurant|chef', 'Restaurants'),
+             (r'beard|groom', 'Grooming products'), (r'call center|contact center|consult', 'Consulting'), (r'salon|hair|beauty', 'Beauty')]
+    groups = {}
+    for l in L:
+        for g in l.get('gchecks') or []:
+            if g.get('mode') != 'maps' or not g.get('results'): continue
+            q = str(g.get('query') or '').lower()
+            tr = next((n for rx, n in TRADE if re.search(rx, q)), None)
+            if not tr: continue
+            G = groups.setdefault(tr, {'trade': tr, 'checks': 0, 'cities': set(), 'top3': [], 'found': 0, 'owners': set(), 'queries': Counter(), 'leaders': []})
+            G['checks'] += 1; G['cities'].add(l.get('place') or ''); G['owners'].add(l['id']); G['queries'][q] += 1
+            if g.get('found'): G['found'] += 1
+            for x in (g.get('results') or [])[:3]:
+                if x.get('reviews') is not None: G['top3'].append((float(x.get('rating') or 0), int(x.get('reviews') or 0)))
+            if g['results'][0].get('reviews'): G['leaders'].append((int(g['results'][0]['reviews']), float(g['results'][0].get('rating') or 0)))
+    mk = []
+    for G in groups.values():
+        if len(G['owners']) < 2 or len(G['top3']) < 6: continue  # knowledge about a trade, not one owner's check
+        rv = sorted(r for _, r in G['top3']); rt = sorted(r for r, _ in G['top3'] if r)
+        med = rv[len(rv) // 2]; lo = rv[0]
+        mk.append({'trade': G['trade'], 'checks': G['checks'], 'owners': len(G['owners']), 'cities': sorted(c for c in G['cities'] if c)[:6],
+                   'query': G['queries'].most_common(1)[0][0], 'medianReviews': med, 'minReviews': lo, 'maxReviews': rv[-1],
+                   'medianRating': rt[len(rt) // 2] if rt else 0, 'found': G['found'],
+                   'reviewsChart': {'type': 'bars', 'labels': ['Fewest in a top 3', 'Typical top 3', 'Most'], 'data': [lo, med, rv[-1]]},
+                   'say': (f"What the desk now knows about {G['trade']}. Across {G['checks']} Google Maps checks for {len(G['owners'])} owners in {len([c for c in G['cities'] if c])} areas, "
+                           f"the top three businesses typically had {med:,} reviews and a {rt[len(rt) // 2] if rt else 0} star rating. That is the bar a {G['trade'].lower()} owner is measured against on Maps, and it shapes every plan we send them.")})
+    mk.sort(key=lambda x: -x['checks'])
+    F['markets'] = mk
+    F['checksTotal'] = sum(1 for l in L for g in l.get('gchecks') or [])
+    F['upgrades'] = upgrades()
     return F
+
+
+def upgrades(days=8):
+    """What changed in the sales system this week, from the repository's own history (the morning session turns these into
+    plain words for leadership). Needs a clone with at least two weeks of history (git clone --shallow-since)."""
+    import subprocess, os
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+    paths = ['tools/desk', 'tools/report', 'api/lib/sales-desk.ts', 'src/pages/SalesDesk.tsx']
+    try:
+        out = subprocess.run(['git', '-C', root, 'log', f'--since={days}.days', '--no-merges', '--pretty=%h%x09%ad%x09%s', '--date=short', '--', *paths],
+                             capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return []
+    res = []
+    for line in out.splitlines()[:15]:
+        h, d, subj = (line.split('\t', 2) + ['', ''])[:3]
+        if h and subj: res.append({'hash': h, 'date': d, 'subject': subj[:400]})
+    return res
 
 
 def numbers_in(obj):

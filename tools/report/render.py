@@ -8,7 +8,9 @@ from playwright.async_api import async_playwright
 V = wpath('vid'); OUT = wpath('vid', 'out'); os.makedirs(OUT, exist_ok=True)
 REC = wpath('rec')
 FPS = 30
-CLIPS = {}  # story video overlays: key -> (src, start seconds), set by build
+CLIPS = {}  # client video overlays: key -> (src, start seconds, width, height), set by build
+# desk footage for on-demand chapters: key -> (rec clip, start second, crop x, y, width); the box keeps the crop's shape
+TOPIC_REC = {'e_topic_desk': ('desk', 1.2, (0, 0, 1920)), 'e_topic_playbook': ('book', 2.2, (420, 80, 1280)), 'e_topic_alerts': ('bell', 0.0, (0, 0, 780))}
 ENC = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30']
 
 def interp(pts, t):
@@ -44,15 +46,12 @@ def prep(src, out, W, H, t0, t1, tmap, crop):
 
 def ovl_specs(k, D, rects):
     S = SC.S
-    if k == 'desk':
-        tm = [(1.2, 0.0), (S(k, 1), 1.2), (S(k, 2), 5.6), (S(k, 3), 9.3), (S(k, 4), 18.5), (S(k, 5), 23.5), (S(k, 6), 25.5), (D - 0.4, 32.1)]
-        tz = float(np.interp(9.6, [b for a, b in tm], [a for a, b in tm]))
-        cr = [(0, 0, 0, 1920), (tz, 0, 0, 1920), (tz + 1.2, 900, 90, 1020)]
-        return [dict(src=f'{REC}/desk.mp4', x=80, y=190, w=1280, h=720, t0=1.2, t1=D - 0.4, tmap=tm, crop=cr)]
-    if k == 'playbook':
-        return [dict(src=f'{REC}/book.mp4', x=80, y=190, w=1280, h=720, t0=1.2, t1=D - 0.4, tmap=[(1.2, 2.2), (D - 0.4, 30.6)], crop=[(0, 420, 80, 1280)])]
-    if k == 'alerts':
-        return [dict(src=f'{REC}/bell.mp4', x=1412, y=152, w=360, h=778, t0=1.8, t1=D - 0.4, tmap=[(1.8, 0.0), (9.5, 7.7), (D, 7.7)], crop=[(0, 0, 0, 780)])]
+    if k in TOPIC_REC and 'ov' in rects:  # on-demand chapters: the real desk, the playbook, the alerts, filmed this morning
+        name, st, (cx, cy, cw) = TOPIC_REC[k]
+        r = rects['ov']; x, y, w, h = r['x'] + 6, r['y'] + 6, r['w'] - 12, r['h'] - 12
+        w -= w % 2; h -= h % 2
+        t0 = S(k, 1) + 0.4
+        return [dict(src=f'{REC}/{name}.mp4', x=x, y=y, w=w, h=h, t0=t0, t1=D - 0.4, tmap=[(t0, st), (D, st + D - t0)], crop=[(0, cx, cy, cw)])]
     if k in CLIPS and 'ov' in rects:
         src, start, sw, sh = CLIPS[k]
         r = rects['ov']; x, y, w, h = r['x'] + 6, r['y'] + 6, r['w'] - 12, r['h'] - 12
