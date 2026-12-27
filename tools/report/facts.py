@@ -276,12 +276,13 @@ def facts(rep, quality, prev_at=None):
         if len(G['owners']) < 2 or len(G['top3']) < 6: continue  # knowledge about a trade, not one owner's check
         rv = sorted(r for _, r in G['top3']); rt = sorted(r for r, _ in G['top3'] if r)
         med = rv[len(rv) // 2]; lo = rv[0]
+        tn = G['trade'] if G['trade'].isupper() else G['trade'].lower(); tl = ('an ' if tn[0].lower() in 'aeiouh' and tn.isupper() or tn[0] in 'aeiou' else 'a ') + tn
         mk.append({'trade': G['trade'], 'checks': G['checks'], 'owners': len(G['owners']), 'cities': sorted(c for c in G['cities'] if c)[:6],
                    'query': G['queries'].most_common(1)[0][0], 'medianReviews': med, 'minReviews': lo, 'maxReviews': rv[-1],
                    'medianRating': rt[len(rt) // 2] if rt else 0, 'found': G['found'],
                    'reviewsChart': {'type': 'bars', 'labels': ['Fewest in a top 3', 'Typical top 3', 'Most'], 'data': [lo, med, rv[-1]]},
                    'say': (f"What the desk now knows about {G['trade']}. Across {G['checks']} Google Maps checks for {len(G['owners'])} owners in {len([c for c in G['cities'] if c])} areas, "
-                           f"the top three businesses typically had {med:,} reviews and a {rt[len(rt) // 2] if rt else 0} star rating. That is the bar a {G['trade'].lower()} owner is measured against on Maps, and it shapes every plan we send them.")})
+                           f"the top three businesses typically had {med:,} reviews and a {rt[len(rt) // 2] if rt else 0} star rating. That is the bar {tl} owner is measured against on Maps, and it shapes every plan we send them.")})
     mk.sort(key=lambda x: -x['checks'])
     F['markets'] = mk
     F['checksTotal'] = sum(1 for l in L for g in l.get('gchecks') or [])
