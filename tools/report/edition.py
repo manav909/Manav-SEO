@@ -187,7 +187,8 @@ def check_plan(plan, F, stories, asks, editions, rep, M, today):
     for s in segs:
         if s.get('type') != 'upgrades': continue
         for j, x in enumerate(s.get('items') or []):
-            if x.get('ref') not in hashes: errs.append(f'upgrades item {j + 1}: ref must be a hash from facts.json upgrades')
+            ref = str(x.get('ref') or '')
+            if len(ref) < 7 or not any(h.startswith(ref) or ref.startswith(h) for h in hashes): errs.append(f'upgrades item {j + 1}: ref must be a hash from facts.json upgrades')
             if not x.get('text') or len(x['text']) > 110: errs.append(f'upgrades item {j + 1}: text 1 to 110 characters, plain words for leadership')
         if len(s.get('items') or []) > 3: errs.append('upgrades: at most 3 items')
         L_ = s.get('learned') or {}

@@ -297,14 +297,14 @@ def upgrades(days=8):
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
     paths = ['tools/desk', 'tools/report', 'api/lib/sales-desk.ts', 'src/pages/SalesDesk.tsx']
     try:
-        out = subprocess.run(['git', '-C', root, 'log', f'--since={days}.days', '--no-merges', '--pretty=%h%x09%ad%x09%s', '--date=short', '--', *paths],
+        out = subprocess.run(['git', '-C', root, 'log', f'--since={days}.days', '--no-merges', '--pretty=%H%x09%ad%x09%s', '--date=short', '--', *paths],
                              capture_output=True, text=True, timeout=30).stdout
     except Exception:
         return []
     res = []
     for line in out.splitlines()[:15]:
         h, d, subj = (line.split('\t', 2) + ['', ''])[:3]
-        if h and subj: res.append({'hash': h, 'date': d, 'subject': subj[:400]})
+        if h and subj: res.append({'hash': h[:10], 'date': d, 'subject': subj[:400]})
     return res
 
 
