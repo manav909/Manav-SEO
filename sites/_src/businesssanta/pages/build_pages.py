@@ -535,7 +535,7 @@ def build_nominate():
 <li><b>Dec 10: address right, but the pin in the wrong place?</b>Customers follow the pin, not the address line. In your profile choose Edit profile, then Location, then Adjust, and drag the pin onto your door. <a href="/guides/wrong-location-on-google-maps#wrong-pin">How to move your Google Maps pin</a>.</li>
 <li><b>Dec 11: last day to order for Christmas? Post it on Google.</b>Shoppers want one date. Add an Update post with your last order date (for USPS Ground Advantage, order by December 16 to ship by December 17) and your pickup hours. <a href="/guides/christmas-promotion-ideas-for-small-business#last-order-date">How to post your last order date</a>.</li>
 <li><b>Dec 12: too late to ship? Offer pickup on Google.</b>After the last ship dates pass, pickup is how a gift still makes Christmas. In your Business Profile, choose Edit profile, then More, find curbside pickup if your category offers it, select Yes and Save. <a href="/guides/last-minute-christmas-marketing#pickup">How to show pickup on Google</a>.</li></ol>
-<p>Planning your own December offers? Pick two or three from our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for December</a>, dated to each week up to Christmas Eve.</p>
+<p>Planning next December's offers already? Save our <a href="/guides/christmas-promotion-ideas-for-small-business">Christmas promotion ideas for December</a>, dated week by week up to Christmas Eve.</p>
 <div class="mid"><p>Looking for ideas? See the businesses already on Business Santa's Nice List.</p><a class="btn" href="/nice-list">See the Nice List</a></div>
 <h2>Common <span class="ac">questions</span></h2>
 {faq_html(p['faq'])}
