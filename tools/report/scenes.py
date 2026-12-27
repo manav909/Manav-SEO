@@ -19,7 +19,9 @@ def gap_txt(sec):
     h = round(sec / 3600, 1)
     return (int(h) if h == int(h) else h), ' h'
 
-def scenes(M, Q, S_, MAP, A):
+def scenes(M, Q, S_, MAP, A, only=None):
+    """only: the scene keys to keep (the system chapters Manav asked for); every other scene is built as text and dropped."""
+    A.setdefault('es_pic', ''); A.setdefault('alerts', []); A.setdefault('wall', []); A.setdefault('vid', [])
     """A = assets: {'chat_shot': path, 'wall': [(path, label)], 'es_pic': path, 'shots': {...}}"""
     out = []
     stories = S_.get('stories', [])[:2]
@@ -145,7 +147,7 @@ def scenes(M, Q, S_, MAP, A):
     out.append((k, b, D))
 
     # 9 stories
-    for si, s in enumerate(stories):
+    for si, s in enumerate(stories if only is None else []):
         k = f'story{si+1}'; D = dur(k)
         ev = s['events']; nS = len(T[k]['starts'])
         times = [S(k, min(nS - 1, 1 + int(j * (nS - 1) / max(1, len(ev))))) + (0.3 if j % 2 else 0) for j in range(len(ev))]
@@ -252,4 +254,4 @@ def scenes(M, Q, S_, MAP, A):
 <div style="font:800 34px Inter;letter-spacing:10px;color:#a5b4fc;margin-top:60px;{an('fade',S(k,1)+1.3,1)}">INDI IT SOLUTIONS</div>
 <div class=note style="font-size:28px;{an('fade',S(k,1)+1.9,1)}">From Manav's office</div></div>'''
     out.append((k, b, D))
-    return [(k, base(k, b, D), D) for k, b, D in out]
+    return [(k, base(k, b, D), D) for k, b, D in out if only is None or k in only]

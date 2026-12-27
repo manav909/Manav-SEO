@@ -8,12 +8,12 @@ def load_timing():
     T.clear(); T.update(json.load(open(wpath('vid', 'timing.json'))))
 
 def S(key, i):
-    st = T[key]['starts']
+    st = (T.get(key) or {}).get('starts') or [0]  # scenes not in today's edition have no timing; they are dropped before rendering
     if i < len(st): return LEAD + st[i]
     return LEAD + st[-1] + 1.5 * (i - len(st) + 1)  # fewer sentences than planned: keep later beats moving
 
 def dur(key):
-    return round(LEAD + T[key]['dur'] + 0.9, 2)
+    return round(LEAD + (T.get(key) or {'dur': 1})['dur'] + 0.9, 2)
 
 def an(name, at, d=0.8, ease='cubic-bezier(.2,.8,.2,1)'):
     return f'animation:{name} {d}s {ease} {at:.2f}s both'

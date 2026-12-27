@@ -14,16 +14,52 @@ def sh(cmd, **kw):
     print('$', cmd if isinstance(cmd, str) else ' '.join(cmd), flush=True)
     return subprocess.run(cmd, shell=isinstance(cmd, str), check=True, **kw)
 
+def edition_ctx(rep):
+    """Edition number, theme, the last editions and Manav's open asks (on-demand chapters)."""
+    from themes import pick
+    L = rep.get('leader') or {}; eds = L.get('editions') or []
+    today = ist_now().strftime('%Y-%m-%d')
+    past = [x for x in eds if x.get('date') != today]
+    same = next((x for x in eds if x.get('date') == today), None)
+    first = datetime(2026, 12, 18).date()  # the first report, approved 18 Dec 2026
+    no = same['no'] if same and same.get('no') else ((past[-1].get('no') or 0) + 1 if past else (ist_now().date() - first).days + 1)
+    theme = same['theme'] if same and same.get('theme') else pick(past or [{'theme': 'midnight'}])  # the reports before editions used the midnight look
+    return {'no': no, 'date': today, 'theme': theme, 'editions': past[-8:], 'asks': L.get('asks') or [], 'prevAt': (past[-1].get('at') if past else None)}
+
 def prepare():
+    from facts import facts
     rep = desk_report(31); jsave(rep, 'report.json')
     jsave(brief(rep), 'brief.json')
     M = metrics(rep); jsave(M, 'metrics_base.json')
-    print(f"leads {M['total']}, offers {M['offers']}, answered {M['answered']}. Now write {wpath('quality.json')} and {wpath('stories.json')} (README).")
+    ctx = edition_ctx(rep); jsave(ctx, 'edition_ctx.json')
+    F = facts(rep, [], ctx['prevAt']); jsave(F, 'facts.json')
+    print(f"leads {M['total']}, offers {M['offers']}, answered {M['answered']}. Edition {ctx['no']}, theme {ctx['theme']}, "
+          f"{len(F['insights'])} patterns, {len(F['spots'])} fresh pieces, {len(ctx['asks'])} open asks from Manav.")
+    print(f"Now write {wpath('quality.json')}, {wpath('stories.json')} and {wpath('edition.json')} (README). Start from: python3 run.py plan")
+
+def plan():
+    """Prints a starting edition.json from today's facts (fresh patterns, a new spotlight, every open ask)."""
+    from facts import facts
+    from edition import auto_plan
+    rep = jload('report.json'); ctx = jload('edition_ctx.json'); S = jload('stories.json', default={'stories': []})
+    F = facts(rep, jload('quality.json', default=[]), ctx['prevAt'])
+    print(json.dumps(auto_plan(F, S, ctx['asks'], ctx['editions']), indent=1, ensure_ascii=False))
 
 def check():
     from check import check as chk
-    rep = jload('report.json'); errs = chk(rep, jload('quality.json', default=[]), jload('stories.json', default={}))
-    print('\n'.join(errs) if errs else 'OK: quality.json and stories.json pass')
+    from facts import facts
+    from edition import check_plan
+    rep = jload('report.json'); ctx = jload('edition_ctx.json'); Q = jload('quality.json', default=[]); S = jload('stories.json', default={})
+    errs = chk(rep, Q, S)
+    P = jload('edition.json')
+    if not P: errs.append('edition.json missing: write it (README "The edition"); python3 run.py plan prints a starting point')
+    else:
+        F = facts(rep, Q, ctx['prevAt']); jsave(F, 'facts.json')
+        M = metrics(rep, Q)
+        errs += check_plan(P, F, S, ctx['asks'], ctx['editions'], rep, M)
+        if any(sg.get('type') == 'topic' and sg.get('id') == 'spanish' for sg in P.get('segments') or []) and not S.get('spanish'):
+            errs.append('stories.json: the Spanish chapter was asked for, so add "spanish"')
+    print('\n'.join(errs) if errs else 'OK: quality.json, stories.json and edition.json pass')
     if errs: sys.exit(1)
 
 def ist_now(): return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
@@ -136,9 +172,38 @@ def assets(rep, M, Q, S):
     A['alerts'].append(['What would you reply?', 'The lead says: How much? Think first, then tap to check.'])
     return A
 
+def edition_assets(F, S, plan):
+    """Client videos for the story chapters and the spotlight piece (picture, first PDF page or video)."""
+    from render import CLIPS
+    A = {'evid': {}, 'estills': {}, 'spot': {}}
+    for sg in plan['segments']:
+        if sg['type'] == 'story':
+            n = sg.get('n', 1); st = S['stories'][n - 1]; v = media(st.get('video') or '')
+            if v:
+                w, h, d = video_info(v)
+                box = (500, 625) if h > w else (780, 439)
+                A['evid'][n] = {'bw': box[0], 'bh': box[1]}; CLIPS[f'e_story{n}b'] = (v, round(d * 0.2, 1), w, h)
+                o = wpath('mat', f'estory{n}.jpg'); sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(round(d * 0.3, 1)), '-i', v, '-frames:v', '1', '-vf', 'scale=960:-2', o]); A['estills'][n] = o
+        if sg['type'] == 'spotlight':
+            f = media(sg['doc'])
+            if not f: continue
+            if f.endswith('.pdf'): f = first_page(f, f[:-4] + '_p1.png')
+            if f.endswith('.mp4'):
+                w, h, d = video_info(f)
+                box = (560, 700) if h > w else (900, 506)
+                A['spot'] = {'video': True, 'bw': box[0], 'bh': box[1]}; CLIPS['e_spot'] = (f, 0.0, w, h)
+                o = wpath('mat', 'spot_still.jpg'); sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(round(d * 0.25, 1)), '-i', f, '-frames:v', '1', '-vf', 'scale=900:-2', o]); A['spot']['still'] = o
+            else:
+                from PIL import Image
+                w, h = Image.open(f).size; r = min(820 / w, 820 / h)
+                A['spot'] = {'img': f, 'bw': int(w * r), 'bh': int(min(h * r, 820))}
+    return A
+
 def build():
     from narr import narration
-    rep = jload('report.json'); Q = jload('quality.json'); S = jload('stories.json')
+    import edition
+    from facts import facts
+    rep = jload('report.json'); Q = jload('quality.json'); S = jload('stories.json'); P = jload('edition.json'); ctx = jload('edition_ctx.json')
     by4 = {l['id'][-4:]: l for l in rep['leads']}
     for x in Q:
         l = by4.get(x['id4']) or {}; x['firstAt'] = l.get('firstAt') or l.get('createdAt') or ''; x['place'] = l.get('place') or ''; x['lang'] = l.get('lang')
@@ -149,24 +214,45 @@ def build():
     M['sinceLong'] = datetime.strptime(M['since'], '%Y-%m-%d').strftime('%d %B').lstrip('0'); M['sinceShort'] = datetime.strptime(M['since'], '%Y-%m-%d').strftime('%d %b').lstrip('0')
     M['deskDays'] = max(1, (now.date() - datetime.strptime(DESK_LAUNCH, '%Y-%m-%d').date()).days + 1)
     jsave(M, 'metrics.json'); jsave(Q, 'quality_full.json')
-    MAP = make_map(Q, rep)
-    A = assets(rep, M, Q, S); jsave(A, 'assets.json')
+    F = facts(rep, Q, ctx['prevAt']); jsave(F, 'facts.json')
+    keys = edition.keys_of(P)
+    topics = [sg['id'] for sg in P['segments'] if sg['type'] == 'topic']
+    old_keys = [k for k in keys if not k.startswith('e_')]
+    names = {'moves': 'Since yesterday' if F['movesWindow'] == 'day' else 'This week', 'pipeline': 'The pipeline today', 'ahead': 'What is ahead', 'spotlight': 'Fresh from the desk'}
+    contents = []
+    for sg in P['segments']:
+        t = sg['type']
+        if t == 'insight': contents.append('Pattern: ' + next(x['kicker'] for x in F['insights'] if x['id'] == sg['id']).lower())
+        elif t == 'story': contents.append('Story: ' + S['stories'][sg.get('n', 1) - 1].get('source', '').split(',')[0])
+        elif t == 'topic': contents.append(edition.TOPIC_NAME[sg['id']] + ' (on request)')
+        elif t == 'custom': contents.append(sg['kicker'] + ' (on request)')
+        else: contents.append(names[t])
+    ed = {'no': ctx['no'], 'theme': ctx['theme'], 'dateShort': M['dateShort'], 'weekday': M['weekday'], 'contents': contents}
+    MAP = make_map(Q, rep) if 'quality' in topics else {'states': [], 'borders': '', 'centroid': {}, 'dots': [], 'active': []}
+    A = assets(rep, M, Q, S) if old_keys else {'wall': [], 'vid': [], 'stills': [], 'alerts': []}
+    A.update(edition_assets(F, S, P)); jsave({k: v for k, v in A.items()}, 'assets.json')
     import look; look.DATE[0] = M['dateShort'].upper()
-    N = narration(M, Q, S); tts(N); look.load_timing()
-    # footage of the real desk (story 1's lead opened)
-    first = (rep and {l['id']: l for l in rep['leads']}.get(S['stories'][0]['lead'], {}).get('name')) or ''
-    env = dict(os.environ, REPORT_SEARCH=first or 'a')
-    sh([sys.executable, os.path.join(HERE, 'rec.py'), 'desk', 'book', 'bell'], env=env, cwd=HERE)
-    stills = []
-    for clip, tt in (('desk', [2, 22]), ('book', [8, 20])):
-        for t in tt:
-            o = wpath('shots', f'{clip}_{t}.jpg'); sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', wpath('rec', f'{clip}.mp4'), '-frames:v', '1', '-vf', 'scale=1280:-2', o]); stills.append(o)
-    A['deskStills'], A['bookStills'] = stills[:2], stills[2:]
-    jsave(A, 'assets.json')
-    import pdf
-    pages = pdf.build(M, Q, S, MAP, A, wpath('out', 'report.pdf'))
-    import scenes, render
-    L = scenes.scenes(M, Q, S, MAP, A)
+    N = edition.narration(P, F, S, M, ed)
+    if old_keys:
+        NO = narration(M, Q, S); N.update({k: NO[k] for k in old_keys})
+    N = {k: N[k] for k in keys}
+    tts(N); look.load_timing()
+    if set(old_keys) & {'desk', 'playbook', 'alerts'}:
+        first = ({l['id']: l for l in rep['leads']}.get((S.get('stories') or [{}])[0].get('lead'), {}).get('name')) or ''
+        env = dict(os.environ, REPORT_SEARCH=first or 'a')
+        sh([sys.executable, os.path.join(HERE, 'rec.py'), 'desk', 'book', 'bell'], env=env, cwd=HERE)
+        stills = []
+        for clip, tt in (('desk', [2, 22]), ('book', [8, 20])):
+            for t in tt:
+                o = wpath('shots', f'{clip}_{t}.jpg'); sh(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', wpath('rec', f'{clip}.mp4'), '-frames:v', '1', '-vf', 'scale=1280:-2', o]); stills.append(o)
+        A['deskStills'], A['bookStills'] = stills[:2], stills[2:]
+    import pdf, scenes, render
+    oldp = pdf.old_pages(M, Q, S, MAP, A) if old_keys else {}
+    pg = edition.pages(P, F, S, M, A, ed, oldp)
+    pages = pdf.write([h for _, h in pg], wpath('out', 'report.pdf'), edition.PDF_CSS)
+    E = edition.scenes(P, F, S, M, A, ed)
+    O = {k: (h, D) for k, h, D in scenes.scenes(M, Q, S, MAP, A, only=set(old_keys))} if old_keys else {}
+    L = [(k, *(E.get(k) or O[k])) for k in keys]
     asyncio.run(render.render_all(L))
     # music bed, join, mix
     music = wpath('vid', 'music.wav')
@@ -184,6 +270,12 @@ def build():
     sh(['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', 'scale=1280:720', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', f'{kbps}k', '-maxrate', f'{int(kbps*1.4)}k', '-bufsize', f'{kbps*2}k', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', wa + '.tmp.mp4'])
     os.replace(wa + '.tmp.mp4', wa)
     res = {'pages': pages, 'seconds': round(total, 1), 'minutes': f'{int(total // 60)}:{int(total % 60):02d}', 'mb': round(os.path.getsize(final) / 1e6, 1), 'mbWa': round(os.path.getsize(wa) / 1e6, 1), 'dataAt': rep.get('at')}
+    rec = {'no': ed['no'], 'date': ctx['date'], 'theme': ed['theme'], 'headline': re.sub(r'<[^>]+>', '', P['headline']),
+           'segs': [sg['type'] + (':' + str(sg.get('id') or sg.get('n') or '') if sg.get('id') or sg.get('n') else '') for sg in P['segments']],
+           'stories': [S['stories'][sg.get('n', 1) - 1]['lead'][-4:] for sg in P['segments'] if sg['type'] == 'story'],
+           'insights': [sg['id'] for sg in P['segments'] if sg['type'] == 'insight'], 'spot': next((sg['doc'] for sg in P['segments'] if sg['type'] == 'spotlight'), ''),
+           'asks': sorted({sg['ask'] for sg in P['segments'] if sg.get('ask')})}
+    res['edition'] = rec
     jsave(res, 'out', 'result.json'); print(json.dumps(res))
 
 def sheet():
@@ -228,11 +320,13 @@ def publish():
     M = jload('metrics.json')
     nums = [f"{M['total']} leads since {M['sinceShort']}, {M['answered']} answered, {M['frtMedian']} minute typical first reply",
             f"{M['offers']} owner{'s' if M['offers'] != 1 else ''} at offer or invoice, ${M['offerValue']:,} out"]
-    rep = {'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': nums + [x for x in (S.get('summary') or []) if not re.match(r'\d+ (leads|owners?)\b', x)][:3], 'msg': S.get('msg') or ''}
+    ed = res.get('edition') or {}
+    if ed.get('headline'): nums = [f"Edition {ed['no']}: {ed['headline']}"] + nums
+    rep = {'edition': ed, 'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': nums + [x for x in (S.get('summary') or []) if not re.match(r'\d+ (leads|owners?)\b', x)][:3], 'msg': S.get('msg') or ''}
     data = base64.urlsafe_b64encode(json.dumps({'meta': {'leaderReport': rep}}, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')
     j = json.loads(urllib.request.urlopen(API + '?action=desk_push&t=' + TOKEN + '&d=' + data, timeout=60).read())
     print(json.dumps({'pushed': j, **rep}))
     jsave(rep, 'out', 'published.json')
 
 if __name__ == '__main__':
-    {'prepare': prepare, 'check': check, 'build': build, 'sheet': sheet, 'publish': publish}[sys.argv[1]]()
+    {'prepare': prepare, 'plan': plan, 'check': check, 'build': build, 'sheet': sheet, 'publish': publish}[sys.argv[1]]()
