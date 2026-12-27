@@ -3,7 +3,7 @@ Voice starts at LEAD seconds into each scene. S(key,i) = time sentence i starts 
 import json, os
 from common import wpath
 T = {}  # filled by load_timing()
-LEAD = 0.5
+LEAD = 0.6
 def load_timing():
     T.clear(); T.update(json.load(open(wpath('vid', 'timing.json'))))
 

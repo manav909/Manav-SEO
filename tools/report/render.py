@@ -50,14 +50,14 @@ def ovl_specs(k, D, rects):
         name, st, (cx, cy, cw) = TOPIC_REC[k]
         r = rects['ov']; x, y, w, h = r['x'] + 6, r['y'] + 6, r['w'] - 12, r['h'] - 12
         w -= w % 2; h -= h % 2
-        t0 = S(k, 1) + 0.4
+        t0 = r.get('t0') or S(k, 1) + 0.4  # footage starts as its box finishes opening
         return [dict(src=f'{REC}/{name}.mp4', x=x, y=y, w=w, h=h, t0=t0, t1=D - 0.4, tmap=[(t0, st), (D, st + D - t0)], crop=[(0, cx, cy, cw)])]
     if k in CLIPS and 'ov' in rects:
         src, start, sw, sh = CLIPS[k]
         r = rects['ov']; x, y, w, h = r['x'] + 6, r['y'] + 6, r['w'] - 12, r['h'] - 12
         w -= w % 2; h -= h % 2
         cw = min(sw, sh * w / h)  # crop width that fills the box (same aspect)
-        t0 = S(k, 1) + 0.6
+        t0 = r.get('t0') or S(k, 1) + 0.6
         return [dict(src=src, x=x, y=y, w=w, h=h, t0=t0, t1=D - 0.4, tmap=[(t0, start), (D, start + D - t0)], crop=[(0, (sw - cw) / 2, (sh - cw * h / w) / 2, cw)])]
     return []
 
@@ -65,7 +65,7 @@ async def render_base(pg, k, html, D, path):
     hp = f'{OUT}/{k}.html'; open(hp, 'w').write(html)
     await pg.goto('file://' + hp); await pg.evaluate('document.fonts.ready'); await pg.wait_for_timeout(600)
     await pg.evaluate(f'window.__seek({D - 1.0})')
-    rects = await pg.evaluate("(()=>{const o={};const e=document.getElementById('ov');if(e){const r=e.getBoundingClientRect();o.ov={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}}return o})()")
+    rects = await pg.evaluate("(()=>{const o={};const e=document.getElementById('ov');if(e){const r=e.getBoundingClientRect();o.ov={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),t0:e.dataset.t0?+e.dataset.t0:null}}return o})()")
     cdp = await pg.context.new_cdp_session(pg)
     n = int(round(D * FPS))
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', '30', '-i', '-', *ENC, path + '.tmp.mp4'], stdin=subprocess.PIPE)
@@ -108,7 +108,7 @@ async def render_all(L, only=None):
             else:
                 hp = f'{OUT}/{k}.html'; open(hp, 'w').write(html); await pg.goto('file://' + hp); await pg.wait_for_timeout(400)
                 await pg.evaluate(f'window.__seek({D - 1.0})')
-                rects = await pg.evaluate("(()=>{const o={};const e=document.getElementById('ov');if(e){const r=e.getBoundingClientRect();o.ov={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}}return o})()")
+                rects = await pg.evaluate("(()=>{const o={};const e=document.getElementById('ov');if(e){const r=e.getBoundingClientRect();o.ov={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),t0:e.dataset.t0?+e.dataset.t0:null}}return o})()")
             compose(k, base, ovl_specs(k, D, rects), D, f'{OUT}/{k}.mp4')
             print('scene', k, D, flush=True)
         await b.close()

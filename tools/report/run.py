@@ -24,7 +24,7 @@ def edition_ctx(rep):
     first = datetime(2026, 12, 18).date()  # the first report, approved 18 Dec 2026
     no = same['no'] if same and same.get('no') else ((past[-1].get('no') or 0) + 1 if past else (ist_now().date() - first).days + 1)
     theme = same['theme'] if same and same.get('theme') else pick(past or [{'theme': 'midnight'}])  # the reports before editions used the midnight look
-    return {'no': no, 'date': today, 'theme': theme, 'editions': past[-8:], 'asks': L.get('asks') or [], 'prevAt': (past[-1].get('at') if past else None)}
+    return {'no': no, 'date': today, 'theme': theme, 'editions': past[-20:], 'asks': L.get('asks') or [], 'prevAt': (past[-1].get('at') if past else None)}
 
 def prepare():
     from facts import facts
@@ -62,9 +62,27 @@ def check():
     print('\n'.join(errs) if errs else 'OK: quality.json, stories.json and edition.json pass')
     if errs: sys.exit(1)
 
+def nice(d):
+    try: return datetime.strptime(d, '%Y-%m-%d').strftime('%d %b').lstrip('0')
+    except Exception: return d
+
 def ist_now(): return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
 
+ABBR = re.compile(r'\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|vs|etc|Inc|Co|U\.S|e\.g|i\.e)\.$')
+
+
+def sentences(t):
+    """Split narration into the sentences that are voiced, timed and captioned one by one (keeps "St. Louis", "4.8", "U.S.")."""
+    out = []
+    for part in re.split(r'(?<=[.!?])\s+', t.strip()):
+        if out and ABBR.search(out[-1]): out[-1] += ' ' + part
+        elif part.strip(): out.append(part.strip())
+    return out
+
+
 def tts(N, voice='af_heart', lang='en-us'):
+    """Voices every sentence on its own and joins them with short natural pauses, so each sentence's start time is exact
+    (Manav, 27 Dec 2026: graphics and speech must be perfectly in sync). Pictures and captions are timed from these starts."""
     import numpy as np, soundfile as sf
     if not os.path.exists('/tmp/tts/kokoro-v1.0.onnx'):
         os.makedirs('/tmp/tts', exist_ok=True)
@@ -72,32 +90,28 @@ def tts(N, voice='af_heart', lang='en-us'):
             sh(['curl', '-sL', '-o', f'/tmp/tts/{f}', f'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/{f}'])
     from kokoro_onnx import Kokoro
     k = Kokoro('/tmp/tts/kokoro-v1.0.onnx', '/tmp/tts/voices-v1.0.bin')
-    T = {}; old = jload('vid', 'narr_done.json', default={})
+    T = jload('vid', 'timing.json', default={}); old = jload('vid', 'narr_done.json', default={})
+    GAP = 0.32  # pause between sentences, seconds
+
+    def trim(a, sr):
+        win = int(.01 * sr); e = np.array([np.sqrt(np.mean(a[i:i + win] ** 2)) for i in range(0, max(1, len(a) - win), win)])
+        on = np.where(e > max(e) * 0.03)[0]
+        if not len(on): return a
+        return a[max(0, on[0] * win - int(.02 * sr)): min(len(a), (on[-1] + 1) * win + int(.06 * sr))]
     for key, t in N.items():
-        wav = wpath('vid', f'{key}.wav')
-        if old.get(key) != voice + '|' + t or not os.path.exists(wav):
-            a, sr = k.create(t, voice=voice, speed=1.0, lang=lang); sf.write(wav, a.astype(np.float32), sr)
-        a, sr = sf.read(wav)
-        sents = [s.strip() for s in re.split(r'(?<=[.!?])\s+', t) if s.strip()]
-        win = int(.02 * sr); e = np.array([np.sqrt(np.mean(a[i:i + win] ** 2)) for i in range(0, len(a) - win, win)])
-        sil = e < max(e) * 0.04; gaps = []; i = 0
-        while i < len(sil):
-            if sil[i]:
-                j = i
-                while j < len(sil) and sil[j]: j += 1
-                if (j - i) * .02 >= 0.16 and i > 0 and j < len(sil): gaps.append((i + j) / 2 * .02)
-                i = j
-            else: i += 1
-        dur = len(a) / sr; L = [len(s) for s in sents]; prop = list(np.cumsum([0] + L)[:-1] / sum(L) * dur)
-        starts = [0]; pool = list(gaps)
-        for p in prop[1:]:
-            cand = [g for g in pool if g > starts[-1] + 0.3]
-            if cand:
-                g = min(cand, key=lambda g: abs(g - p))
-                if abs(g - p) < 2.5: starts.append(g); pool.remove(g); continue
-            starts.append(max(p, starts[-1] + 0.5))
-        T[key] = {'dur': round(dur, 2), 'sents': sents, 'starts': [round(x, 2) for x in starts]}
-    jsave(T, 'vid', 'timing.json'); jsave({k: voice + '|' + t for k, t in N.items()}, 'vid', 'narr_done.json')
+        wav = wpath('vid', f'{key}.wav'); tag = 'v2|' + voice + '|' + t
+        if old.get(key) == tag and os.path.exists(wav) and key in T: continue
+        sents = sentences(t); parts = []; starts = []; pos = 0.0; sr = 24000
+        for i, sn in enumerate(sents):
+            a, sr = k.create(sn, voice=voice, speed=1.0, lang=lang); a = trim(np.asarray(a, np.float32), sr)
+            if i: parts.append(np.zeros(int(GAP * sr), np.float32)); pos += GAP
+            starts.append(round(pos, 3)); parts.append(a); pos += len(a) / sr
+        a = np.concatenate(parts) if parts else np.zeros(sr, np.float32)
+        sf.write(wav, a, sr)
+        T[key] = {'dur': round(len(a) / sr, 3), 'sents': sents, 'starts': starts}
+        old[key] = tag
+    T = {kk: T[kk] for kk in N}
+    jsave(T, 'vid', 'timing.json'); jsave({kk: old[kk] for kk in N}, 'vid', 'narr_done.json')
 
 def first_page(pdf, out):
     if not os.path.exists(out): sh(['pdftoppm', '-png', '-r', '60', '-f', '1', '-l', '1', '-singlefile', pdf, out[:-4]])
@@ -176,7 +190,7 @@ def build():
     keys = edition.keys_of(P)
     topics = {sg['id'] for sg in P['segments'] if sg['type'] == 'topic'}
     names = {'moves': 'Since yesterday' if F['movesWindow'] == 'day' else 'This week', 'pipeline': 'The pipeline today', 'ahead': 'What is ahead',
-             'spotlight': 'Fresh from the desk', 'research': 'The week in AI and search', 'upgrades': 'New in our system', 'voices': 'In their own words'}
+             'spotlight': 'Fresh from the desk', 'research': 'The week in AI and search, put to work', 'scorecard': 'The weekly scorecard', 'decisions': 'Where leadership can help', 'upgrades': 'New in our system', 'voices': 'In their own words'}
     contents = []
     for sg in P['segments']:
         t = sg['type']
@@ -188,6 +202,20 @@ def build():
         else: contents.append(names[t])
     music_mood, voice, lang, mood_name = MOOD.get(ctx['theme'], MOOD['midnight'])
     ed = {'no': ctx['no'], 'theme': ctx['theme'], 'dateShort': M['dateShort'], 'weekday': M['weekday'], 'contents': contents, 'moodName': mood_name}
+    # research put to work: who it reaches today, the note each lead card gets, and the running tally of what the system has gained
+    from facts import who
+    byid = {l['id']: l for l in rep['leads']}
+    res_items = [x for sg in P['segments'] if sg['type'] == 'research' for x in sg.get('items') or []]
+    ed['leadNames'] = {lid: who(byid[lid]) for x in res_items for lid in x.get('leads') or [] if lid in byid}
+    notes = {}
+    for x in res_items:
+        for lid in x.get('leads') or []:
+            notes.setdefault(lid, []).append(f"{x['source']}, {nice(x['date'])}: {x['use']}")
+    research_notes = [{'id': lid, 'note': no_dash('From this week\'s research (leadership edition ' + str(ctx['no']) + '). ' + ' | '.join(v))[:1100]} for lid, v in notes.items()]
+    learned_today = any((sg.get('learned') or {}).get('id') for sg in P['segments'] if sg['type'] == 'upgrades')
+    past = [x for x in ctx['editions'] if x.get('learned') or x.get('research')]
+    ed['tally'] = {'from': (past[0]['no'] if past else ctx['no']), 'skills': sum(1 for x in past if x.get('learned')) + int(learned_today),
+                   'findings': sum(len(x.get('research') or []) for x in past) + len(res_items), 'cards': sum(int(x.get('applied') or 0) for x in past) + len(notes)}
     A = assets(rep, S, topics)
     A.update(edition_assets(F, S, P))
     look.DATE[0] = M['dateShort'].upper()
@@ -233,8 +261,9 @@ def build():
             'stories': [S['stories'][sg.get('n', 1) - 1]['lead'][-4:] for sg in P['segments'] if sg['type'] == 'story'],
             'insights': [sg['id'] for sg in P['segments'] if sg['type'] == 'insight'], 'spot': next((sg['doc'] for sg in P['segments'] if sg['type'] == 'spotlight'), ''),
             'research': [x['url'] for sg in P['segments'] if sg['type'] == 'research' for x in sg.get('items') or []],
-            'learned': learned.get('id', ''), 'asks': sorted({sg['ask'] for sg in P['segments'] if sg.get('ask')})}
+            'learned': learned.get('id', ''), 'applied': len(research_notes), 'asks': sorted({sg['ask'] for sg in P['segments'] if sg.get('ask')})}
     res['edition'] = rec_
+    res['researchNotes'] = research_notes
     if learned.get('id'): res['learnedScenario'] = {k: learned[k] for k in ('id', 'k', 't', 'mean', 'do', 'en', 'es') if learned.get(k)}
     jsave(res, 'out', 'result.json'); print(json.dumps(res))
 
@@ -286,6 +315,11 @@ def publish():
     meta = {'leaderReport': rep}
     if res.get('learnedScenario'): meta['scen'] = [res['learnedScenario']]  # what the desk learned today goes into the team's playbook
     data = base64.urlsafe_b64encode(json.dumps({'meta': meta}, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')
+    # this week's research reaches the lead cards it applies to (one note per lead), where the team, the coach and the maker read it
+    for i in range(0, len(res.get('researchNotes') or []), 4):
+        d2 = base64.urlsafe_b64encode(json.dumps({'leads': res['researchNotes'][i:i + 4]}, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')
+        j2 = json.loads(urllib.request.urlopen(API + '?action=desk_push&t=' + TOKEN + '&d=' + d2, timeout=60).read())
+        print('research notes', i, j2.get('ok', j2))
     j = json.loads(urllib.request.urlopen(API + '?action=desk_push&t=' + TOKEN + '&d=' + data, timeout=60).read())
     print(json.dumps({'pushed': j, **rep}))
     jsave(rep, 'out', 'published.json')

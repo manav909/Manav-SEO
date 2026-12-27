@@ -70,26 +70,27 @@ def facts(rep, quality, prev_at=None):
     Q = {x['id4']: x for x in quality or []}
     F = {'at': rep['at'], 'since': since.isoformat(), 'sinceHours': round((now - since).total_seconds() / 3600)}
 
-    def window(t0):
+    def window(t0, t1=None):
+        inw = lambda a: a and a > t0 and (t1 is None or a <= t1)
         w = {'newLeads': [], 'stages': [], 'pieces': [], 'them': 0, 'us': 0, 'wrote': set(), 'calls': 0}
         for l in L:
             f = dt(l.get('firstAt'))
-            if f and f > t0: w['newLeads'].append({'who': who(l), 'state': state_of(l.get('place')), 'lang': l.get('lang')})
+            if inw(f): w['newLeads'].append({'who': who(l), 'state': state_of(l.get('place')), 'lang': l.get('lang')})
             sa = dt(l.get('stageAt'))
-            if sa and sa > t0 and STAGE_RANK.get(l.get('stage'), 0) >= 2:
+            if inw(sa) and STAGE_RANK.get(l.get('stage'), 0) >= 2:
                 w['stages'].append({'id4': l['id'][-4:], 'who': who(l), 'stage': l['stage'], 'txt': STAGE_TXT.get(l['stage'], l['stage']), 'at': l['stageAt']})
             for d in l.get('docs') or []:
                 a = dt(d.get('at'))
-                if a and a > t0 and not re.search('invoice', str(d.get('title', '')), re.I):
+                if inw(a) and not re.search('invoice', str(d.get('title', '')), re.I):
                     w['pieces'].append({'kind': kind_of(d.get('title')), 'who': who(l), 'title': d.get('title'), 'url': d.get('url'), 'at': d.get('at'), 'id4': l['id'][-4:]})
             for m in chat_of(l):
                 a = dt(m.get('at'))
-                if a and a > t0:
+                if inw(a):
                     if m.get('f') == 'them': w['them'] += 1; w['wrote'].add(l['id'])
                     else: w['us'] += 1
             for x in l.get('log') or []:
                 a = dt(x.get('at'))
-                if a and a > t0 and re.search(r'\bcall(ed)?\b', str(x.get('what', '')), re.I) and not re.search('no calls|calls allowed', str(x.get('what', '')), re.I): w['calls'] += 1
+                if inw(a) and re.search(r'\bcall(ed)?\b', str(x.get('what', '')), re.I) and not re.search('no calls|calls allowed', str(x.get('what', '')), re.I): w['calls'] += 1
         w['wrote'] = len(w['wrote'])
         w['stages'].sort(key=lambda x: -STAGE_RANK.get(x['stage'], 0))
         w['pieceKinds'] = dict(Counter(p['kind'] for p in w['pieces']).most_common())
@@ -97,6 +98,22 @@ def facts(rep, quality, prev_at=None):
         return w
 
     F['day'] = window(since); F['week'] = window(wk)
+    # the weekly scorecard: this week against the week before (leadership's numbers, read the same way every week)
+    pw = window(now - timedelta(days=14), wk)
+
+    def first_reply_min(t0, t1):
+        g = []
+        for l in L:
+            f = dt(l.get('firstAt'))
+            if not (f and t0 < f <= t1): continue
+            ch = chat_of(l); th = next((m for m in ch if m.get('f') == 'them'), None); us = next((m for m in ch if m.get('f') == 'us' and th and dt(m.get('at')) and dt(th.get('at')) and dt(m.get('at')) >= dt(th.get('at'))), None)
+            if th and us: g.append((dt(us['at']) - dt(th['at'])).total_seconds() / 60)
+        g.sort(); return round(g[len(g) // 2], 1) if g else None
+    rows = [('New leads', len(F['week']['newLeads']), len(pw['newLeads']), ''), ('Owners who wrote to us', F['week']['wrote'], pw['wrote'], ''),
+            ('Replies from the team', F['week']['us'], pw['us'], ''), ('Moved to a free check or beyond', len(F['week']['stages']), len(pw['stages']), ''),
+            ('Personal pieces made', len(F['week']['pieces']), len(pw['pieces']), ''),
+            ('Typical first reply', first_reply_min(wk, now), first_reply_min(now - timedelta(days=14), wk), ' min')]
+    F['scorecard'] = [{'label': a, 'now': b, 'prev': c, 'unit': u} for a, b, c, u in rows if b is not None]
     # which window the "since yesterday" chapter should use: a quiet day (the holidays, a pause in the ads) shows the week
     d = F['day']; F['movesWindow'] = 'day' if len(d['newLeads']) + len(d['stages']) + d['wrote'] >= 3 else 'week'  # owners must have moved, not only our side
 
@@ -272,6 +289,32 @@ def facts(rep, quality, prev_at=None):
                 if x.get('reviews') is not None: G['top3'].append((float(x.get('rating') or 0), int(x.get('reviews') or 0)))
             if g['results'][0].get('reviews'): G['leaders'].append((int(g['results'][0]['reviews']), float(g['results'][0].get('rating') or 0)))
     mk = []
+    # which ad brings real conversations (for the ads team): the first message each ad pre-fills tells us the ad
+    def angle(l):
+        th = next((m for m in chat_of(l) if m.get('f') == 'them'), None); t = (th or {}).get('t') or ''
+        if re.search(r'SEO, AEO and GEO', t): return 'SEO, AEO, GEO ad'
+        if re.search(r'HVAC offerings', t): return 'HVAC ad'
+        if re.search(r'roofing', t, re.I): return 'Roofing ad'
+        if re.search(r'more info on this', t, re.I): return 'Default question ad'
+        if re.search(r'^\W*hola|información', t, re.I) or l.get('lang') == 'ES': return 'Spanish ad'
+        return ''
+    ang = {}
+    for l in L:
+        a = angle(l)
+        if not a: continue
+        g = ang.setdefault(a, {'n': 0, 'talk': 0, 'far': 0})
+        g['n'] += 1; g['talk'] += int(sum(1 for m in chat_of(l) if m.get('f') == 'them') >= 2); g['far'] += int(STAGE_RANK.get(l.get('stage'), 0) >= 2)
+    ang = {a: g for a, g in ang.items() if g['n'] >= 4}
+    if len(ang) >= 2:
+        fp = lambda a: (pct(ang[a]['far'], ang[a]['n']), pct(ang[a]['talk'], ang[a]['n']))
+        order = sorted(ang, key=lambda a: fp(a), reverse=True); top, low = order[0], order[-1]
+        if fp(top) > fp(low) and ang[top]['far']:
+            F.setdefault('insightsExtra', []).append({'id': 'ads', 'kicker': 'Which ad moves owners forward', 'title': f"The {top} moves the most owners forward",
+                'big': fp(top)[0], 'unit': '%', 'bigLbl': f"of {top} leads reached a free check or beyond",
+                'lines': [f"{a}: {ang[a]['n']} leads, {fp(a)[1]}% kept writing" for a in order][:3],
+                'chart': {'type': 'bars', 'labels': order, 'data': [fp(a)[0] for a in order], 'unit': '%'}, 'n': sum(g['n'] for g in ang.values()),
+                'say': f"For the ads team, which ad moves owners forward. {fp(top)[0]} percent of leads from the {top} reached a free check or beyond, the most of any ad, and {fp(top)[1]} percent kept writing after their first message. That shows where the next ad money works hardest."})
+    F['ads'] = [{'angle': a, **g} for a, g in ang.items()]
     for G in groups.values():
         if len(G['owners']) < 2 or len(G['top3']) < 6: continue  # knowledge about a trade, not one owner's check
         rv = sorted(r for _, r in G['top3']); rt = sorted(r for r, _ in G['top3'] if r)
@@ -285,6 +328,7 @@ def facts(rep, quality, prev_at=None):
                            f"the top three businesses typically had {med:,} reviews and a {rt[len(rt) // 2] if rt else 0} star rating. That is the bar {tl} owner is measured against on Maps, and it shapes every plan we send them.")})
     mk.sort(key=lambda x: -x['checks'])
     F['markets'] = mk
+    F['insights'] += F.pop('insightsExtra', [])
     F['checksTotal'] = sum(1 for l in L for g in l.get('gchecks') or [])
     F['upgrades'] = upgrades()
     return F

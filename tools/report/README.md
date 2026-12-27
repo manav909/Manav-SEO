@@ -76,6 +76,28 @@ report is positive (below).
 - `say` and `sayWhy`: warm, spoken English, numbers as words or digits, times checked against the events. Never say
   "Manav" or the company name (the voice mispronounces both; Manav, 18 Dec 2026); they stay as text on screen.
 
+## What leadership cares about (Manav, 27 Dec 2026: "Identify everything what leadership might be interested in")
+
+Each edition answers the questions a boss and an ads team ask, in rotation, always from the data or a source read that day:
+
+| Leadership asks | Chapter | From |
+|---|---|---|
+| Are we growing week on week? | `scorecard` (every edition): new leads, owners who wrote, team replies, moved to free check or beyond, pieces made, first reply time, against the week before | facts.json scorecard |
+| What happened since yesterday? | `moves` | facts.json day or week |
+| Where is the money? Who is close to paying? | `pipeline`, `ahead` (invoices, offers, free checks, named) | desk stages |
+| Is the ad money working? Which ad brings buyers? | `insight` id `ads` (owners moved forward and conversations per ad), `quality` on request | first message each ad pre-fills, stages |
+| What do we know about our customers' trades? | `market` | Google Maps checks by trade |
+| When and how do owners buy? | `insight`: hours, weekday, speed, depth, time to offer, material, zones, industries, reads, revive | facts.json insights |
+| Show me proof | `story` (turning points, success stories), `spotlight` (a real piece made for an owner) | stories.json, docs |
+| How do owners feel? | `voices` (exact words) | chats |
+| What is changing out there, and what do we do about it? | `research` with its "put to work" scene: each finding's `use` and the live `leads` it applies to; publish writes it onto those lead cards | news read that morning |
+| Is the system getting better? | `upgrades`: this week's real changes, one new playbook reply, and the running tally (replies learned, findings used, lead cards guided) | git history, edition records |
+| What do you need from us? | `decisions`: 1 to 3 asks only leadership can decide (budget shifts, offers to approve, hires), each grounded in today's numbers | facts, research |
+| How does it work? Trust, process, team, Spanish, all numbers | `topic` on request only | asks on the Dashboard |
+
+Every edition carries scorecard, moves, a pattern, a story, research and upgrades; pick the rest by what changed most, and do not
+repeat a pattern, trade, spotlight or source too soon (check enforces it). Add `decisions` whenever the data points to one.
+
 ## The edition (edition.json)
 
 ```
@@ -85,9 +107,13 @@ report is positive (below).
    {"type": "moves"},                              // what moved since the last edition (facts.json day, or week on a quiet day)
    {"type": "insight", "id": "<facts.json insights id>", "headline": "<optional>", "say": "<optional narration>"},   // 1 or 2
    {"type": "story", "n": 1},                      // a story from stories.json (n = 1 or 2); gives the story and its "why"
+   {"type": "scorecard"},                          // the week against the week before (from facts.json)
    {"type": "research", "items": [                 // REQUIRED: 2 or 3 pieces of AI and search news or research of the week
      {"title": "<your own short title>", "source": "<publication>", "url": "<https page you read>", "date": "<YYYY-MM-DD published>",
-      "finding": "<what it found, in your own words, 230 characters or less>", "soWhat": "<what it means for US owners and our work, 170 or less>"}]},
+      "finding": "<what it found, in your own words, 230 characters or less>", "soWhat": "<what it means for US owners, 170 or less>",
+      "use": "<how we use it with current and upcoming leads, 200 or less: what the team says or makes differently from today>",
+      "leads": ["<ids of live leads it applies to now, up to 15>"]}]},    // at least one item must reach live leads
+   {"type": "decisions", "items": [{"title": "<70 or less>", "why": "<200 or less, numbers from facts>", "impact": "<90 or less>"}]},
    {"type": "upgrades",                            // REQUIRED: new in our system, and one thing the desk learns today
     "items": [{"ref": "<facts.json upgrades hash>", "text": "<plain words for leadership, 110 or less>"}],   // 0 to 3
     "learned": {"id": "<new-kebab-id>", "k": "<open|qualify|diagnose|price|trust|close|calls|follow|lang|other>",
@@ -100,14 +126,17 @@ report is positive (below).
    {"type": "topic", "id": "<desk|alerts|playbook|process|trust|spanish|team|wall|quality|numbers>", "ask": "<ask id>"},
    {"type": "custom", "ask": "<ask id>", "kicker": "...", "headline": "...", "points": ["2 to 4 short facts"], "say": "...", "chart": "<optional insight id>"}]}
 ```
-- Needs moves, an insight, a story, research and upgrades. Choose what makes today worth watching: lead with the strongest news,
+- Needs moves, an insight, a story, research and upgrades (put scorecard first unless something bigger leads). Choose what makes today worth watching: lead with the strongest news,
   and pick patterns that are fresh (not in edition_ctx.json editions[-4:] insights) and say something leadership can act on.
 - **Research of the week (Manav, 27 Dec 2026: "relevant independent research of the week from current AI release, research").**
   Search the web that morning (WebSearch, then WebFetch the page) for AI and search news that touches US local owners or our
   desk: Google AI Mode and AI Overviews, Business Profile and Maps changes, ChatGPT and Gemini local answers, studies of how AI
   picks businesses, WhatsApp and Meta business AI, new model releases that change what we can do. Published within 21 days,
   a source not used in the last 7 editions, the date and source as printed on the page. Paraphrase only, never more than a short
-  phrase of the source's words. Numbers inside research items come from the source, so `check` lets them through; everywhere
+  phrase of the source's words. Then put it to work: `use` says what the team says or makes differently, and `leads` lists the
+  live leads it fits today (by their trade, stage, website or what they said). Publish writes one note per lead card ("From this
+  week's research ..."), which the team sees and the coach and material maker read, so the finding shapes the next reply and
+  the next piece for that owner. Numbers inside research items come from the source, so `check` lets them through; everywhere
   else numbers must be in facts.json or the metrics.
 - **Upgrades (Manav: "include every day something new which makes our system more capable").** `items` describe real changes
   from facts.json upgrades (the repository's last 8 days). `learned` is one new playbook scenario, ideally drawn from today's
@@ -119,6 +148,10 @@ report is positive (below).
   `custom` segment answering it from the data. System topics appear only when asked, and are drawn fresh in the day's look
   (desk, playbook and alerts filmed that morning).
 - Words: positive, no dashes, never say Manav or the company name in "say".
+- Sync (Manav, 27 Dec 2026: "This should be perfectly in sync and proper time to read"): every sentence is voiced on its own,
+  so its start time is exact; each picture, card, chip and chart appears a beat before the sentence that names it (matched by
+  its numbers and words), and every scene holds after its last line so it can be read. So narrate one item per sentence, in the
+  order the items appear, and use the item's own words or numbers in that sentence.
 - The look, the music mood and the narrator's voice come with the theme (themes.py MOOD) and are chosen by the build; open
   and close frame every edition.
 
