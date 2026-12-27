@@ -21,7 +21,7 @@ demand creation as not everytime is required but on demand". So:
   `check` refuses a pattern shown in the last 4 editions while fresh ones exist, a spotlight shown in the last 6, and
   yesterday's story when nothing new happened to that owner.
 
-## Run (cloud session, about 20 to 30 minutes)
+## Run (cloud session, about 40 to 60 minutes)
 
 ```
 export REPORT_WORK=/tmp/report DESK_TOKEN=<desk task token>
@@ -95,7 +95,8 @@ Each edition answers the questions a boss and an ads team ask, in rotation, alwa
 | What do you need from us? | `decisions`: 1 to 3 asks only leadership can decide (budget shifts, offers to approve, hires), each grounded in today's numbers | facts, research |
 | How does it work? Trust, process, team, Spanish, all numbers | `topic` on request only | asks on the Dashboard |
 
-Every edition carries scorecard, moves, a pattern, a story, research and upgrades; pick the rest by what changed most, and do not
+Every edition carries scorecard, moves, a pattern, a story, research and upgrades; pick the rest by what changed most (aim for
+a 4 to 5 minute video: 9 to 11 chapters), and do not
 repeat a pattern, trade, spotlight or source too soon (check enforces it). Add `decisions` whenever the data points to one.
 
 ## The edition (edition.json)

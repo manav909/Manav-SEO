@@ -251,7 +251,8 @@ def build():
     sh(['ffmpeg', '-v', 'error', '-y', '-i', joined, '-i', music, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', final + '.tmp.mp4'])
     os.replace(final + '.tmp.mp4', final)
     kbps = int((15.0 * 8 * 1024) / total) - 96
-    sh(['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', 'scale=1280:720', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', f'{kbps}k', '-maxrate', f'{int(kbps*1.4)}k', '-bufsize', f'{kbps*2}k', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', wa + '.tmp.mp4'])
+    wa_size = '1280:720' if kbps >= 420 else '960:540'  # a long edition stays sharp on WhatsApp at a smaller frame
+    sh(['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', f'scale={wa_size}', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', f'{kbps}k', '-maxrate', f'{int(kbps*1.4)}k', '-bufsize', f'{kbps*2}k', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', wa + '.tmp.mp4'])
     os.replace(wa + '.tmp.mp4', wa)
     res = {'pages': pages, 'seconds': round(total, 1), 'minutes': f'{int(total // 60)}:{int(total % 60):02d}', 'mb': round(os.path.getsize(final) / 1e6, 1), 'mbWa': round(os.path.getsize(wa) / 1e6, 1), 'dataAt': rep.get('at')}
     up = next((sg for sg in P['segments'] if sg['type'] == 'upgrades'), {})

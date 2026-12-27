@@ -371,7 +371,7 @@ def narration(plan, F, S_, M, ed, Q):
             sp = next(x for x in F['spots'] if x['url'] == s['doc'])
             N[k] = s.get('say') or f"Fresh from the desk: a {sp['kind'].lower()} made for {sp['who']}, from live checks of their own business."
         elif t == 'research':
-            N[k] = s.get('say') or ('The news this week. ' + ' '.join(f"{x['source']}: {x['finding'].rstrip('.')}. {x['soWhat']}" for x in s['items']))
+            N[k] = s.get('say') or ('The news this week. ' + ' '.join(f"{x['source']}: {x['finding'].rstrip('.')}." for x in s['items']))  # what it means stays on screen
             nl = len({lid for x in s['items'] for lid in x.get('leads') or []})
             N['e_apply'] = s.get('sayUse') or ('How we put it to work. ' + ' '.join(x['use'].rstrip('.') + '.' for x in s['items'])
                                                + (f" Today {nl} current {'lead gets' if nl == 1 else 'leads get'} this guidance on {'its card' if nl == 1 else 'their cards'}, so every reply and every piece we make uses it." if nl else ''))
@@ -752,7 +752,7 @@ def scenes(plan, F, S_, M, A, ed, keys):
             b = f'<div class=row style="gap:70px;align-items:center;height:100%">{txt + vis if v else vis + txt}</div>'
             out[k] = (b, D)
         elif t == 'research':
-            D = dur(k, 2.4); it = s['items']; tr = align(k, [f"{x['source']} {x['title']} {x['finding']}" for x in it])
+            D = dur(k, 3.2); it = s['items']; tr = align(k, [f"{x['source']} {x['title']} {x['finding']}" for x in it])
             cards = ''.join(f'''<div class=card style="padding:30px 34px;display:flex;flex-direction:column;{an('up', tr[i], .6)}">
 <div class=src>{e(x['source'])} &middot; {nice_date(x['date'])}</div><div style="font-family:var(--hf);font-weight:var(--hw);font-size:34px;line-height:1.18;letter-spacing:var(--hl);text-transform:var(--hc);margin:14px 0;color:var(--ink)">{e(x['title'])}</div>
 <div class=lbl style="font-size:24px;font-weight:600">{e(x['finding'])}</div><div style="margin-top:auto;padding-top:18px;border-top:2px solid var(--line);font:700 23px/1.3 var(--bf),Inter;color:var(--acc)">For our owners: {e(x['soWhat'])}</div></div>''' for i, x in enumerate(it))
@@ -772,9 +772,10 @@ def scenes(plan, F, S_, M, A, ed, keys):
 <div style="font:700 25px/1.32 var(--bf),Inter;color:var(--soft)"><span style="color:var(--acc)">&#10140;&nbsp;</span>{e(x['use'])}</div>
 <div>{chips(x, ta[i])}</div></div>''' for i, x in enumerate(it))
             nl = len({lid for x in it for lid in x.get('leads') or []})
-            foot = f'<div class=lbl style="margin-top:10px;{an("fade", ta[-1] + 1.0, .5)}"><b class=c1>{nl}</b> lead cards carry this guidance from today: the team, the coach and the material maker all read it.</div>' if nl else ''
-            b = f'''<div class=k style="{an('fade', .3)}">Research, put to work</div><h2>{kin('From news to <em>our next reply</em>.', .4)}</h2>
-<div style="margin-top:38px">{rows}</div>{foot}'''
+            badge = (f'<div class=card style="position:absolute;right:120px;top:118px;padding:16px 26px;text-align:right;{an("pop", LEAD + T[k]["starts"][-1] - .3, .5)}">'
+                     f'<div class="num c1" style="font-size:64px">{cnt(nl, LEAD + T[k]["starts"][-1] - .2, .8)}</div><div class=lbl style="margin:0;font-size:20px">lead cards guided from today</div></div>') if nl else ''
+            b = f'''<div class=k style="{an('fade', .3)}">Research, put to work</div><h2>{kin('From news to <em>our next reply</em>.', .4)}</h2>{badge}
+<div style="margin-top:38px">{rows}</div>'''
             out[k] = (b, D)
         elif t == 'upgrades':
             D = dur(k, 2.4); it = s.get('items') or []; lr = s['learned']; g = ed.get('tally') or {}
