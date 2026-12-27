@@ -331,7 +331,36 @@ function pickFor0(meta: any, l: Lead): { items: any[]; note: string } {
 /* What the maker task will make for this lead next, and when it runs (11:07 am and 7:07 pm India time). */
 const NEED_LBL: Record<string, string> = { recheck: 'Fresh Google check picture', aipick: 'ChatGPT answer picture', city3: 'Who gets found in their city (picture)', maps: 'Google Maps picture', audit: 'Free check PDF', video: 'Personal video', planpdf: 'Plan as a PDF', kickoff: 'Kick-off checklist PDF', terms: 'Reading their new messages for terms', proposal: 'Proposal, remade for their latest terms', pvideo: 'Proposal video, remade for their latest terms' };
 /* The daily report for leadership (Manav, 19 Dec 2026): rebuilt every morning from the live desk, ready to send. */
-function LeaderReport({ r, say }: { r: any; say: (m: string) => void }) {
+/* On-demand chapters (Manav, 27 Dec 2026): the daily edition is fresh content only; system explainers come when asked */
+const LEADER_TOPICS: [string, string][] = [['desk', 'Lead desk walkthrough'], ['alerts', 'Alerts on the team\'s phones'], ['playbook', 'How the team is trained'],
+  ['process', 'Our process, stage by stage'], ['trust', 'How we earn a US owner\'s trust'], ['spanish', 'Spanish-speaking leads'], ['team', 'Team effort and capacity'],
+  ['wall', 'What we send to owners'], ['quality', 'Lead quality for the ads team'], ['numbers', 'All numbers since the start']];
+function LeaderAsks({ asks, say, reload }: { asks: any[]; say: (m: string) => void; reload: () => void }) {
+  const [pick, setPick] = useState<string[]>([]); const [text, setText] = useState(''); const [busy, setBusy] = useState(false);
+  const open = asks.filter(a => a.status === 'open');
+  const done = asks.filter(a => a.status === 'done').slice(-3).reverse();
+  const name = (t: string) => (LEADER_TOPICS.find(x => x[0] === t) || [t, t])[1];
+  const send = async (data: any, ok: string) => {
+    setBusy(true);
+    try { await api('desk_leader_ask', data); say(ok); setPick([]); setText(''); reload(); } catch (e: any) { say(e.message); }
+    setBusy(false);
+  };
+  return (
+    <div style={{ borderTop: '1px solid var(--line)', marginTop: 8, paddingTop: 10 }}>
+      <b>Add to the next edition</b>
+      <div className="hint" style={{ margin: '2px 0 8px' }}>Each morning's edition is new content only: what moved, patterns, client stories. Pick a system topic or write what leadership wants to see, and the next edition adds it as its own chapter.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {LEADER_TOPICS.map(([k, t]) => <button key={k} className={pick.includes(k) ? 'acc' : 'ghost'} onClick={() => setPick(p => p.includes(k) ? p.filter(x => x !== k) : [...p, k])}>{t}</button>)}
+      </div>
+      <textarea value={text} onChange={e => setText(e.target.value)} rows={2} maxLength={400} placeholder="Or write it: for example, how the Spanish leads did this week" style={{ width: '100%', marginTop: 8 }} />
+      <div className="sd-row" style={{ marginTop: 6 }}><div className="sd-sp" /><button className="acc" disabled={busy || (!pick.length && !text.trim())} onClick={() => send({ topics: pick, text }, 'Added: it will be in the next morning edition')}>Add to next edition</button></div>
+      {open.length > 0 && <ul className="sd-ol" style={{ margin: '8px 0 0' }}>{open.map(a => <li key={a.id}>{[...(a.topics || []).map(name), a.text].filter(Boolean).join('; ')} <span className="hint">(next edition)</span> <button className="ghost" disabled={busy} onClick={() => send({ cancel: a.id }, 'Removed')}>Remove</button></li>)}</ul>}
+      {done.length > 0 && <div className="hint" style={{ marginTop: 6 }}>{done.map(a => <div key={a.id}>Shown in edition {a.edition} ({a.date}): {[...(a.topics || []).map(name), a.text].filter(Boolean).join('; ')}</div>)}</div>}
+    </div>
+  );
+}
+
+function LeaderReport({ r, say, asks, reload }: { r: any; say: (m: string) => void; asks?: any[]; reload?: () => void }) {
   if (!r || !r.pdf) return null;
   const share = async (u: string, t: string) => {
     try { if ((navigator as any).share) { await (navigator as any).share({ title: t, url: u }); return; } } catch { return; }
@@ -348,13 +377,14 @@ function LeaderReport({ r, say }: { r: any; say: (m: string) => void }) {
   );
   return (
     <div className="sd-card">
-      <div className="sd-row"><h3 style={{ flex: 1 }}>Report for leadership</h3><span className="hint">Updated {when} India time</span></div>
-      <p className="hint" style={{ margin: '4px 0 6px' }}>Rebuilt every morning from the live desk: the latest leads, stages, stories and material.</p>
+      <div className="sd-row"><h3 style={{ flex: 1 }}>Report for leadership{r.edition?.no ? ' \u00b7 edition ' + r.edition.no : ''}</h3><span className="hint">Updated {when} India time</span></div>
+      <p className="hint" style={{ margin: '4px 0 6px' }}>{r.edition?.headline ? r.edition.headline.replace(/<[^>]+>/g, '') : 'A new edition every morning from the live desk: what moved, patterns, client stories and fresh material.'}</p>
       {Array.isArray(r.summary) && r.summary.length > 0 && <ul className="sd-ol" style={{ margin: '0 0 8px' }}>{r.summary.map((x: string, k: number) => <li key={k}>{x}</li>)}</ul>}
       <Row u={r.pdf} t="Status report (PDF)" s={(r.pages ? r.pages + ' pages, ' : '') + 'landscape'} />
       <Row u={r.videoWa} t="Video for WhatsApp" s={(r.minutes ? r.minutes + ', ' : '') + 'under 16 MB, sends as a normal video'} />
       <Row u={r.video} t="Video, full HD" s="For a laptop, TV or meeting screen" />
       {r.msg && <p className="hint" style={{ marginTop: 8 }}>Message to send with it: {r.msg}</p>}
+      {reload && <LeaderAsks asks={asks || []} say={say} reload={reload} />}
     </div>
   );
 }
@@ -2669,7 +2699,7 @@ function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
   const mineWon = (leads as Lead[]).filter(l => l.stage === 'won' && (me.owner || l.owner === me.email));
   return (<>
     <div><h1>{me.owner ? 'Dashboard' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
-    {me.owner && <LeaderReport r={meta.leaderReport} say={say} />}
+    {me.owner && <LeaderReport r={meta.leaderReport} say={say} asks={meta.leaderAsks || []} reload={reload} />}
     {me.owner && <Dashboard leads={leads} meta={meta} team={team} />}
     {me.owner && <ActivityLog leads={leads} team={team} me={me} onOpen={onOpen} />}
     {!me.owner && <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>}

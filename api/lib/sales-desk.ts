@@ -889,6 +889,28 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     return res.status(200).json(r0.ok ? { ok: true, code: r0.code, hours: 24 } : { error: r0.error });
   }
 
+  /* On-demand chapters for the leadership report (Manav, 27 Dec 2026: "portal work or something can be on demand creation as not
+     everytime is required"): the owner picks a topic or writes what leadership wants to see; the next morning edition covers it. */
+  if (action === "desk_leader_ask") {
+    if (!who.owner) return res.status(200).json({ error: "Only Manav can ask for report chapters" });
+    const TOPICS = ["desk", "alerts", "playbook", "process", "trust", "spanish", "team", "wall", "quality", "numbers"];
+    const meta = (await readKey(db, META_KEY)) || {};
+    const asks: Json[] = Array.isArray(meta.leaderAsks) ? meta.leaderAsks : [];
+    if (body.cancel) {
+      const a = asks.find((x) => x.id === String(body.cancel) && x.status === "open");
+      if (a) { a.status = "cancelled"; a.doneAt = nowIso(); }
+    } else {
+      const topics = (Array.isArray(body.topics) ? body.topics : []).map((t: any) => String(t)).filter((t: string) => TOPICS.includes(t)).slice(0, 6);
+      const text = clip(body.text, 400).trim();
+      if (!topics.length && !text) return res.status(200).json({ error: "Pick a topic or write what leadership should see" });
+      if (asks.filter((x) => x.status === "open").length >= 12) return res.status(200).json({ error: "12 requests are already waiting for the next edition" });
+      asks.push({ id: createHash("sha256").update(String(Math.random()) + Date.now()).digest("hex").slice(0, 12), topics, text, at: nowIso(), by: who.email, status: "open" });
+    }
+    meta.leaderAsks = asks.slice(-40);
+    await writeKey(db, META_KEY, meta);
+    return res.status(200).json({ ok: true, meta });
+  }
+
   if (action === "desk_team_add") {
     if (!who.owner) return res.status(200).json({ error: "Only Manav can add people" });
     const name = clip(body.name, 80).trim(); const email = clip(body.email, 160).trim().toLowerCase();
@@ -1090,7 +1112,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
     const { data } = await db.from("bd_settings").select("key,value").like("key", ACT_PREFIX + "%").limit(1000);
     const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10).replace(/-/g, "");
     const activity = (data || []).filter((r: any) => String(r.key).slice(ACT_PREFIX.length, ACT_PREFIX.length + 8) >= cutoff).map((r: any) => ({ key: r.key, ...r.value }));
-    return res.status(200).json({ at: nowIso(), leads: leads.map((l) => ({ ...l, needs: needsFor(l), revive: reviveFor(l) })), activity, beats: (await readKey(db, BEATS_KEY)) || {} });
+    const m0 = (await readKey(db, META_KEY)) || {};
+    /* Edition memory for the leadership report (Manav, 27 Dec 2026: fresh every day, system explainers only on demand) */
+    const leader = { editions: Array.isArray(m0.leaderEditions) ? m0.leaderEditions : [], asks: (Array.isArray(m0.leaderAsks) ? m0.leaderAsks : []).filter((a: Json) => a.status === "open") };
+    return res.status(200).json({ at: nowIso(), leads: leads.map((l) => ({ ...l, needs: needsFor(l), revive: reviveFor(l) })), activity, beats: (await readKey(db, BEATS_KEY)) || {}, leader });
   }
   if (action === "desk_serp_html") {
     const u = String(q.u || "");
@@ -1262,6 +1287,15 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       if (data.meta.leaderReport && typeof data.meta.leaderReport === "object") {
         const r = data.meta.leaderReport, url = (u: any) => (/^https:\/\/seoseason\.com\/m\//.test(String(u || "")) ? clip(u, 300) : "");
         meta.leaderReport = { at: nowIso(), dataAt: clip(r.dataAt, 40), pdf: url(r.pdf), video: url(r.video), videoWa: url(r.videoWa), minutes: clip(r.minutes, 10), pages: Number(r.pages) || 0, summary: (Array.isArray(r.summary) ? r.summary : []).slice(0, 8).map((x: any) => clip(x, 200)), msg: clip(r.msg, 600) };
+        const ed = r.edition && typeof r.edition === "object" ? r.edition : null;
+        if (ed) {
+          const list = (x: any, n: number, w: number) => (Array.isArray(x) ? x : []).slice(0, n).map((v: any) => clip(v, w));
+          const rec = { no: Number(ed.no) || 0, date: clip(ed.date, 12), at: nowIso(), theme: clip(ed.theme, 24), segs: list(ed.segs, 24, 48), stories: list(ed.stories, 3, 12),
+            insights: list(ed.insights, 8, 32), spot: url(ed.spot), asks: list(ed.asks, 12, 32), headline: clip(ed.headline, 160) };
+          meta.leaderReport.edition = { no: rec.no, theme: rec.theme, segs: rec.segs, headline: rec.headline };
+          meta.leaderEditions = [...(Array.isArray(meta.leaderEditions) ? meta.leaderEditions : []).filter((x: Json) => x.date !== rec.date), rec].slice(-20);
+          for (const a of (Array.isArray(meta.leaderAsks) ? meta.leaderAsks : [])) if (a.status === "open" && rec.asks.includes(a.id)) { a.status = "done"; a.doneAt = nowIso(); a.edition = rec.no; a.date = rec.date; }
+        }
         newReport = true;
       }
       if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), en: clip(r.en, 400), msgEn: clip(r.msgEn, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
