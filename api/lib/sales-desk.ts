@@ -364,13 +364,60 @@ function kindOfLog(what: string): string {
   if (/^Undone/.test(what)) return "undo"; if (/^Saved a translated call/.test(what)) return "call"; if (/^Checked the chat/.test(what)) return "check";
   if (/^Added to the desk/.test(what)) return "add"; return "update";
 }
-async function actLog(db: Db, email: string, items: { kind: string; lead?: string; what: string }[]) {
+async function actLog(db: Db, email: string, items: { kind: string; lead?: string; what: string; src?: string; url?: string }[]) {
   if (!email || !items.length) return;
   const key = ACT_PREFIX + istDay() + "_" + createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 10);
   const cur = (await readKey(db, key)) || { email: email.toLowerCase(), items: [] };
-  for (const it of items) cur.items.push({ at: nowIso(), kind: ACT_KINDS.includes(it.kind) ? it.kind : "update", lead: digits(it.lead || "") || "", what: clip(it.what, 240) });
+  for (const it of items) {
+    const row: Json = { at: nowIso(), kind: ACT_KINDS.includes(it.kind) ? it.kind : "update", lead: digits(it.lead || "") || "", what: clip(it.what, 240) };
+    /* Manav, 28 Dec 2026: a download in the log must lead back to the file and to where it was made, in one click */
+    if (/^(lead|fiverr|wv):[a-z0-9_.@-]{1,60}$/i.test(String(it.src || ""))) row.src = String(it.src);
+    if (/^https:\/\/(www\.)?seoseason\.com\/(m|desk-media)\/[^?#\s]{1,120}$/.test(String(it.url || ""))) row.url = String(it.url);
+    cur.items.push(row);
+  }
   cur.items = cur.items.slice(-2000);
   await writeKey(db, key, cur);
+}
+
+/* ── Nothing made on the desk is ever lost (Manav, 28 Dec 2026: "if someone deleted, than to recover or make not deleted
+   completely or keep somewhere for only me to look at ... or keeping that record as well"). Removing a Fiverr buyer or a
+   work video moves it to the recycle bin (owner only, restorable); its files stay. Every uploaded file keeps its own record
+   (idesk_m_<name>), so the owner's "Every file" list finds any file by its name, with where it was made, even after a delete. ── */
+const TRASH_PREFIX = "idesk_trash_";
+async function toTrash(db: Db, kind: "fiverr" | "wv", id: string, origKey: string, data: Json, label: string, by: string) {
+  const files = kind === "fiverr" ? ((data.docs || []) as Json[]).map((d) => ({ title: d.title, url: d.url })).filter((d) => d.url) : (data.out?.url ? [{ title: data.title, url: data.out.url }] : []);
+  await writeKey(db, TRASH_PREFIX + kind + "_" + id + "_" + Date.now().toString(36), { kind, id, origKey, data, label: clip(label, 160), at: nowIso(), by, files });
+  await actLog(db, by, [{ kind: "edit", what: "Deleted " + (kind === "fiverr" ? "Fiverr buyer " : "work video ") + clip(label, 80) + " (kept in the recycle bin)" }]);
+}
+async function allFiles(db: Db): Promise<{ files: Json[] }> {
+  /* the file records, without the file bytes (parts are separate keys ending in _<n>) */
+  const keys: string[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await db.from("bd_settings").select("key").like("key", "idesk_m_%").range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const r of data || []) if (/^idesk_m_[a-f0-9]{24}\.[a-z0-9]+$/.test(r.key)) keys.push(r.key);
+    if (!data || data.length < 1000) break;
+  }
+  const metas: Json[] = [];
+  for (let i = 0; i < keys.length; i += 200) {
+    const { data } = await db.from("bd_settings").select("key,value").in("key", keys.slice(i, i + 200));
+    for (const r of data || []) metas.push({ name: r.key.slice(8), ...(r.value || {}) });
+  }
+  /* where each file belongs: a lead card, a Fiverr buyer, a work video, or something in the recycle bin */
+  const src = new Map<string, Json>();
+  const tag = (u: any, v: Json) => { const m = String(u || "").match(/\/m\/([a-f0-9]{24}\.[a-z0-9]+)/); if (m && !src.has(m[1])) src.set(m[1], v); };
+  for (const l of await allLeads(db)) for (const d of (l.docs || [])) tag(d.url, { src: "lead:" + l.id, label: l.biz || l.name || "Lead " + String(l.id).slice(-4), docTitle: d.title });
+  for (const b of await fdAll(db)) for (const d of (b.docs || [])) tag(d.url, { src: "fiverr:" + b.id, label: "Fiverr: " + (b.biz || b.name || b.id), docTitle: d.title });
+  for (const j of await wvAll(db)) { tag(j.out?.url, { src: "wv:" + j.id, label: "Work video: " + (j.title || j.id) }); for (const x of (j.out?.extras || [])) tag(x.url, { src: "wv:" + j.id, label: "Work video: " + (j.title || j.id) }); }
+  const { data: tr } = await db.from("bd_settings").select("key,value").like("key", TRASH_PREFIX + "%").limit(500);
+  for (const r of tr || []) for (const f of (r.value?.files || [])) tag(f.url, { src: "", label: (r.value.kind === "fiverr" ? "Fiverr: " : "Work video: ") + (r.value.label || r.value.id), deleted: true, trashKey: r.key });
+  const fname = (t: string) => String(t || "").replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const files = metas.map((m) => {
+    const where = src.get(m.name) || (m.lead ? { src: "lead:" + m.lead, label: "Lead " + String(m.lead).slice(-4) } : { src: "", label: "Not attached to a card" });
+    const title = where.docTitle || m.title || m.name;
+    return { url: "https://seoseason.com/m/" + m.name, name: m.name, title, file: fname(title) + "." + m.name.split(".").pop(), type: m.type, size: m.size, at: m.at, ...where, docTitle: undefined };
+  }).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  return { files };
 }
 
 async function allLeads(db: Db): Promise<Json[]> {
@@ -628,8 +675,31 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
   if (action === "desk_happening") return res.status(200).json({ ok: true, ...(await happening(db)) });
   if (action === "desk_act") {
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 30).filter((x: any) => ["open", "wa", "copy", "download", "interp", "signin", "call"].includes(String(x.kind)));
-    if (items.length) await actLog(db, who.email, items.map((x: any) => ({ kind: String(x.kind), lead: String(x.lead || ""), what: clip(x.what, 200) })));
+    if (items.length) await actLog(db, who.email, items.map((x: any) => ({ kind: String(x.kind), lead: String(x.lead || ""), what: clip(x.what, 200), src: String(x.src || ""), url: String(x.url || "").replace(/\?.*$/, "") })));
     return res.status(200).json({ ok: true });
+  }
+  if (action === "desk_files") {
+    if (!who.owner) return res.status(200).json({ error: "Only the owner can see every file" });
+    return res.status(200).json({ ok: true, ...(await allFiles(db)) });
+  }
+  if (action === "desk_trash") {
+    if (!who.owner) return res.status(200).json({ error: "Only the owner can see deleted items" });
+    const { data, error } = await db.from("bd_settings").select("key,value").like("key", TRASH_PREFIX + "%").limit(500);
+    if (error) return res.status(200).json({ error: error.message });
+    return res.status(200).json({ ok: true, items: (data || []).map((r: any) => ({ key: r.key, kind: r.value?.kind, id: r.value?.id, label: r.value?.label, at: r.value?.at, by: r.value?.by, files: r.value?.files || [] }))
+      .sort((a: Json, b: Json) => String(b.at).localeCompare(String(a.at))) });
+  }
+  if (action === "desk_restore") {
+    if (!who.owner) return res.status(200).json({ error: "Only the owner can restore" });
+    const key = String(body.key || "");
+    if (!key.startsWith(TRASH_PREFIX)) return res.status(200).json({ error: "Not a deleted item" });
+    const t = await readKey(db, key);
+    if (!t || !t.origKey || !t.data) return res.status(200).json({ error: "This deleted item was not found" });
+    if (await readKey(db, t.origKey)) return res.status(200).json({ error: "Something with the same name exists again; nothing was overwritten" });
+    await writeKey(db, t.origKey, { ...t.data, restoredAt: nowIso(), restoredBy: who.email });
+    await db.from("bd_settings").delete().eq("key", key);
+    await actLog(db, who.email, [{ kind: "edit", what: "Restored " + (t.kind === "fiverr" ? "Fiverr buyer " : "work video ") + clip(t.label || t.id, 80) }]);
+    return res.status(200).json({ ok: true, restored: { kind: t.kind, id: t.id } });
   }
   if (action === "desk_activity") {
     if (!who.owner) return res.status(200).json({ error: "Only the owner can see the activity log" });
@@ -1471,7 +1541,12 @@ export async function fdPost(action: string, body: Json, who: { owner: boolean; 
     if (!b) return res.status(200).json({ error: "Buyer not found" });
     const p: Json = body.patch || {}; const now = nowIso();
     if (p.remove === true && !who.owner) return res.status(200).json({ error: "Only Manav can remove a buyer" });
-    if (p.remove === true) { await db.from("bd_settings").delete().eq("key", FD_PREFIX + id); return res.status(200).json({ ok: true, removed: id }); }
+    if (p.remove === true) {
+      const cur = await readKey(db, FD_PREFIX + id);
+      if (cur) await toTrash(db, "fiverr", id, FD_PREFIX + id, cur, cur.biz || cur.name || id, who.email);
+      await db.from("bd_settings").delete().eq("key", FD_PREFIX + id);
+      return res.status(200).json({ ok: true, removed: id, trashed: !!cur });
+    }
     if (p.ask && FD_KINDS.includes(String(p.ask.k)) && String(p.ask.what || "").trim().length >= 8) {
       if (["pack", "audit", "video"].includes(p.ask.k) && !b.site && !/^https?:\/\//.test(String(p.ask.site || ""))) return res.status(200).json({ error: "A pack, audit or video needs their website. Add it first." });
       b.asks = [...(b.asks || []), { id: createHash("sha256").update(id + Date.now() + Math.random()).digest("hex").slice(0, 10), k: p.ask.k, what: clip(p.ask.what, 800), by: who.email, at: now, status: "open" }].slice(-30);
@@ -1603,7 +1678,8 @@ export async function wvPost(action: string, body: Json, who: { owner: boolean; 
     const p: Json = body.patch || {};
     if (p.remove === true) {
       if (!mine) return res.status(200).json({ error: "Only Manav or the person who started it can delete it" });
-      for (const f of job.files || []) await wvDropFile(db, f.name);
+      /* kept in the recycle bin with its uploaded files, so it can be restored */
+      await toTrash(db, "wv", id, WV_JOB + id, job, job.title || id, who.email);
       await db.from("bd_settings").delete().eq("key", WV_JOB + id);
       return res.status(200).json({ ok: true, removed: id });
     }

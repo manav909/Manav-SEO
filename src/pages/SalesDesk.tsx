@@ -143,9 +143,11 @@ async function api(action: string, data: Record<string, any> = {}) {
 /* ── Activity tracker: what each person does on the desk, for the owner's log ──
    Batched every few seconds and sent with keepalive, so a tap that opens WhatsApp is still recorded. */
 let ACTQ: any[] = []; let actT: any = null; let CUR_LEAD = '';
+/* where the person is on the desk (a lead card, a Fiverr buyer, a work video), so a download in the log leads back there */
+let CUR_SRC = '';
 const actSeen: Record<string, number> = {};
-function act(kind: string, lead = '', what = '') {
-  ACTQ.push({ kind, lead, what: String(what).slice(0, 200) });
+function act(kind: string, lead = '', what = '', extra?: { src?: string; url?: string }) {
+  ACTQ.push({ kind, lead, what: String(what).slice(0, 200), ...(extra || {}) });
   if (!actT) actT = setTimeout(flushAct, 4000);
 }
 function flushAct() {
@@ -242,6 +244,7 @@ async function fetchWhole(u: string): Promise<Blob> {
   return new Blob(bufs, { type });
 }
 async function saveWhole(it: any) {
+  act('download', CUR_LEAD, 'Downloaded ' + dlName(it), { src: CUR_SRC, url: String(it.u || '') }); flushAct();
   try {
     const blob = await fetchWhole(String(it.u || ''));
     const url = URL.createObjectURL(blob); const l = document.createElement('a');
@@ -1328,6 +1331,11 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   /* Today's green button on a lead being revived opens its card straight on the Revive steps (Manav, 21 Dec 2026) */
   const [reviveOpen, setReviveOpen] = useState('');
   const openPlain = useCallback((id: string | null) => { setReviveOpen(''); setOpen(id); }, []);
+  /* one click from the log or the file list to where a file was made */
+  const goSrc = useCallback((src: string) => {
+    const [k, id] = String(src || '').split(':'); if (!id) return;
+    if (k === 'lead') { setTab('leads'); openPlain(id); } else if (k === 'fiverr') { setTab('fiverr'); setFdOpen(id + '#' + Date.now()); } else if (k === 'wv') { setTab('work'); setWvOpen(id + '#' + Date.now()); }
+  }, [openPlain]);
   const [checkFor, setCheckFor] = useState<string>('');
   const [pushKey, setPushKey] = useState('');
   const [bell, setBell] = useState(false);
@@ -1382,14 +1390,14 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
       const label = (a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50);
       if (m) { act('wa', m[1], (m[2] ? 'Opened WhatsApp with a message' : 'Opened the WhatsApp chat') + (label ? ' (' + label + ')' : '')); flushAct(); return; }
       if (href.startsWith('tel:')) { act('call', CUR_LEAD, 'Tapped to call'); flushAct(); return; }
-      if (a.hasAttribute('download')) act('download', CUR_LEAD, 'Downloaded ' + (a.getAttribute('download') || 'a file'));
+      if (a.hasAttribute('download') && !/^blob:/.test(href)) act('download', CUR_LEAD, 'Downloaded ' + (a.getAttribute('download') || 'a file'), { src: CUR_SRC, url: href });
     };
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('click', onClick, true);
     return () => { document.removeEventListener('visibilitychange', onVis); document.removeEventListener('click', onClick, true); flushAct(); };
   }, []);
   useEffect(() => {
-    CUR_LEAD = open || '';
+    CUR_LEAD = open || ''; CUR_SRC = open ? 'lead:' + open : '';
     if (open && Date.now() - (actSeen[open] || 0) > 10 * 60e3) { actSeen[open] = Date.now(); act('open', open, 'Opened the lead'); }
   }, [open]);
 
@@ -1476,7 +1484,7 @@ function Desk({ email, onSignOut }: { email: string; onSignOut: () => void }) {
           {state === 'ok' && tab === 'book' && <Playbook meta={meta} me={me} say={say} setMeta={setMeta} start={bookSec} />}
           {state === 'ok' && tab === 'fiverr' && <FiverrDesk say={say} start={fdOpen} owner={!!me.owner} />}
           {state === 'ok' && tab === 'work' && <WorkVideos say={say} start={wvOpen} me={me} />}
-          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={openPlain} />}
+          {state === 'ok' && tab === 'team' && <Team leads={leads} meta={meta} me={me} team={team} staff={staff} reload={() => load(true)} say={say} onOpen={openPlain} onGo={goSrc} />}
         </div>
       </main>
       <nav className="sd-tabs" aria-label="Sections">
@@ -1994,6 +2002,8 @@ const FD_SCOPE: [string, string][] = [
   ['One next step', 'Inside Fiverr only: reply here, or a custom offer.'],
 ];
 const FD_VOICE = 'Voice: US English, plain and confident, short sentences, contractions, numbers said the way Americans say them, no jargon without a five-word explanation, no hype, no "kindly" or "do the needful". Each finding said once, then turned into the opportunity. 3 to 5 minutes, sent under 15.5 MB.';
+/* a buyer whose username the chat did not show (one letter) is named by the business instead */
+const fdName = (x: any) => (String(x.name || '').length > 1 ? x.name : '') || x.biz || (String(x.id || '').length > 1 ? x.id : '') || 'Buyer';
 function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: string; owner: boolean }) {
   const [buyers, setBuyers] = useState<any[]>([]);
   const [cases, setCases] = useState<any[]>([]);
@@ -2001,8 +2011,9 @@ function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: s
   const [chat, setChat] = useState('');
   const [into, setInto] = useState('');
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<string>(start || '');
-  useEffect(() => { if (start) setOpen(start); }, [start]);
+  const [open, setOpen] = useState<string>((start || '').split('#')[0]);
+  useEffect(() => { if (start) setOpen(start.split('#')[0]); }, [start]);
+  useEffect(() => { CUR_SRC = open ? 'fiverr:' + open : ''; return () => { CUR_SRC = ''; }; }, [open]);
   const [q, setQ] = useState('');
   const [showCases, setShowCases] = useState(false);
   const load = async () => { try { const j = await api('fd_list'); setBuyers(j.buyers || []); setCases(j.cases || []); } catch (e: any) { say(e.message); } setLoading(false); };
@@ -2016,7 +2027,11 @@ function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: s
   };
   const save = async (id: string, patch: any, ok?: string) => { try { const j = await api('fd_save', { id, patch }); if (j.removed) { setBuyers(bs => bs.filter(x => x.id !== j.removed)); setOpen(''); } else put(j.buyer); if (ok) say(ok); return j.buyer; } catch (e: any) { say(e.message); } };
   const b = buyers.find(x => x.id === open);
-  const shown = buyers.filter(x => !q || [x.id, x.name, x.biz, x.service, x.market].some(v => String(v || '').toLowerCase().includes(q.toLowerCase())));
+  /* finds a buyer by anything on the card, including the title or file name of anything made for them */
+  const slug = (t: string) => String(t || '').replace(/\([^)]*\)/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const shown = buyers.filter(x => { if (!q) return true; const qq = q.toLowerCase().trim(), qs = slug(q).replace(/^-+|-+$/g, '').replace(/-(mp4|pdf|png|jpg)$/, '');
+    return [x.id, x.name, x.biz, x.service, x.market, x.summary, x.wants, ...(x.docs || []).map((d: any) => d.title)].some(v => String(v || '').toLowerCase().includes(qq))
+      || (qs.length > 2 && (x.docs || []).some((d: any) => slug(d.title).includes(qs))); });
   if (b) return <FdBuyer b={b} owner={owner} save={save} say={say} onBack={() => setOpen('')} onPaste={() => { setInto(b.id); setOpen(''); }} />;
   return (<>
     <div className="sd-row"><div><h1>Fiverr: Manav S</h1><p className="hint">Paste a buyer's Fiverr chat. Everything made here is branded Manav S and Fiverr-safe: no links, phone numbers or emails. Download the files and upload them in the Fiverr chat.</p></div></div>
@@ -2029,12 +2044,12 @@ function FiverrDesk({ say, start, owner }: { say: (s: string) => void; start?: s
       </div>
     </div>
     <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Find a buyer: username, name, business, service" /></div>
-    {loading ? <div className="sd-empty"><span className="sd-spin" /></div> : !shown.length ? <div className="sd-empty"><b>No Fiverr buyers yet</b>Paste a chat above to add the first one.</div> : (
+    {loading ? <div className="sd-empty"><span className="sd-spin" /></div> : !shown.length ? <div className="sd-empty">{q ? <><b>Nothing here matches "{q}"</b>Every file ever made, with where it belongs, is on the Dashboard under Every file. Deleted buyers are in its recycle bin.</> : <><b>No Fiverr buyers yet</b>Paste a chat above to add the first one.</>}</div> : (
       <div className="sd-list">{shown.map(x => {
         const st1 = (k: string) => (x.asks || []).filter((a: any) => a.view?.state === k).length, open1 = st1('queued'), making1 = st1('making') + st1('stalled'), late1 = st1('late'), ready = (x.docs || []).filter((d: any) => !d.sentAt).length;
         return <button key={x.id} className="sd-li" onClick={() => setOpen(x.id)}>
-          <span className="sd-av" aria-hidden style={{ background: '#1dbf73' }}>{String(x.name || x.id || '?')[0].toUpperCase()}</span>
-          <div className="m"><div className="n"><span>{x.name || x.id}</span><span className="sd-tag mono">@{x.id}</span></div>
+          <span className="sd-av" aria-hidden style={{ background: '#1dbf73' }}>{String(fdName(x) || '?')[0].toUpperCase()}</span>
+          <div className="m"><div className="n"><span>{fdName(x)}</span><span className="sd-tag mono">@{x.id}</span></div>
             <div className="s">{[FD_STAGE_TXT[x.stage] || x.stage, x.service, x.biz, late1 ? late1 + ' late' : '', making1 ? making1 + ' being made' : '', open1 ? open1 + ' queued' : '', ready ? ready + ' ready to upload' : '', 'read ' + ago(x.chatAt)].filter(Boolean).join(' \u00b7 ')}</div></div>
           <div className="r">{x.prob !== undefined && <span className="p mono">{x.prob}%</span>}</div>
         </button>;
@@ -2149,8 +2164,9 @@ function WorkVideos({ say, start, me }: { say: (s: string) => void; start?: stri
   const [jobs, setJobs] = useState<any[]>([]);
   const [brands, setBrands] = useState<string[]>(['Manav S', 'Indi IT Solutions', 'Business Santa']);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(start || '');
-  useEffect(() => { if (start) setOpen(start); }, [start]);
+  const [open, setOpen] = useState((start || '').split('#')[0]);
+  useEffect(() => { if (start) setOpen(start.split('#')[0]); }, [start]);
+  useEffect(() => { CUR_SRC = open ? 'wv:' + open : ''; return () => { CUR_SRC = ''; }; }, [open]);
   const [title, setTitle] = useState(''); const [brand, setBrand] = useState('Indi IT Solutions'); const [forw, setForw] = useState('client');
   const load = async () => { try { const j = await api('wv_list'); setJobs(j.jobs || []); if (j.brands) setBrands(j.brands); } catch (e: any) { say(e.message); } setLoading(false); };
   useEffect(() => { load(); const iv = setInterval(load, 45000); return () => clearInterval(iv); }, []);
@@ -2629,7 +2645,13 @@ function TeamRow({ t, n, say, reload }: any) {
 const ACT_LBL: Record<string, string> = { wa: 'WhatsApp', call: 'Calls', interp: 'Spanish interpreter', sent: 'Sent material', stage: 'Stage changes', note: 'Notes', follow: 'Follow-ups set', owner: 'Assigned', ask: 'Requests', check: 'Chat checks', add: 'Leads added', edit: 'Edits', undo: 'Undo', open: 'Leads opened', copy: 'Copied', download: 'Downloads', signin: 'Opened the desk', update: 'Other' };
 const ACT_GROUPS: [string, string, string[]][] = [['all', 'All', []], ['talk', 'Replies and calls', ['wa', 'call', 'interp']], ['sent', 'Sent', ['sent']], ['stage', 'Stages', ['stage', 'owner', 'follow', 'undo']], ['note', 'Notes', ['note', 'edit']], ['ask', 'Requests and checks', ['ask', 'check', 'add']], ['open', 'Opened', ['open', 'signin', 'copy', 'download']]];
 function istDayStr(off = 0) { const d = new Date(Date.now() + 330 * 60e3 - off * 864e5); return d.toISOString().slice(0, 10); }
-function ActivityLog({ leads, team, me, onOpen }: any) {
+function ActivityLog({ leads, team, me, onOpen, onGo }: any) {
+  const [files, setFiles] = useState<any[] | null>(null);
+  useEffect(() => { api('desk_files').then(j => setFiles(j.files || [])).catch(() => setFiles([])); }, []);
+  /* a download row finds its file: by the address recorded since 28 Dec 2026, or for older rows by the file name */
+  const fileOf = (x: any) => { if (x.kind !== 'download' || !files) return null; const u = String(x.url || '').replace(/\?.*$/, '');
+    const nm = String(x.what || '').replace(/^Downloaded /, '').trim();
+    return files.find(f => u && f.url === u) || files.find(f => f.file === nm) || null; };
   const [day, setDay] = useState(istDayStr(0));
   const [who, setWho] = useState('all');
   const [grp, setGrp] = useState('all');
@@ -2673,7 +2695,11 @@ function ActivityLog({ leads, team, me, onOpen }: any) {
         <div className="sd-seg sd-actg">{ACT_GROUPS.map(g => <button key={g[0]} className={grp === g[0] ? 'on' : ''} onClick={() => setGrp(g[0])}>{g[1]}</button>)}</div>
         <ul className="sd-actfeed">{rows.slice(0, more).map((x: any, k: number) => <li key={k}>
           <span className="t mono">{tm(x.at)}</span>
-          <span className="w"><b>{nameFor(x.email)}</b> {x.what}{x.lead && <> {'\u00B7'} <button className="lk" onClick={() => onOpen(x.lead)}>{leadName(x.lead)}</button></>}</span>
+          <span className="w"><b>{nameFor(x.email)}</b> {x.what}{x.lead && <> {'\u00B7'} <button className="lk" onClick={() => onOpen(x.lead)}>{leadName(x.lead)}</button></>}
+            {(() => { const f = fileOf(x); const src = x.src || f?.src || ''; const u = x.url || f?.url || '';
+              return (u || src || (f && f.deleted)) ? <span className="sd-actfile">{u && <a className="small" href={u} target="_blank" rel="noopener">Open the file</a>}
+                {src && !src.startsWith('lead:') && <button className="small ghost" onClick={() => onGo(src)}>Go to {f?.label || (src.startsWith('fiverr:') ? 'the Fiverr buyer' : 'the work video')}</button>}
+                {f?.deleted && <span className="hint"> {f.label}, deleted: restore it under Every file, Recycle bin</span>}</span> : null; })()}</span>
         </li>)}</ul>
         {rows.length > more && <button className="ghost" onClick={() => setMore(more + 100)}>Show more ({rows.length - more})</button>}
         {rows.length === 0 && <p className="hint">Nothing of this kind on this day.</p>}
@@ -2682,7 +2708,47 @@ function ActivityLog({ leads, team, me, onOpen }: any) {
     </div>
   );
 }
-function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
+/* ── Every file made on the desk, for the owner (Manav, 28 Dec 2026: "find the problem ... how I am going to get that in a
+   single click ... if someone deleted, than to recover"). Search by title, file name, client or buyer; open the file, download
+   it, or go to the card it was made for. Deleted Fiverr buyers and work videos wait in the recycle bin, with their files. ── */
+function AllFiles({ say, onGo }: any) {
+  const [files, setFiles] = useState<any[] | null>(null);
+  const [trash, setTrash] = useState<any[]>([]);
+  const [q, setQ] = useState('');
+  const [more, setMore] = useState(25);
+  const [bin, setBin] = useState(false);
+  const load = () => { api('desk_files').then(j => setFiles(j.files || [])).catch((e: any) => { setFiles([]); say(e.message); }); api('desk_trash').then(j => setTrash(j.items || [])).catch(() => {}); };
+  useEffect(load, []);
+  const restore = async (key: string) => { try { const j = await api('desk_restore', { key }); say('Restored'); load(); if (j.restored) onGo((j.restored.kind === 'fiverr' ? 'fiverr:' : 'wv:') + j.restored.id); } catch (e: any) { say(e.message); } };
+  const qq = q.toLowerCase().trim();
+  const rows = (files || []).filter(f => !qq || [f.title, f.file, f.label, f.name].some(v => String(v || '').toLowerCase().includes(qq)));
+  const kb = (n: number) => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB';
+  return (
+    <div className="sd-card">
+      <div className="sd-row"><h3 style={{ flex: 1 }}>Every file</h3><span className="hint">{files ? files.length + ' files' : ''}</span></div>
+      <p className="hint">Every picture, PDF and video made on the desk, newest first, with where it was made. Nothing is lost when a card is deleted.</p>
+      <div className="sd-search"><span className="ico"><Ico n="search" s={18} /></span><input type="search" value={q} onChange={e => { setQ(e.target.value); setMore(25); }} placeholder="Find a file: title, file name, client or buyer" /></div>
+      {!files ? <div className="sd-empty"><span className="sd-spin" /></div> : !rows.length ? <p className="hint">No file matches "{q}".</p> : (
+        <ul className="sd-files">{rows.slice(0, more).map(f => <li key={f.name}>
+          <div className="m"><b>{f.title}</b><span className="hint">{[f.label, f.at ? new Date(f.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '', f.size ? kb(f.size) : '', f.file].filter(Boolean).join(' \u00B7 ')}{f.deleted ? ' \u00B7 in the recycle bin' : ''}</span></div>
+          <div className="sd-quick">
+            <a className="small acc" href={f.url} target="_blank" rel="noopener">Open</a>
+            <button className="small" onClick={() => saveWhole({ u: f.url, t: f.title })}>Download</button>
+            {f.src && !f.deleted && <button className="small ghost" onClick={() => onGo(f.src)}>Go to the card</button>}
+            {f.deleted && f.trashKey && <button className="small ghost" onClick={() => restore(f.trashKey)}>Restore the card</button>}
+          </div>
+        </li>)}</ul>)}
+      {rows.length > more && <button className="ghost" onClick={() => setMore(more + 50)}>Show more ({rows.length - more})</button>}
+      <div className="sd-row" style={{ marginTop: 12 }}><b style={{ flex: 1 }}>Recycle bin ({trash.length})</b><button className="small" onClick={() => setBin(v => !v)}>{bin ? 'Hide' : 'Open'}</button></div>
+      {bin && (trash.length === 0 ? <p className="hint">Nothing deleted. When a Fiverr buyer or a work video is deleted, it waits here with its files, for you only.</p> : (
+        <ul className="sd-files">{trash.map(t => <li key={t.key}>
+          <div className="m"><b>{t.kind === 'fiverr' ? 'Fiverr buyer' : 'Work video'}: {t.label || t.id}</b><span className="hint">Deleted {t.at ? new Date(t.at).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''}{t.by ? ' by ' + t.by.split('@')[0] : ''}{' \u00B7 '}{(t.files || []).length} files</span></div>
+          <div className="sd-quick">{(t.files || []).slice(0, 3).map((f: any, i: number) => <a key={i} className="small" href={f.url} target="_blank" rel="noopener">{String(f.title || 'File').slice(0, 30)}</a>)}<button className="small acc" onClick={() => restore(t.key)}>Restore</button></div>
+        </li>)}</ul>))}
+    </div>
+  );
+}
+function Team({ leads, meta, me, team, staff, reload, say, onOpen, onGo }: any) {
   const rep = meta.report || null;
   const [v, setV] = useState({ name: '', email: '' });
   const [busy, setBusy] = useState(false);
@@ -2701,7 +2767,8 @@ function Team({ leads, meta, me, team, staff, reload, say, onOpen }: any) {
     <div><h1>{me.owner ? 'Dashboard' : 'Progress'}</h1><p className="hint">{me.owner ? 'Who works the leads, how the pipeline stands, and what the chat scans found' : 'How the pipeline stands and what the chat scans found'}</p></div>
     {me.owner && <LeaderReport r={meta.leaderReport} say={say} asks={meta.leaderAsks || []} reload={reload} />}
     {me.owner && <Dashboard leads={leads} meta={meta} team={team} />}
-    {me.owner && <ActivityLog leads={leads} team={team} me={me} onOpen={onOpen} />}
+    {me.owner && <ActivityLog leads={leads} team={team} me={me} onOpen={onOpen} onGo={onGo} />}
+    {me.owner && <AllFiles say={say} onGo={onGo} />}
     {!me.owner && <div className="sd-stats">{counts.filter(c => c.n).map(c => <div key={c.k} className="sd-stat"><b className="mono">{c.n}</b><span>{c.label}</span></div>)}{mineWon.length === 0 && <div className="sd-stat"><b className="mono">0</b><span>Won so far</span><small>The first payment is the target</small></div>}</div>}
     {rep && (
       <div className="sd-card">
