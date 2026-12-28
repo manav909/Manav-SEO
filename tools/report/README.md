@@ -76,6 +76,14 @@ report is positive (below).
 - `say` and `sayWhy`: warm, spoken English, numbers as words or digits, times checked against the events. Never say
   "Manav" or the company name (the voice mispronounces both; Manav, 18 Dec 2026); they stay as text on screen.
 
+## The opening (Manav, 28 Dec 2026: his boss "got no idea what this video is about ... started telling things abruptly")
+
+Every edition opens the same clear way, built by the code: a title card that says what this is (Daily Leadership Report, the
+leads from our WhatsApp ads, US business owners asking about SEO and AI search), the edition, the date, the time of the data,
+who prepared it and what is inside; then "Today, in short": the headline and the summary takeaways with the key numbers.
+The PDF adds "Words we use" (lead, free check, pieces, stages). Every later scene and page says which part it is ("Part 3 of 9").
+Write the headline and summary for a reader who has never seen the desk: no internal words, no shorthand.
+
 ## What leadership cares about (Manav, 27 Dec 2026: "Identify everything what leadership might be interested in")
 
 Each edition answers the questions a boss and an ads team ask, in rotation, always from the data or a source read that day:
@@ -102,7 +110,8 @@ repeat a pattern, trade, spotlight or source too soon (check enforces it). Add `
 ## The edition (edition.json)
 
 ```
-{"headline": "<one line for the cover, 80 characters or less, may hold one <em>...</em>: today's real news>",
+{"headline": "<today's main news in plain words, 80 characters or less, may hold one <em>...</em>>",
+ "summary": ["<2 to 4 takeaways leadership should know today, one plain sentence each, 150 or less, numbers from facts>"],
  "closing": "<optional last line, may hold <em>>",
  "segments": [                                     // 6 to 14, in the order you want them seen
    {"type": "moves"},                              // what moved since the last edition (facts.json day, or week on a quiet day)

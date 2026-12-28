@@ -202,6 +202,13 @@ def build():
         else: contents.append(names[t])
     music_mood, voice, lang, mood_name = MOOD.get(ctx['theme'], MOOD['midnight'])
     ed = {'no': ctx['no'], 'theme': ctx['theme'], 'dateShort': M['dateShort'], 'weekday': M['weekday'], 'contents': contents, 'moodName': mood_name}
+    # every scene and page says which part of the report it is (Manav, 28 Dec 2026: his boss "got no idea what this video is about")
+    kk = edition.keys_of(P); ed['sections'] = {}
+    for i, sg in enumerate(P['segments']):
+        own = [sg['_key']] + ([sg['_key'] + 'b'] if sg['type'] == 'story' else []) + (['e_apply'] if sg['type'] == 'research' else [])
+        for x in own: ed['sections'][x] = (i + 1, len(P['segments']), contents[i])
+    da = datetime.fromtimestamp(ts(rep.get('at')), timezone.utc) + timedelta(hours=5, minutes=30)
+    ed['dataAt'] = da.strftime('%I:%M %p, %d %b').lstrip('0').replace('AM', 'am').replace('PM', 'pm').replace(' 0', ' ')
     # research put to work: who it reaches today, the note each lead card gets, and the running tally of what the system has gained
     from facts import who
     byid = {l['id']: l for l in rep['leads']}
