@@ -304,6 +304,7 @@ def check_plan(plan, F, stories, asks, editions, rep, M, today):
     nums = numbers_in(F) | numbers_in(M) | {str(x) for x in range(0, 13)}
     if not plan.get('headline'): errs.append('edition: headline missing')
     if len(strip(plan.get('headline', ''))) > 80: errs.append('edition: headline 80 characters or less')
+    if re.search(r'\b\d+(?:\.\d+)?x\b', strip(plan.get('headline', '')), re.I): errs.append('edition: headline in plain words, no shorthand like "2x" (say "twice as many owners moved forward")')
     texts = [('headline', plan.get('headline', ''), False, True), ('closing', plan.get('closing', ''), False, True)]
     for s in segs:
         own = s.get('type') != 'research'
