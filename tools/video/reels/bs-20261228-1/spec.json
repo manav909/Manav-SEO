@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "upbeat",
+ "seed": 44,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "CHRISTMAS POST STILL UP?",
+   "lines": [
+    "Probably yes.",
+    "*Swap it now*"
+   ],
+   "n": "Is your Christmas post still showing on Google? Probably, yes."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Fix it in 1 minute",
+   "items": [
+    "Business Profile, then Posts",
+    "Open More on the Christmas post",
+    "Choose Edit or Delete"
+   ],
+   "n": "Google archives posts only after six months. So open your Business Profile, select Posts, open More on the Christmas post, and choose Edit or Delete."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "THEN POST THIS",
+   "lines": [
+    "Fresh update,",
+    "*with your hours*"
+   ],
+   "n": "Then add a short January update with your hours, so shoppers see what is true today."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Want a real person to check your profile?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Fresh year, fresh profile. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "CHRISTMAS POST",
+   "STILL ON GOOGLE?"
+  ],
+  "sub": "Edit or delete it in 1 minute",
+  "pal": "coral"
+ }
+}
