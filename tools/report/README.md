@@ -76,6 +76,17 @@ report is positive (below).
 - `say` and `sayWhy`: warm, spoken English, numbers as words or digits, times checked against the events. Never say
   "Manav" or the company name (the voice mispronounces both; Manav, 18 Dec 2026); they stay as text on screen.
 
+## Two short videos (Manav, 28 Dec 2026: "leads and everything status can be done in different video and the research and advance information use and pattern can be in different ... We need engaging video with little excitement not a same beat lazy video")
+
+One edition makes one PDF (everything) and two videos, each under about three minutes:
+- **Part 1, Leads and status**: title, Today in short, scorecard, what moved, the story, pipeline, what is ahead, spotlight,
+  decisions, and any on-request chapters. Upbeat music.
+- **Part 2, Insights and research**: patterns, what the desk knows about a trade, owners' own words, the week in AI and search
+  and how we put it to work, and what is new in the system. Its own title card and close.
+`check` counts the words each video will speak and refuses more than 420 (about three minutes): drop a chapter, shorten "say"
+lines, or use fewer story events. The pace is brisk on purpose: a quicker voice, short holds, each scene entering its own way,
+a slow push-in, a colour sweep and a soft whoosh on every cut, a low hit on each title, music ducking under the voice.
+
 ## The opening (Manav, 28 Dec 2026: his boss "got no idea what this video is about ... started telling things abruptly")
 
 Every edition opens the same clear way, built by the code: a title card that says what this is (Daily Leadership Report, the

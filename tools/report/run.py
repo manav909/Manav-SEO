@@ -57,6 +57,15 @@ def check():
         F = facts(rep, Q, ctx['prevAt']); jsave(F, 'facts.json')
         M = metrics(rep, Q)
         errs += check_plan(P, F, S, ctx['asks'], ctx['editions'], rep, M, ctx['date'])
+        # each video stays short (about three minutes of voice): count the narration it will speak
+        if not errs:
+            import edition as E_
+            try:
+                N = E_.narration(P, F, S, M, {'no': ctx['no'], 'tally': {'skills': 1, 'findings': 3, 'cards': 9, 'from': ctx['no']}}, Q)
+                for tr, ks in E_.tracks(P).items():
+                    w = sum(len(N.get(k, '').split()) for k in ks)
+                    if w > E_.WORDS_MAX: errs.append(f"{E_.VIDEOS[tr][0]} ({E_.VIDEOS[tr][1]}) would speak {w} words, about {round(w / 165, 1)} minutes; keep it to {E_.WORDS_MAX} (fewer chapters, shorter 'say' lines, fewer story events)")
+            except Exception as ex: errs.append(f'narration could not be built: {ex}')
         if any(sg.get('type') == 'topic' and sg.get('id') == 'spanish' for sg in P.get('segments') or []) and not S.get('spanish'):
             errs.append('stories.json: the Spanish chapter was asked for, so add "spanish"')
     print('\n'.join(errs) if errs else 'OK: quality.json, stories.json and edition.json pass')
@@ -69,6 +78,24 @@ def nice(d):
 def ist_now(): return datetime.now(timezone.utc) + timedelta(hours=5, minutes=30)
 
 ABBR = re.compile(r'\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|vs|etc|Inc|Co|U\.S|e\.g|i\.e)\.$')
+
+
+SPEED = 1.08  # a brisker read (Manav, 28 Dec 2026: "not a same beat lazy video")
+
+
+def sfx(path, cuts, total, sr=48000):
+    """A soft whoosh on every cut and a low hit on each title, mixed under the voice for energy."""
+    import numpy as np, soundfile as sf
+    rng = np.random.default_rng(7); out = np.zeros(int((total + 1) * sr), np.float32)
+    n = int(.55 * sr); noise = rng.standard_normal(n).astype(np.float32)
+    k = 220; lp = np.convolve(noise, np.ones(k) / k, mode='same'); hp = noise - lp  # airy band
+    env = np.sin(np.linspace(0, np.pi, n)) ** 2 * np.linspace(.6, 1, n)
+    whoosh = (hp * .55 + lp * 2.2) * env; whoosh /= max(1e-6, np.abs(whoosh).max())
+    tt = np.arange(int(.9 * sr)) / sr; hit = (np.sin(2 * np.pi * 52 * tt) * np.exp(-tt * 5)).astype(np.float32)
+    for t, kind in cuts:
+        i = max(0, int((t - .28) * sr)); clip = whoosh * .32 if kind == 'cut' else hit * .55
+        j = min(len(out), i + len(clip)); out[i:j] += clip[:j - i]
+    sf.write(path, np.stack([out, out], 1), sr)
 
 
 def sentences(t):
@@ -91,7 +118,7 @@ def tts(N, voice='af_heart', lang='en-us'):
     from kokoro_onnx import Kokoro
     k = Kokoro('/tmp/tts/kokoro-v1.0.onnx', '/tmp/tts/voices-v1.0.bin')
     T = jload('vid', 'timing.json', default={}); old = jload('vid', 'narr_done.json', default={})
-    GAP = 0.32  # pause between sentences, seconds
+    GAP = 0.26  # pause between sentences, seconds
 
     def trim(a, sr):
         win = int(.01 * sr); e = np.array([np.sqrt(np.mean(a[i:i + win] ** 2)) for i in range(0, max(1, len(a) - win), win)])
@@ -99,11 +126,11 @@ def tts(N, voice='af_heart', lang='en-us'):
         if not len(on): return a
         return a[max(0, on[0] * win - int(.02 * sr)): min(len(a), (on[-1] + 1) * win + int(.06 * sr))]
     for key, t in N.items():
-        wav = wpath('vid', f'{key}.wav'); tag = 'v2|' + voice + '|' + t
+        wav = wpath('vid', f'{key}.wav'); tag = 'v3|' + voice + '|' + str(SPEED) + '|' + t
         if old.get(key) == tag and os.path.exists(wav) and key in T: continue
         sents = sentences(t); parts = []; starts = []; pos = 0.0; sr = 24000
         for i, sn in enumerate(sents):
-            a, sr = k.create(sn, voice=voice, speed=1.0, lang=lang); a = trim(np.asarray(a, np.float32), sr)
+            a, sr = k.create(sn, voice=voice, speed=SPEED, lang=lang); a = trim(np.asarray(a, np.float32), sr)
             if i: parts.append(np.zeros(int(GAP * sr), np.float32)); pos += GAP
             starts.append(round(pos, 3)); parts.append(a); pos += len(a) / sr
         a = np.concatenate(parts) if parts else np.zeros(sr, np.float32)
@@ -203,10 +230,13 @@ def build():
     music_mood, voice, lang, mood_name = MOOD.get(ctx['theme'], MOOD['midnight'])
     ed = {'no': ctx['no'], 'theme': ctx['theme'], 'dateShort': M['dateShort'], 'weekday': M['weekday'], 'contents': contents, 'moodName': mood_name}
     # every scene and page says which part of the report it is (Manav, 28 Dec 2026: his boss "got no idea what this video is about")
-    kk = edition.keys_of(P); ed['sections'] = {}
-    for i, sg in enumerate(P['segments']):
-        own = [sg['_key']] + ([sg['_key'] + 'b'] if sg['type'] == 'story' else []) + (['e_apply'] if sg['type'] == 'research' else [])
-        for x in own: ed['sections'][x] = (i + 1, len(P['segments']), contents[i])
+    kk = edition.keys_of(P); ed['sections'] = {}; ed['contentsBy'] = {'status': [], 'insights': []}
+    segs_by = {tr: [(i, sg) for i, sg in enumerate(P['segments']) if edition.track_of(sg) == tr] for tr in ('status', 'insights')}
+    for tr, lst_ in segs_by.items():
+        for j, (i, sg) in enumerate(lst_):
+            ed['contentsBy'][tr].append(contents[i])
+            own = [sg['_key']] + ([sg['_key'] + 'b'] if sg['type'] == 'story' else []) + (['e_apply'] if sg['type'] == 'research' else [])
+            for x in own: ed['sections'][x] = (j + 1, len(lst_), contents[i], edition.VIDEOS[tr][1])
     da = datetime.fromtimestamp(ts(rep.get('at')), timezone.utc) + timedelta(hours=5, minutes=30)
     ed['dataAt'] = da.strftime('%I:%M %p, %d %b').lstrip('0').replace('AM', 'am').replace('PM', 'pm').replace(' 0', ' ')
     # research put to work: who it reaches today, the note each lead card gets, and the running tally of what the system has gained
@@ -245,23 +275,31 @@ def build():
     E = edition.scenes(P, F, S, M, A, ed, keys)
     L = [(k, *E[k]) for k in keys]
     asyncio.run(render.render_all(L))
-    # music bed in the edition's mood, join, mix
-    music = wpath('vid', 'music.wav')
-    total = sum(D for _, _, D in L)
-    sh([sys.executable, os.path.join(HERE, 'music.py'), music, str(int(total) + 10), music_mood])
-    lst = wpath('vid', 'list.txt'); open(lst, 'w').write(''.join(f"file '{wpath('vid', 'out', k + '.mp4')}'\n" for k, _, _ in L))
-    joined = wpath('vid', 'joined.mp4')
-    sh(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', joined])
-    fc = (f"[1:a]atrim=0:{total},volume=0.22,afade=t=in:d=2,afade=t=out:st={total-4}:d=4[m];[0:a]asplit=2[v][sc];"
-          f"[m][sc]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[md];[v][md]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5[a]")
-    final = wpath('out', 'report_video.mp4'); wa = wpath('out', 'report_video_whatsapp.mp4')
-    sh(['ffmpeg', '-v', 'error', '-y', '-i', joined, '-i', music, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', final + '.tmp.mp4'])
-    os.replace(final + '.tmp.mp4', final)
-    kbps = int((15.0 * 8 * 1024) / total) - 96
-    wa_size = '1280:720' if kbps >= 420 else '960:540'  # a long edition stays sharp on WhatsApp at a smaller frame
-    sh(['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', f'scale={wa_size}', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', f'{kbps}k', '-maxrate', f'{int(kbps*1.4)}k', '-bufsize', f'{kbps*2}k', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', wa + '.tmp.mp4'])
-    os.replace(wa + '.tmp.mp4', wa)
-    res = {'pages': pages, 'seconds': round(total, 1), 'minutes': f'{int(total // 60)}:{int(total % 60):02d}', 'mb': round(os.path.getsize(final) / 1e6, 1), 'mbWa': round(os.path.getsize(wa) / 1e6, 1), 'dataAt': rep.get('at')}
+    # two short videos from one edition: Part 1 leads and status, Part 2 insights and research
+    TR = edition.tracks(P); Dk = {k: D for k, _, D in L}; vids = {}
+    for tr, mood in (('status', 'bright'), ('insights', music_mood if music_mood != 'calm' else 'cinematic')):
+        ks = [k for k in TR[tr] if k in Dk]; total = sum(Dk[k] for k in ks)
+        music = wpath('vid', f'music_{tr}.wav')
+        sh([sys.executable, os.path.join(HERE, 'music.py'), music, str(int(total) + 10), mood])
+        cuts, t = [], 0.0
+        for k in ks: cuts.append((t, 'hit' if k.startswith('e_title') else 'cut')); t += Dk[k]
+        fx = wpath('vid', f'sfx_{tr}.wav'); sfx(fx, cuts, total)
+        lst = wpath('vid', f'list_{tr}.txt'); open(lst, 'w').write(''.join(f"file '{wpath('vid', 'out', k + '.mp4')}'\n" for k in ks))
+        joined = wpath('vid', f'joined_{tr}.mp4')
+        sh(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', joined])
+        fc = (f"[1:a]atrim=0:{total},volume=0.27,afade=t=in:d=1,afade=t=out:st={total-3}:d=3[m];[0:a]asplit=2[v][sc];"
+              f"[m][sc]sidechaincompress=threshold=0.03:ratio=5:attack=15:release=300[md];[2:a]atrim=0:{total},volume=0.8[fx];[v][md][fx]amix=inputs=3:normalize=0,loudnorm=I=-15:TP=-1.5[a]")
+        final = wpath('out', f'report_{tr}.mp4'); wa = wpath('out', f'report_{tr}_whatsapp.mp4')
+        sh(['ffmpeg', '-v', 'error', '-y', '-i', joined, '-i', music, '-i', fx, '-filter_complex', fc, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-movflags', '+faststart', final + '.tmp.mp4'])
+        os.replace(final + '.tmp.mp4', final)
+        kbps = int((15.0 * 8 * 1024) / total) - 96
+        wa_size = '1280:720' if kbps >= 420 else '960:540'
+        sh(['ffmpeg', '-v', 'error', '-y', '-i', final, '-vf', f'scale={wa_size}', '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', f'{min(kbps, 2400)}k', '-maxrate', f'{int(min(kbps, 2400)*1.4)}k', '-bufsize', f'{min(kbps, 2400)*2}k', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', wa + '.tmp.mp4'])
+        os.replace(wa + '.tmp.mp4', wa)
+        vids[tr] = {'seconds': round(total, 1), 'minutes': f'{int(total // 60)}:{int(total % 60):02d}', 'mb': round(os.path.getsize(final) / 1e6, 1), 'mbWa': round(os.path.getsize(wa) / 1e6, 1)}
+    total = vids['status']['seconds']
+    res = {'pages': pages, 'videos': vids, 'seconds': vids['status']['seconds'], 'minutes': vids['status']['minutes'], 'minutes2': vids['insights']['minutes'],
+           'mb': vids['status']['mb'], 'mbWa': vids['status']['mbWa'], 'dataAt': rep.get('at')}
     up = next((sg for sg in P['segments'] if sg['type'] == 'upgrades'), {})
     learned = dict(up.get('learned') or {})
     rec_ = {'no': ed['no'], 'date': ctx['date'], 'theme': ed['theme'], 'mood': mood_name, 'headline': re.sub(r'<[^>]+>', '', P['headline']),
@@ -312,14 +350,16 @@ def publish():
     S = jload('stories.json'); res = jload('out', 'result.json')
     d = ist_now().strftime('%d %b %Y').lstrip('0')
     pdf = upload(wpath('out', 'report.pdf'), 'pdf', f'Leadership report {d} (PDF)')
-    wa = upload(wpath('out', 'report_video_whatsapp.mp4'), 'mp4', f'Leadership report {d} (WhatsApp video)')
-    hd = upload(wpath('out', 'report_video.mp4'), 'mp4', f'Leadership report {d} (full HD video)')
+    wa = upload(wpath('out', 'report_status_whatsapp.mp4'), 'mp4', f'Leadership report {d}, part 1 leads and status (WhatsApp video)')
+    hd = upload(wpath('out', 'report_status.mp4'), 'mp4', f'Leadership report {d}, part 1 leads and status (full HD video)')
+    wa2 = upload(wpath('out', 'report_insights_whatsapp.mp4'), 'mp4', f'Leadership report {d}, part 2 insights and research (WhatsApp video)')
+    hd2 = upload(wpath('out', 'report_insights.mp4'), 'mp4', f'Leadership report {d}, part 2 insights and research (full HD video)')
     M = jload('metrics.json')
     nums = [f"{M['total']} leads since {M['sinceShort']}, {M['answered']} answered, {M['frtMedian']} minute typical first reply",
             f"{M['offers']} owner{'s' if M['offers'] != 1 else ''} at offer or invoice, ${M['offerValue']:,} out"]
     ed = res.get('edition') or {}
     if ed.get('headline'): nums = [f"Edition {ed['no']}: {ed['headline']}"] + nums
-    rep = {'edition': ed, 'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': nums + [x for x in (S.get('summary') or []) if not re.match(r'\d+ (leads|owners?)\b', x)][:3], 'msg': S.get('msg') or ''}
+    rep = {'edition': ed, 'dataAt': res.get('dataAt'), 'pdf': pdf, 'video': hd, 'videoWa': wa, 'video2': hd2, 'videoWa2': wa2, 'minutes2': res.get('minutes2'), 'minutes': res.get('minutes'), 'pages': res.get('pages'), 'summary': nums + [x for x in (S.get('summary') or []) if not re.match(r'\d+ (leads|owners?)\b', x)][:3], 'msg': S.get('msg') or ''}
     meta = {'leaderReport': rep}
     if res.get('learnedScenario'): meta['scen'] = [res['learnedScenario']]  # what the desk learned today goes into the team's playbook
     data = base64.urlsafe_b64encode(json.dumps({'meta': meta}, separators=(',', ':'), ensure_ascii=False).encode()).decode().rstrip('=')

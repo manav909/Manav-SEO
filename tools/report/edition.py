@@ -49,7 +49,7 @@ def S(k, i):
 def last(k): return len((T.get(k) or {}).get('starts') or [0]) - 1
 
 
-def dur(k, hold=1.6):
+def dur(k, hold=1.1):
     """Scene length: the voice, then a calm hold so the last thing said can be read before the cut."""
     return round(LEAD + T[k]['dur'] + hold, 2)
 
@@ -135,6 +135,27 @@ def nice_date(d):
 
 # ---------------------------------------------------------------- the plan
 
+# Manav, 28 Dec 2026: "leads and everything status can be done in different video and the research and advance information use
+# and pattern can be in different, as right now length is increasing ... We need engaging video with little excitement not a
+# same beat lazy video". Part 1 (status) and Part 2 (insights) are two short videos from one edition; the PDF holds both.
+TRACK_B = {'insight', 'market', 'voices', 'research', 'upgrades'}
+VIDEOS = {'status': ('Part 1', 'Leads and status'), 'insights': ('Part 2', 'Insights and research')}
+WORDS_MAX = 420  # about three minutes of voice per video
+
+
+def track_of(sg): return 'insights' if sg['type'] in TRACK_B else 'status'
+
+
+def tracks(plan):
+    """{'status': [keys], 'insights': [keys]} in plan order, each with its own title and close."""
+    keys_of(plan); out = {'status': ['e_title', 'e_open'], 'insights': ['e_title2']}
+    for sg in plan['segments']:
+        k = sg['_key']; own = [k] + ([k + 'b'] if sg['type'] == 'story' else []) + (['e_apply'] if sg['type'] == 'research' else [])
+        out[track_of(sg)] += own
+    out['status'].append('e_close'); out['insights'].append('e_close2')
+    return out
+
+
 def keys_of(plan):
     """Scene keys in order (open and close frame every edition). Sets _key on each segment."""
     out = ['e_title', 'e_open']; ni = nc = 0
@@ -146,7 +167,7 @@ def keys_of(plan):
         elif t == 'topic': sg['_key'] = f"e_topic_{sg.get('id')}"; out.append(sg['_key'])
         elif t == 'research': sg['_key'] = 'e_research'; out += ['e_research', 'e_apply']
         else: sg['_key'] = KEY_OF[t]; out.append(sg['_key'])
-    out.append('e_close')
+    out += ['e_close', 'e_title2', 'e_close2']
     return out
 
 
@@ -227,7 +248,7 @@ def check_plan(plan, F, stories, asks, editions, rep, M, today):
             tag = f'research item {j + 1}'
             for k in ('title', 'source', 'url', 'date', 'finding', 'soWhat', 'use'):
                 if not str(x.get(k) or '').strip(): errs.append(f'{tag}: {k} missing' + (' (how we use it with current and upcoming leads)' if k == 'use' else ''))
-            if len(str(x.get('use', ''))) > 200: errs.append(f'{tag}: use 200 characters or less')
+            if len(str(x.get('use', ''))) > 150: errs.append(f'{tag}: use 150 characters or less (it is spoken)')
             ls = x.get('leads') or []
             if not isinstance(ls, list) or len(ls) > 15: errs.append(f'{tag}: leads is a list of up to 15 lead ids it applies to now')
             for lid in ls if isinstance(ls, list) else []:
@@ -340,7 +361,7 @@ def check_plan(plan, F, stories, asks, editions, rep, M, today):
 # ---------------------------------------------------------------- narration
 
 def narration(plan, F, S_, M, ed, Q):
-    N = {}
+    keys_of(plan); N = {}
     W = F[F['movesWindow']]
     wk = F['week']; far = sum(x['n'] for x in F['pipeline'] if x['stage'] in ('check', 'call', 'offer', 'invoice', 'won'))
     hl = strip(plan['headline']).rstrip('.!?') + '.'
@@ -348,9 +369,11 @@ def narration(plan, F, S_, M, ed, Q):
              f"{far} owners are at a free check or beyond." if far else '',
              f"And the desk made {len(wk['pieces'])} personal pieces this week." if wk['pieces'] else '']
     mins = ed.get('minutes') or 'five'
-    N['e_title'] = (f"Good morning. This is the daily leadership report from the inside sales team. It covers the leads from our WhatsApp ads: "
-                    f"business owners in the United States who asked about our SEO and AI search services. "
-                    f"In the next few minutes: how this week compares with last week, who is close to buying, what we learned, and where your help would speed things up.")
+    N['e_title'] = ("Good morning. This is the daily leadership report on the leads from our WhatsApp ads: business owners in the United States "
+                    "asking about our SEO and AI search services. Part one: where every lead stands, in under three minutes.")
+    N['e_title2'] = ("Part two of today's leadership report: insights. Patterns in how owners buy, the week's AI and search news, "
+                     "and how our system got stronger.")
+    N['e_close2'] = plan.get('sayClose') or (strip(plan.get('closing')) if plan.get('closing') else "That is today's edition. A new one comes tomorrow morning.")
     N['e_open'] = plan.get('sayOpen') or ' '.join(x for x in ["Today, in short.", hl] + [str(t).rstrip('.') + '.' for t in plan.get('summary') or []] if x)
     for s in plan['segments']:
         t = s['type']; k = s.get('_key')
@@ -367,7 +390,8 @@ def narration(plan, F, S_, M, ed, Q):
                 v = 'under a minute' if x['unit'] and x['now'] < 1 else f"{fmtn(x['now'])}{' minutes' if x['unit'] else ''}"
                 p = 'under a minute' if x['unit'] and (x['prev'] or 0) < 1 else f"{fmtn(x['prev'])}"
                 return f"{x['label']}: {v}, against {p} the week before."
-            N[k] = s.get('say') or 'The weekly scorecard, this week against the week before. ' + ' '.join(said(x) for x in F['scorecard'] if x['prev'] is not None)
+            key4 = [x for x in F['scorecard'] if x['label'] in ('New leads', 'Owners who wrote to us', 'Moved to a free check or beyond', 'Typical first reply')] or F['scorecard'][:4]
+            N[k] = s.get('say') or 'This week against the week before. ' + ' '.join(said(x) for x in key4 if x['prev'] is not None)
         elif t == 'decisions':
             N[k] = s.get('say') or 'Where leadership can help. ' + ' '.join(f"{x['title'].rstrip('.')}. {x['why'].rstrip('.')}." for x in s['items'])
         elif t == 'market': N[k] = s.get('say') or next(m for m in F['markets'] if m['trade'] == s['id'])['say']
@@ -380,15 +404,15 @@ def narration(plan, F, S_, M, ed, Q):
             sp = next(x for x in F['spots'] if x['url'] == s['doc'])
             N[k] = s.get('say') or f"Fresh from the desk: a {sp['kind'].lower()} made for {sp['who']}, from live checks of their own business."
         elif t == 'research':
-            N[k] = s.get('say') or ('The news this week. ' + ' '.join(f"{x['source']}: {x['finding'].rstrip('.')}." for x in s['items']))  # what it means stays on screen
+            N[k] = s.get('say') or ('The news this week. ' + ' '.join(f"{x['source']}: {x['title'].rstrip('.')}." for x in s['items']))  # the finding and what it means stay on screen
             nl = len({lid for x in s['items'] for lid in x.get('leads') or []})
             N['e_apply'] = s.get('sayUse') or ('How we put it to work. ' + ' '.join(x['use'].rstrip('.') + '.' for x in s['items'])
                                                + (f" Today {nl} current {'lead gets' if nl == 1 else 'leads get'} this guidance on {'its card' if nl == 1 else 'their cards'}, so every reply and every piece we make uses it." if nl else ''))
         elif t == 'upgrades':
             lr = s['learned']; it = s.get('items') or []
-            N[k] = s.get('say') or ((('New in our system this week. ' + ' '.join(x['text'].rstrip('.') + '.' for x in it) + ' ') if it else '')
-                                    + f"And today the desk learns something new for the team: {lr['t'].rstrip('.?')}. {lr['do']}"
-                + (lambda g: f" Since these editions began, the desk has learned {g['skills']} new {'reply' if g['skills'] == 1 else 'replies'}, put {g['findings']} research findings to work, and guided {g['cards']} lead cards with them." if g else '')(ed.get('tally')))
+            N[k] = s.get('say') or ((('New in our system this week. ' + ' '.join(x['text'].rstrip('.') + '.' for x in it[:2]) + ' ') if it else '')
+                                    + f"And today the team learned a new reply, for when an owner says: {lr['t'].rstrip('.?')}."
+                + (lambda g: f" So far: {g['skills']} new {'reply' if g['skills'] == 1 else 'replies'} learned, {g['findings']} findings used, {g['cards']} lead cards guided." if g else '')(ed.get('tally')))
         elif t == 'pipeline':
             P = {x['stage']: x for x in F['pipeline']}
             far = sum(x['n'] for x in F['pipeline'] if x['stage'] in ('check', 'call', 'offer', 'invoice', 'won'))
@@ -403,7 +427,7 @@ def narration(plan, F, S_, M, ed, Q):
             N[k] = s.get('say') or ('What is ahead. ' + ' '.join(parts) + ' The team follows each one at the right hour, in their time zone.')
         elif t == 'custom': N[k] = s['say']
         elif t == 'topic': N[k] = s.get('say') or topic_say(s['id'], M)
-    N['e_close'] = plan.get('sayClose') or (strip(plan.get('closing')) if plan.get('closing') else "That is today's edition. A new one comes tomorrow morning.")
+    N['e_close'] = "That is the status for today. Part two, insights and research, is the next video."
     for kk in N: N[kk] = no_dash(N[kk])
     return N
 
@@ -490,6 +514,8 @@ em{font-style:normal;color:var(--acc)}
 @keyframes slide{from{opacity:0;transform:translateX(220px)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
 @keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.025)}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 """
 
 GRAIN = ('<svg id=grain xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><filter id=n><feTurbulence type=fractalNoise baseFrequency=".9" numOctaves="2" stitchTiles=stitch/>'
@@ -511,8 +537,12 @@ window.__seek=function(t){
 </script>"""
 
 
+ENTERS = ['rise', 'slide', 'zoomout', 'blur', 'wipe', 'left', 'wipeup', 'up']
+
+
 def vbase(key, body, D, ed, idx=0, tot=1):
     th = THEMES[ed['theme']]
+    enter = ENTERS[sum(map(ord, key)) % len(ENTERS)] if key not in ('e_title', 'e_title2') else th['enter']
     caps = ''
     st = T[key]['starts']; ss = T[key]['sents']
     for i, s in enumerate(ss):
@@ -521,12 +551,13 @@ def vbase(key, body, D, ed, idx=0, tot=1):
     motif = th['motif'].replace('VAR_D', f'{D}s').replace('VAR_NO', str(ed['no']))
     bgc = th['v']['bg'] if th['v']['bg'].startswith('#') else ('#0a0f1f' if th['dark'] else '#fbf6ee')
     si = (ed.get('sections') or {}).get(key)
-    sec = (f'<div class=prog style="align-items:center;gap:14px"><span style="font:700 19px var(--bf),Inter;letter-spacing:2px;color:var(--muted);text-transform:uppercase">'
-           f'Part {si[0]} of {si[1]} &middot; {e(si[2])}</span></div>') if si else ''
+    sec = (f'<div class=prog style="align-items:center;gap:14px"><span style="font:700 19px var(--bf),Inter;letter-spacing:2px;color:var(--muted);text-transform:uppercase;max-width:860px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
+           + f'{si[0]} of {si[1]} &middot; {e(si[2])}</span></div>') if si else ''
     return f'''<!doctype html><html><head><meta charset=utf-8><style>:root{{{css_vars(ed['theme'])}}}{BASE_CSS}</style></head><body class="{'dark' if th['dark'] else 'light'}">
 <div id=bg>{motif}</div>{GRAIN}
-<div class=brand>Indi IT Solutions &middot; <b>Daily leadership report</b> &middot; {e(ed['dateShort'])}</div>{sec}
-<div id=stage style="animation:{th['enter']} .75s cubic-bezier(.2,.8,.2,1) 0s both"><div id=fit>{body}</div></div>
+<div class=brand>Indi IT Solutions &middot; <b>Daily leadership report</b></div>{sec}
+<div id=stage style="animation:{enter} .6s cubic-bezier(.2,.8,.2,1) 0s both"><div id=fit style="transform-origin:50% 40%;animation:push {D:.2f}s linear both">{body}</div></div>
+<div style="position:absolute;top:0;bottom:0;left:0;width:100%;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.55;pointer-events:none;animation:sweep .55s cubic-bezier(.6,0,.2,1) 0s both"></div>
 <div id=cap>{caps}</div>
 <div style="position:absolute;inset:0;background:{bgc};pointer-events:none;animation:out .45s linear 0s both"></div>
 <div style="position:absolute;inset:0;background:{bgc};pointer-events:none;animation:fade .4s linear {D - 0.4:.2f}s both"></div>
@@ -647,19 +678,23 @@ def scenes(plan, F, S_, M, A, ed, keys):
     W = F[F['movesWindow']]
     far = sum(x['n'] for x in F['pipeline'] if x['stage'] in ('check', 'call', 'offer', 'invoice', 'won'))
 
-    k = 'e_title'; D = dur(k, 2.4); wk = F['week']
-    ti = align(k, ['daily leadership report inside sales team', 'leads whatsapp ads business owners united states seo', 'next minutes week compares buying learned help'])
-    agenda = ''.join(f'<div style="display:flex;gap:16px;align-items:baseline;margin-bottom:11px;{an("left", ti[2] + .1 + i * .09, .4)}"><span style="flex:none;width:38px;font:800 22px Inter;color:var(--acc)">{i + 1:02d}</span>'
-                     f'<span style="font:600 25px/1.25 var(--bf),Inter;color:var(--soft)">{e(c)}</span></div>' for i, c in enumerate(ed['contents']))
-    b = f'''<div class=abs style="left:120px;top:150px;width:1060px">
-<div style="font:800 24px var(--bf),Inter;letter-spacing:8px;color:var(--muted);{an('fade', .2, .6)}">INDI IT SOLUTIONS &middot; INSIDE SALES</div>
-<h1 style="font-size:132px;margin-top:22px">{kin('Daily <em>Leadership Report</em>', .3)}</h1>
-<div class=lbl style="font-size:34px;line-height:1.35;margin-top:26px;max-width:1000px;{an('up', ti[1], .6)}">Leads from our WhatsApp ads: business owners in the United States who asked about our SEO and AI search services.</div>
-<div class=row style="margin-top:44px;gap:14px;flex-wrap:wrap;{an('fade', ti[1] + .6, .5)}"><span class=chip>Edition {ed['no']}</span><span class=chip>{e(ed['weekday'])}</span><span class=chip>Data as of {e(ed.get('dataAt') or '')} India time</span><span class=chip>Prepared by the inside sales team</span></div></div>
-<div class="abs card" style="right:120px;top:150px;width:560px;padding:30px 34px;{an('right', ti[2] - .2, .6)}"><div class=k style="font-size:19px">Inside today</div>{agenda}</div>'''
-    out[k] = (b, D)
+    wk = F['week']
+    for k, tr in (('e_title', 'status'), ('e_title2', 'insights')):
+        D = dur(k, 1.4); part, name = VIDEOS[tr]
+        ti = align(k, ['leadership report whatsapp ads', 'business owners united states seo ai search', 'part where every lead stands minutes'] if tr == 'status' else ['part two leadership report insights', 'patterns owners buy news', 'system stronger'])
+        items = (ed.get('contentsBy') or {}).get(tr) or ed['contents']
+        agenda = ''.join(f'<div style="display:flex;gap:16px;align-items:baseline;margin-bottom:12px;{an("left", ti[2] + i * .08, .35)}"><span style="flex:none;width:38px;font:800 22px Inter;color:var(--acc)">{i + 1:02d}</span>'
+                         f'<span style="font:600 27px/1.25 var(--bf),Inter;color:var(--soft)">{e(c)}</span></div>' for i, c in enumerate(items))
+        b = f'''<div class=abs style="left:120px;top:150px;width:1060px">
+<div style="font:800 24px var(--bf),Inter;letter-spacing:8px;color:var(--muted);{an('fade', .15, .4)}">INDI IT SOLUTIONS &middot; DAILY LEADERSHIP REPORT</div>
+<div style="display:inline-block;margin-top:26px;padding:10px 22px;border-radius:999px;background:var(--acc);color:var(--bg);font:900 26px var(--bf),Inter;letter-spacing:3px;{an('pop', .2, .45)}">{part.upper()}</div>
+<h1 style="font-size:{140 if tr == 'status' else 124}px;margin-top:18px">{kin(name.replace(' and ', ' and <em>', 1) + '</em>', .3, .06)}</h1>
+<div class=lbl style="font-size:32px;line-height:1.35;margin-top:24px;max-width:1000px;{an('up', ti[1], .5)}">Leads from our WhatsApp ads: business owners in the United States who asked about our SEO and AI search services.</div>
+<div class=row style="margin-top:38px;gap:14px;flex-wrap:wrap;{an('fade', ti[1] + .4, .4)}"><span class=chip>Edition {ed['no']}</span><span class=chip>{e(ed['weekday'])}</span><span class=chip>Data as of {e(ed.get('dataAt') or '')} India time</span><span class=chip>Prepared by the inside sales team</span></div></div>
+<div class="abs card" style="right:120px;top:150px;width:560px;padding:30px 34px;{an('right', ti[2] - .3, .5)}"><div class=k style="font-size:19px">In this video</div>{agenda}</div>'''
+        out[k] = (b, D)
 
-    k = 'e_open'; D = dur(k, 2.4)
+    k = 'e_open'; D = dur(k, 1.8)
     sm = plan.get('summary') or []
     to = align(k, ['today short', strip(plan['headline'])] + [str(x) for x in sm])
     tiles = [(M['total'], 'leads from our WhatsApp ads', f"+{len(wk['newLeads'])} this week" if wk['newLeads'] else 'US business owners', 'c1'),
@@ -675,7 +710,7 @@ def scenes(plan, F, S_, M, A, ed, keys):
     for s in plan['segments']:
         t = s['type']; k = s.get('_key')
         if t == 'scorecard':
-            D = dur(k, 2.2); SCd = F['scorecard']; tsc = align(k, [x['label'] for x in SCd])
+            D = dur(k, 1.6); SCd = F['scorecard']; tsc = align(k, [x['label'] for x in SCd])
             tiles = ''
             for i, x in enumerate(SCd):
                 low = x['unit'] and x['now'] < 1
@@ -689,7 +724,7 @@ def scenes(plan, F, S_, M, A, ed, keys):
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:44px">{tiles}</div>'''
             out[k] = (b, D)
         elif t == 'decisions':
-            D = dur(k, 2.4); it = s['items']; td = align(k, [x['title'] + ' ' + x['why'] for x in it])
+            D = dur(k, 1.8); it = s['items']; td = align(k, [x['title'] + ' ' + x['why'] for x in it])
             cards = ''.join(f'''<div class=card style="display:flex;flex-direction:column;{an('up', td[i], .55)}"><div class="num c{i + 1}" style="font-size:54px">{i + 1}</div>
 <div style="font-family:var(--hf);font-weight:var(--hw);font-size:38px;line-height:1.15;text-transform:var(--hc);color:var(--ink);margin:12px 0 14px">{e(x['title'])}</div>
 <div class=lbl style="font-size:25px;font-weight:600">{e(x['why'])}</div><div style="margin-top:auto;padding-top:18px"><span class=chip style="background:var(--acc);color:var(--bg);border:none;margin:0">{e(x['impact'])}</span></div></div>''' for i, x in enumerate(it))
@@ -766,7 +801,7 @@ def scenes(plan, F, S_, M, A, ed, keys):
 <div class=row style="margin-top:50px;gap:70px;align-items:flex-start"><div style="flex:1">{wl}<div style="margin-top:24px">{badges}</div></div>{box}</div>'''
             out[k] = (b, D)
         elif t == 'voices':
-            D = dur(k, 2.2); q = s['quotes']; tq = align(k, [x['text'] for x in q])
+            D = dur(k, 1.8); q = s['quotes']; tq = align(k, [x['text'] for x in q])
             qs = ''.join(f'''<div style="{an('up', tq[i], .6)};margin-bottom:60px"><div class=quote style="font-size:{76 if len(q) == 1 else 58 if len(q) == 2 else 44}px">{e(x['text'])}</div>
 <div class=src style="margin-top:14px">{e(x.get('context') or 'An owner')} &middot; {ist(x['at']).split(',')[0]}</div></div>''' for i, x in enumerate(q))
             b = f'''<div class=k style="{an('fade', .3)}">In their own words</div><div style="margin-top:70px;max-width:1560px">{qs}</div>
@@ -787,14 +822,14 @@ def scenes(plan, F, S_, M, A, ed, keys):
             b = f'<div class=row style="gap:70px;align-items:center;height:100%">{txt + vis if v else vis + txt}</div>'
             out[k] = (b, D)
         elif t == 'research':
-            D = dur(k, 3.2); it = s['items']; tr = align(k, [f"{x['source']} {x['title']} {x['finding']}" for x in it])
+            D = dur(k, 3.0); it = s['items']; tr = align(k, [f"{x['source']} {x['title']} {x['finding']}" for x in it])
             cards = ''.join(f'''<div class=card style="padding:30px 34px;display:flex;flex-direction:column;{an('up', tr[i], .6)}">
 <div class=src>{e(x['source'])} &middot; {nice_date(x['date'])}</div><div style="font-family:var(--hf);font-weight:var(--hw);font-size:34px;line-height:1.18;letter-spacing:var(--hl);text-transform:var(--hc);margin:14px 0;color:var(--ink)">{e(x['title'])}</div>
 <div class=lbl style="font-size:24px;font-weight:600">{e(x['finding'])}</div><div style="margin-top:auto;padding-top:18px;border-top:2px solid var(--line);font:700 23px/1.3 var(--bf),Inter;color:var(--acc)">For our owners: {e(x['soWhat'])}</div></div>''' for i, x in enumerate(it))
             b = f'''<div class=k style="{an('fade', .3)}">The week in AI and search &middot; independent sources</div><h2>{kin(s.get('headline') or 'What changed out there, <em>and what it means</em>.', .4)}</h2>
 <div style="display:grid;grid-template-columns:repeat({len(it)},1fr);gap:28px;margin-top:40px;align-items:stretch;height:560px">{cards}</div>'''
             out[k] = (b, D)
-            k = 'e_apply'; D = dur(k, 2.4); names = ed.get('leadNames') or {}
+            k = 'e_apply'; D = dur(k, 1.8); names = ed.get('leadNames') or {}
             ta = align(k, [x['use'] for x in it])
             def chips(x, t0):
                 ls = [names.get(l, 'An owner') for l in x.get('leads') or []]
@@ -811,7 +846,7 @@ def scenes(plan, F, S_, M, A, ed, keys):
 <div style="margin-top:38px">{rows}</div>'''
             out[k] = (b, D)
         elif t == 'upgrades':
-            D = dur(k, 2.4); it = s.get('items') or []; lr = s['learned']; g = ed.get('tally') or {}
+            D = dur(k, 1.8); it = s.get('items') or []; lr = s['learned']; g = ed.get('tally') or {}
             tu = align(k, [x['text'] for x in it] + [lr['t'], lr['do']] + (['since editions began learned replies findings cards'] if g else []))
             tally = (f'<div class=k style="font-size:18px;margin-top:34px;{an("fade", tu[-1], .4)}">Getting stronger, since edition {g['from']}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">'
                      + ''.join(f'<div class=card style="padding:16px 20px;{an("pop", tu[-1] + .15 * j, .5)}"><div class="num c{j + 1}" style="font-size:56px">{cnt(n, tu[-1] + .15 * j + .1, .8)}</div><div class=lbl style="font-size:19px">{l}</div></div>'
@@ -865,16 +900,15 @@ def scenes(plan, F, S_, M, A, ed, keys):
 <div class=row style="margin-top:44px;gap:56px;align-items:flex-start"><div style="flex:1">{li}</div>{vis}</div>'''
             out[k] = (b, D)
 
-    k = 'e_close'; D = dur(k, 3.4)
-    line = plan.get('closing') or plan['headline']
-    b = f'''<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 160px">
-<div class=k style="{an('fade', .3)}">Edition {ed['no']} &middot; {e(ed['weekday'])}</div>
-<h1 style="font-size:96px">{kin(line, .3, .06)}</h1>
-<div style="font:800 30px var(--bf),Inter;letter-spacing:10px;color:var(--muted);margin-top:60px;{an('fade', LEAD + T[k]['dur'] + .2, .8)}">INDI IT SOLUTIONS</div>
-<div class=note style="font-size:26px;margin-top:10px;{an('fade', LEAD + T[k]['dur'] + .5, .8)}">From Manav's office &middot; a new edition every morning</div></div>'''
-    out[k] = (b, D)
-    tot = len(keys)
-    return {kk: (vbase(kk, b, D, ed, keys.index(kk), tot), D) for kk, (b, D) in out.items()}
+    for k, line in (('e_close', 'Next: <em>Part 2, insights and research</em>'), ('e_close2', plan.get('closing') or plan['headline'])):
+        D = dur(k, 2.6)
+        b = f'''<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 160px">
+<div class=k style="{an('fade', .2)}">Edition {ed['no']} &middot; {e(ed['weekday'])}</div>
+<h1 style="font-size:96px">{kin(line, .25, .05)}</h1>
+<div style="font:800 30px var(--bf),Inter;letter-spacing:10px;color:var(--muted);margin-top:60px;{an('fade', LEAD + T[k]['dur'] + .1, .6)}">INDI IT SOLUTIONS &middot; INSIDE SALES</div>
+<div class=note style="font-size:26px;margin-top:10px;{an('fade', LEAD + T[k]['dur'] + .3, .6)}">A new edition every morning</div></div>'''
+        out[k] = (b, D)
+    return {kk: (vbase(kk, b, D, ed), D) for kk, (b, D) in out.items() if kk in keys}
 
 
 # ---------------------------------------------------------------- PDF pages
@@ -1040,5 +1074,5 @@ def pages(plan, F, S_, M, A, ed):
             vis = topic_visual(s['id'], kind, A, 700, 460, 0, anim=False)
             P.append((k, page(f'''<div class=k>{kick}</div><h2>{headl}</h2><div class=row style="margin-top:36px;gap:46px;align-items:flex-start"><div style="flex:1">{''.join(f'<div class=li><i>&#10003;</i>{e(p)}</div>' for p in pts)}</div>{vis}</div>''')))
     secs = ed.get('sections') or {}
-    lab = lambda k: (f'Part {secs[k][0]} of {secs[k][1]} &middot; {e(secs[k][2])}' if k in secs else f'Edition {ed["no"]}')
+    lab = lambda k: ((e(secs[k][3]) + ' &middot; ' if len(secs[k]) > 3 else '') + f'{secs[k][0]} of {secs[k][1]} &middot; {e(secs[k][2])}' if k in secs else f'Edition {ed["no"]}')
     return [(k, h.replace('@@SEC@@', lab(k))) for k, h in P]
