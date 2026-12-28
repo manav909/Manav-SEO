@@ -1291,7 +1291,10 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         if (ed) {
           const list = (x: any, n: number, w: number) => (Array.isArray(x) ? x : []).slice(0, n).map((v: any) => clip(v, w));
           const rec = { no: Number(ed.no) || 0, date: clip(ed.date, 12), at: nowIso(), theme: clip(ed.theme, 24), segs: list(ed.segs, 24, 48), stories: list(ed.stories, 3, 12),
-            insights: list(ed.insights, 8, 32), spot: url(ed.spot), asks: list(ed.asks, 12, 32), headline: clip(ed.headline, 160) };
+            insights: list(ed.insights, 8, 32), spot: url(ed.spot), asks: list(ed.asks, 12, 32), headline: clip(ed.headline, 160),
+            /* what the edition brought in and put to work, so the next ones never repeat a source or a learned reply and the running tally stays true */
+            mood: clip(ed.mood, 24), research: list(ed.research, 3, 300), learned: clip(ed.learned, 64), applied: Math.max(0, Number(ed.applied) || 0),
+            findings: Math.max(0, Number(ed.findings) || (Array.isArray(ed.research) ? Math.min(3, ed.research.length) : 0)) };
           meta.leaderReport.edition = { no: rec.no, theme: rec.theme, segs: rec.segs, headline: rec.headline };
           meta.leaderEditions = [...(Array.isArray(meta.leaderEditions) ? meta.leaderEditions : []).filter((x: Json) => x.date !== rec.date), rec].slice(-20);
           for (const a of (Array.isArray(meta.leaderAsks) ? meta.leaderAsks : [])) if (a.status === "open" && rec.asks.includes(a.id)) { a.status = "done"; a.doneAt = nowIso(); a.edition = rec.no; a.date = rec.date; }
@@ -1299,6 +1302,19 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
         newReport = true;
       }
       if (Array.isArray(data.meta.res)) meta.res = data.meta.res.slice(0, 40).map((r: any) => ({ g: clip(r.g, 60), t: clip(r.t, 160), kind: clip(r.kind, 10), msg: clip(r.msg, 300), en: clip(r.en, 400), msgEn: clip(r.msgEn, 300), u: /^https:\/\//.test(String(r.u || "")) ? clip(r.u, 400) : "", w: clip(r.w, 400) }));
+      /* fill in fields of a saved edition that an older build did not send (same date; only empty fields are filled) */
+      if (data.meta.leaderEditionPatch && typeof data.meta.leaderEditionPatch === "object") {
+        const pt = data.meta.leaderEditionPatch, recs = Array.isArray(meta.leaderEditions) ? meta.leaderEditions : [];
+        const rec = recs.find((x: Json) => x.date === clip(pt.date, 12));
+        if (rec) {
+          if (!rec.mood && pt.mood) rec.mood = clip(pt.mood, 24);
+          if (!rec.learned && pt.learned) rec.learned = clip(pt.learned, 64);
+          if (!rec.applied && pt.applied) rec.applied = Math.max(0, Number(pt.applied) || 0);
+          if (!rec.findings && pt.findings) rec.findings = Math.max(0, Number(pt.findings) || 0);
+          if (!(rec.research || []).length && Array.isArray(pt.research)) rec.research = pt.research.slice(0, 3).map((v: any) => clip(v, 300));
+          meta.leaderEditions = recs;
+        }
+      }
       if (Array.isArray(data.meta.scen)) {
         const byK = new Map<string, Json>((meta.scen || []).map((s: Json) => [s.id, s]));
         for (const s of data.meta.scen.slice(0, 20)) if (s && s.id) byK.set(clip(s.id, 60), { ...s, at: nowIso() });

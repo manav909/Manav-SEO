@@ -213,9 +213,9 @@ def build():
             notes.setdefault(lid, []).append(f"{x['source']}, {nice(x['date'])}: {x['use']}")
     research_notes = [{'id': lid, 'note': no_dash('From this week\'s research (leadership edition ' + str(ctx['no']) + '). ' + ' | '.join(v))[:1100]} for lid, v in notes.items()]
     learned_today = any((sg.get('learned') or {}).get('id') for sg in P['segments'] if sg['type'] == 'upgrades')
-    past = [x for x in ctx['editions'] if x.get('learned') or x.get('research')]
+    past = [x for x in ctx['editions'] if x.get('learned') or x.get('research') or x.get('findings')]
     ed['tally'] = {'from': (past[0]['no'] if past else ctx['no']), 'skills': sum(1 for x in past if x.get('learned')) + int(learned_today),
-                   'findings': sum(len(x.get('research') or []) for x in past) + len(res_items), 'cards': sum(int(x.get('applied') or 0) for x in past) + len(notes)}
+                   'findings': sum(max(len(x.get('research') or []), int(x.get('findings') or 0)) for x in past) + len(res_items), 'cards': sum(int(x.get('applied') or 0) for x in past) + len(notes)}
     A = assets(rep, S, topics)
     A.update(edition_assets(F, S, P))
     look.DATE[0] = M['dateShort'].upper()
@@ -262,7 +262,7 @@ def build():
             'stories': [S['stories'][sg.get('n', 1) - 1]['lead'][-4:] for sg in P['segments'] if sg['type'] == 'story'],
             'insights': [sg['id'] for sg in P['segments'] if sg['type'] == 'insight'], 'spot': next((sg['doc'] for sg in P['segments'] if sg['type'] == 'spotlight'), ''),
             'research': [x['url'] for sg in P['segments'] if sg['type'] == 'research' for x in sg.get('items') or []],
-            'learned': learned.get('id', ''), 'applied': len(research_notes), 'asks': sorted({sg['ask'] for sg in P['segments'] if sg.get('ask')})}
+            'learned': learned.get('id', ''), 'applied': len(research_notes), 'findings': len(res_items), 'asks': sorted({sg['ask'] for sg in P['segments'] if sg.get('ask')})}
     res['edition'] = rec_
     res['researchNotes'] = research_notes
     if learned.get('id'): res['learnedScenario'] = {k: learned[k] for k in ('id', 'k', 't', 'mean', 'do', 'en', 'es') if learned.get(k)}
