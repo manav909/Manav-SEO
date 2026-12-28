@@ -1356,7 +1356,7 @@ export async function deskTaskGet(req: VercelRequest, res: VercelResponse, db: D
       /* The daily report for leadership (Manav, 19 Dec 2026: "make it happen for my boss video as well. Daily once atleast in the morning") */
       if (data.meta.leaderReport && typeof data.meta.leaderReport === "object") {
         const r = data.meta.leaderReport, url = (u: any) => (/^https:\/\/seoseason\.com\/m\//.test(String(u || "")) ? clip(u, 300) : "");
-        meta.leaderReport = { at: nowIso(), dataAt: clip(r.dataAt, 40), pdf: url(r.pdf), video: url(r.video), videoWa: url(r.videoWa), minutes: clip(r.minutes, 10), pages: Number(r.pages) || 0, summary: (Array.isArray(r.summary) ? r.summary : []).slice(0, 8).map((x: any) => clip(x, 200)), msg: clip(r.msg, 600) };
+        meta.leaderReport = { at: nowIso(), dataAt: clip(r.dataAt, 40), pdf: url(r.pdf), video: url(r.video), videoWa: url(r.videoWa), minutes: clip(r.minutes, 10), video2: url(r.video2), videoWa2: url(r.videoWa2), minutes2: clip(r.minutes2, 10), pages: Number(r.pages) || 0, summary: (Array.isArray(r.summary) ? r.summary : []).slice(0, 8).map((x: any) => clip(x, 200)), msg: clip(r.msg, 600) };
         const ed = r.edition && typeof r.edition === "object" ? r.edition : null;
         if (ed) {
           const list = (x: any, n: number, w: number) => (Array.isArray(x) ? x : []).slice(0, n).map((v: any) => clip(v, w));

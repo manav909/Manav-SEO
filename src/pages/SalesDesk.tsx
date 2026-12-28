@@ -384,8 +384,15 @@ function LeaderReport({ r, say, asks, reload }: { r: any; say: (m: string) => vo
       <p className="hint" style={{ margin: '4px 0 6px' }}>{r.edition?.headline ? r.edition.headline.replace(/<[^>]+>/g, '') : 'A new edition every morning from the live desk: what moved, patterns, client stories and fresh material.'}</p>
       {Array.isArray(r.summary) && r.summary.length > 0 && <ul className="sd-ol" style={{ margin: '0 0 8px' }}>{r.summary.map((x: string, k: number) => <li key={k}>{x}</li>)}</ul>}
       <Row u={r.pdf} t="Status report (PDF)" s={(r.pages ? r.pages + ' pages, ' : '') + 'landscape'} />
-      <Row u={r.videoWa} t="Video for WhatsApp" s={(r.minutes ? r.minutes + ', ' : '') + 'under 16 MB, sends as a normal video'} />
-      <Row u={r.video} t="Video, full HD" s="For a laptop, TV or meeting screen" />
+      {r.video2 ? <>
+        <Row u={r.videoWa} t="Part 1: Leads and status (WhatsApp video)" s={(r.minutes ? r.minutes + ', ' : '') + 'where every lead stands, the scorecard and what leadership can decide'} />
+        <Row u={r.videoWa2} t="Part 2: Insights and research (WhatsApp video)" s={(r.minutes2 ? r.minutes2 + ', ' : '') + 'patterns, the week in AI and search, and how the system got stronger'} />
+        <Row u={r.video} t="Part 1, full HD" s="For a laptop, TV or meeting screen" />
+        <Row u={r.video2} t="Part 2, full HD" s="For a laptop, TV or meeting screen" />
+      </> : <>
+        <Row u={r.videoWa} t="Video for WhatsApp" s={(r.minutes ? r.minutes + ', ' : '') + 'under 16 MB, sends as a normal video'} />
+        <Row u={r.video} t="Video, full HD" s="For a laptop, TV or meeting screen" />
+      </>}
       {r.msg && <p className="hint" style={{ marginTop: 8 }}>Message to send with it: {r.msg}</p>}
       {reload && <LeaderAsks asks={asks || []} say={say} reload={reload} />}
     </div>
