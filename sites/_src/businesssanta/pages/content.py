@@ -3141,3 +3141,25 @@ DENTAL_PROOF = ("<p>Manningtree Dental Practice is a general and implant practic
 _dnp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-dentists")
 assert "res" not in _dnp
 _dnp["res"] = {"head": "Real results <span class=\"ac\">for a dental practice</span>", "after": DENTAL_PROOF, "sub": True}
+
+# 29 Dec 2026 (Business Santa daily, cloud, Normal mode from notes/manav-20261229-use-spare-allowance). insight-BS-20261222-1
+# and council-202653 point 3 (one held body change per run until the 5 industry pages carry a client proof block: roofers
+# 22 Dec, salons 23 Dec, dentists 24 Dec, plumbers today). /seo-for-plumbers showed the HVAC and remodeling cards with the
+# generic sample line; it now explains that no plumbing story exists yet and shows the closest real one, Hays HVAC in Durham
+# (results.json "us-hvac-durham": live Google US check 14 Nov 2026, November 2025 report, client's own words with month).
+# Body only: title, H1, description and first answer unchanged (bs-ranking-reset-20261215).
+PLUMB_PROOF = ("<p>We do not have a plumbing client story to show yet, so here is the closest one: Hays HVAC, a home services company "
+  "that has served Durham, North Carolina and the Triangle since 1996 with repairs, installs and maintenance plans. "
+  "Plumbing calls are won the same way HVAC calls are: a page for each service in your city, plain answers to the cost questions "
+  "people ask before they call, and a site Google and AI answers can read.</p>"
+  "<div class=\"tiles\" data-track=\"plumb-proof\"><div><b>#2</b><span>on Google US for \"hvac company durham nc\" (14 Nov 2026)</span></div>"
+  "<div><b>#5</b><span>for \"ac repair cost durham nc\" with a blog page (14 Nov 2026)</span></div>"
+  "<div><b>54.2K</b><span>Google impressions (November 2025 report)</span></div>"
+  "<div><b>Monthly</b><span>links, blogs and page content, renewed month after month</span></div></div>"
+  "<blockquote class=\"qt\">\u201cEverything seems to be going well.\u201d<small>Owner, HVAC company, Durham, NC, USA, May 2026</small></blockquote>"
+  "<p class=\"src\">These are HVAC results from the client's story, each with its date, not plumbing results. Rankings change over time and no one can guarantee them. "
+  "<a href=\"/results/hvac-seo-durham-nc\">Read the full Hays HVAC story</a>, or start with the "
+  "<a href=\"/google-profile-score\">free Google profile check for your plumbing company</a>.</p>")
+_plp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-plumbers")
+assert "res" not in _plp
+_plp["res"] = {"head": "Real results <span class=\"ac\">for a home services company</span>", "after": PLUMB_PROOF, "sub": True}
