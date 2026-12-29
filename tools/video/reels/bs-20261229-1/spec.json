@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_fenrir",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "cinematic",
+ "seed": 45,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "NEW YEAR, MORE REVIEWS",
+   "lines": [
+    "Where is my",
+    "*review link?*"
+   ],
+   "n": "Where is my Google review link? You can grab it in one minute."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "Get it in 1 minute",
+   "items": [
+    "On a computer, search your business",
+    "Read reviews, then Get more reviews",
+    "Copy the link or save the QR code"
+   ],
+   "n": "On a computer, search for your business. Select Read reviews, then Get more reviews. Copy the link, or save the QR code."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "THEN SEND IT",
+   "lines": [
+    "Ask every customer,",
+    "*no rewards*"
+   ],
+   "n": "Send it to every customer after the visit. Never offer a discount for a review. Google does not allow it."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Want a real person to check your profile?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "New year, new reviews. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "WHERE IS MY",
+   "REVIEW LINK?"
+  ],
+  "sub": "Find it on Google in 1 minute",
+  "pal": "sky"
+ }
+}
