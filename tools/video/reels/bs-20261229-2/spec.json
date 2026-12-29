@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_puck",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "lofi",
+ "seed": 46,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "paper",
+   "kicker": "ONE-MINUTE GOOGLE FIX",
+   "lines": [
+    "Is your Google",
+    "*category right?*"
+   ],
+   "n": "Is your Google category right? Google says it affects your local ranking."
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "Fix it in 1 minute",
+   "items": [
+    "Search your business, then Edit profile",
+    "Next to Business category, select Edit",
+    "Pick the most specific one, then Save"
+   ],
+   "n": "Search for your business and select Edit profile. Next to Business category, select Edit. Pick the most specific category, like Nail salon, not just Salon. Then Save."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "DON'T OVERDO IT",
+   "lines": [
+    "A few extras,",
+    "*not one per service*"
+   ],
+   "n": "Add only a few extra categories, not one for every service. Google may ask you to verify again after a change."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Want a real person to check your profile?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Check yours today. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "IS YOUR GOOGLE",
+   "CATEGORY RIGHT?"
+  ],
+  "sub": "Pick the most specific one",
+  "pal": "yellow"
+ }
+}
