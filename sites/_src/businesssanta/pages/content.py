@@ -3163,3 +3163,26 @@ PLUMB_PROOF = ("<p>We do not have a plumbing client story to show yet, so here i
 _plp = next(_i for _i in INDUSTRIES if _i["slug"] == "seo-for-plumbers")
 assert "res" not in _plp
 _plp["res"] = {"head": "Real results <span class=\"ac\">for a home services company</span>", "after": PLUMB_PROOF, "sub": True}
+
+# 30 Dec 2026 (Business Santa daily, cloud, Normal mode). Waiting list of insight-BS-20261222-1, insight-BS-20261229-2 and
+# insight-BS-20261230-2 (one body-only item a run before the January 2027 core update starts): the HVAC proof block was already
+# live (HVAC_PROOF, res on /seo-for-hvac), so the next item is the law firm local SEO section of notes/bs-climb-plan-20261215 (c),
+# answering "what is law firm local SEO" first, from Google's local ranking help (answer 7091, stored copy of 29 Dec 2026, read
+# 30 Dec 2026). Body only: title, H1, description, first answer and URL unchanged; the lawyer guide parent move still waits.
+LAW_EXTRA = [
+ ("Law firm local SEO: <span class=\"ac\">what it is and what it covers</span>",
+  "<p>Law firm local SEO is the work that gets your firm shown when someone nearby searches for a lawyer, for example "
+  "\"divorce lawyer near me\" or \"personal injury attorney\" plus your city, in the map results and the local results under them. "
+  "Google says it ranks local results on three things: relevance, which is how well a Business Profile matches what someone is searching for; "
+  "distance, which is how far each business is from the person searching; and prominence, which is how well known a business is.</p>"
+  "<div class=\"grid\" data-track=\"law-local\"><div class=\"card\"><h3>Relevance for a law firm</h3><p>A primary category that names your main practice area, "
+  "the practice areas you really handle listed on your profile, and one clear page on your website for each of them, in the words clients use.</p></div>"
+  "<div class=\"card\"><h3>Distance for a law firm</h3><p>You cannot move your office, so make sure the address and hours on Google match your signage exactly. "
+  "If you have more than one office, give each office its own page on your website.</p></div>"
+  "<div class=\"card\"><h3>Prominence for a law firm</h3><p>Reviews that clients leave in their own words, your firm described the same way on legal directories, "
+  "and mentions and links from local organizations and news sites.</p></div></div>"
+  "<p>Google also says there is no way to request or pay for a better local ranking. For how attorneys and individual lawyers should set up their own profiles, "
+  "see <a href=\"/guides/google-business-profile-for-lawyers\">Google Business Profile for lawyers</a>, or start with a "
+  "<a href=\"/google-profile-score\">free Google profile check for your law firm</a>.</p>"
+  f'<p class="src">Source: <a href="{GOOGLE_LOCAL[0]}" rel="noopener">Google Business Profile Help: Tips to improve your local ranking on Google</a>, read December 30, 2026.</p>'),
+]

@@ -6,10 +6,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guide_img
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content import BLOG
+from content import LAW_EXTRA
 from content import SITE, TODAY, INDUSTRIES, HUB, AI_PAGE, ADS_PAGE, GUIDES, GOOGLE_LOCAL, ROOF_EXTRA, ROOF_GUIDES, DENT_EXTRA, DENT_GUIDES, SALON_EXTRA, SALON_GUIDES, PLUMB_EXTRA, PLUMB_GUIDES, HVAC_EXTRA, REST_GUIDES, RETAIL_GUIDES, HOLIDAY_HUB, HOLIDAY_GUIDES, GOOGLE_SPECIAL
 # Topic clusters: an industry page plus its supporting guides. Add a new cluster here.
 CLUSTER_GUIDES = ROOF_GUIDES + DENT_GUIDES + SALON_GUIDES + PLUMB_GUIDES + REST_GUIDES + RETAIL_GUIDES
-EXTRAS = {"seo-for-roofers": ROOF_EXTRA, "seo-for-dentists": DENT_EXTRA, "seo-for-salons-and-spas": SALON_EXTRA, "seo-for-plumbers": PLUMB_EXTRA, "seo-for-hvac": HVAC_EXTRA}
+EXTRAS = {"seo-for-law-firms": LAW_EXTRA, "seo-for-roofers": ROOF_EXTRA, "seo-for-dentists": DENT_EXTRA, "seo-for-salons-and-spas": SALON_EXTRA, "seo-for-plumbers": PLUMB_EXTRA, "seo-for-hvac": HVAC_EXTRA}
 ALLG = GUIDES + CLUSTER_GUIDES + HOLIDAY_GUIDES
 XH = "/" + HOLIDAY_HUB["slug"]
 RES_FOR = {"plumbing": ["us-hvac-durham", "us-remodeling-group"], "roofing": ["us-remodeling-group", "us-hvac-durham"], "hvac": ["us-hvac-durham"], "salon": ["us-barbershop-la", "us-headshot-photographer"], "dental": ["uk-dental-practice", "us-hvac-durham"]}
