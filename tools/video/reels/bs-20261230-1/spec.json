@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_heart",
+ "lang": "en-us",
+ "speed": 1.06,
+ "beat": "pluck",
+ "seed": 47,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "SUSPENDED OVER THE HOLIDAYS?",
+   "lines": [
+    "Google suspended",
+    "*my profile. Now what?*"
+   ],
+   "n": "Google suspended my Business Profile. Now what? Fix it, then appeal once."
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "What Google says to do",
+   "items": [
+    "Check it against Google's rules",
+    "Have proof: license, registration or utility bill",
+    "Appeal once in the appeals tool"
+   ],
+   "n": "Check your profile against Google's guidelines. Have proof ready, like a business license or a utility bill, with the same name and address. Then appeal in Google's appeals tool."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "TWO THINGS NOT TO DO",
+   "lines": [
+    "No second profile.",
+    "*One appeal only.*"
+   ],
+   "n": "Don't make a new profile for the same business. And Google says appeals can only be submitted once."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Every step, in plain words",
+   "offer": "Free guide: suspended Google profile",
+   "url": "businesssanta.com",
+   "n": "Every step is in our free guide. Save this."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "GOOGLE SUSPENDED",
+   "MY PROFILE. NOW WHAT?"
+  ],
+  "sub": "What Google says to do next",
+  "pal": "navy"
+ }
+}
