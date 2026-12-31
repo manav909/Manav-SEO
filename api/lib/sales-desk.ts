@@ -17,6 +17,7 @@
 
 import { invoicePdf } from "./invoice-pdf.js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { createClient } from "@supabase/supabase-js";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { AuthResult } from "./auth.js";
 import webpush from "web-push";
@@ -1026,24 +1027,47 @@ async function readBody(req: VercelRequest): Promise<Buffer> {
    says store: "s". Older files still in bd_settings parts are read from there until moveMediaToStorage moves them; the
    link (seoseason.com/m/<name>) never changes. */
 const MEDIA_BUCKET = "desk-media";
+/* The bucket is private, so Storage is used only with a key that has the service role (it passes Storage's row rules);
+   the env names differ across this project, so the first key whose role is service_role (or a new sb_secret_ key) wins.
+   With no such key the site keeps the old database parts, so an upload never fails over where bytes are kept. */
+function keyRole(k: string): string {
+  if (k.startsWith("sb_secret_")) return "service_role";
+  try { return String(JSON.parse(Buffer.from(String(k.split(".")[1] || ""), "base64url").toString("utf8")).role || ""); } catch { return ""; }
+}
+let mediaStoreDb: any = undefined;
+function storageDb(): any {
+  if (mediaStoreDb !== undefined) return mediaStoreDb;
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
+  const key = [process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_KEY].find((k) => k && keyRole(k) === "service_role");
+  mediaStoreDb = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+  return mediaStoreDb;
+}
+export function mediaStoreInfo(): Json {
+  return { storage: !!storageDb(), keys: ["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_KEY"].map((n) => ({ name: n, set: !!process.env[n], role: process.env[n] ? keyRole(String(process.env[n])) : "" })) };
+}
 let mediaBucketOk = false;
-async function ensureMediaBucket(db: Db): Promise<void> {
+async function ensureMediaBucket(): Promise<void> {
   if (mediaBucketOk) return;
-  const { data } = await db.storage.getBucket(MEDIA_BUCKET);
+  const sdb = storageDb(); if (!sdb) throw new Error("No service-role key for Storage");
+  const { data } = await sdb.storage.getBucket(MEDIA_BUCKET);
   if (!data) {
-    const { error } = await db.storage.createBucket(MEDIA_BUCKET, { public: false });
+    const { error } = await sdb.storage.createBucket(MEDIA_BUCKET, { public: false });
     if (error && !/already exists|duplicate/i.test(String(error.message))) throw new Error("Storage bucket: " + error.message);
   }
   mediaBucketOk = true;
 }
-async function putBlock(db: Db, name: string, i: number, buf: Buffer): Promise<void> {
-  await ensureMediaBucket(db);
-  const { error } = await db.storage.from(MEDIA_BUCKET).upload(name + "/" + i, buf, { contentType: "application/octet-stream", upsert: true });
+/* Writes one block where new files go (Storage when it is available, else the database) and says which. */
+async function putBlock(db: Db, name: string, i: number, buf: Buffer, where: "s" | "db"): Promise<void> {
+  if (where === "db") return writeKey(db, "idesk_m_" + name + "_" + i, { b: buf.toString("base64") });
+  await ensureMediaBucket();
+  const { error } = await storageDb().storage.from(MEDIA_BUCKET).upload(name + "/" + i, buf, { contentType: "application/octet-stream", upsert: true });
   if (error) throw new Error("Storage upload: " + error.message);
 }
+const newFileStore = (): "s" | "db" => (storageDb() ? "s" : "db");
 async function getBlock(db: Db, name: string, meta: Json, i: number): Promise<Buffer | null> {
   if (meta.store === "s") {
-    const { data, error } = await db.storage.from(MEDIA_BUCKET).download(name + "/" + i);
+    const sdb = storageDb(); if (!sdb) return null;
+    const { data, error } = await sdb.storage.from(MEDIA_BUCKET).download(name + "/" + i);
     return error || !data ? null : Buffer.from(await data.arrayBuffer());
   }
   const p = await readKey(db, "idesk_m_" + name + "_" + i);
@@ -1063,6 +1087,7 @@ async function readMediaRange(db: Db, name: string, meta: Json, a: number, b: nu
    copy every block, check each copy's size, point the record at Storage, and only then delete the database parts, so a
    file is readable at every moment and never lost if a run stops halfway. */
 export async function moveMediaToStorage(db: Db, budgetMs: number): Promise<Json> {
+  if (!storageDb()) return { moved: [], failed: [], left: null, ...mediaStoreInfo(), why: "No service-role key for Storage on this deployment" };
   const t0 = Date.now(), keys: string[] = [];
   for (let from = 0; from < 20000; from += 1000) {
     const { data, error } = await db.from("bd_settings").select("key").like("key", "idesk_m_%").range(from, from + 999);
@@ -1085,7 +1110,7 @@ export async function moveMediaToStorage(db: Db, budgetMs: number): Promise<Json
           const p = await readKey(db, k);
           if (!p || !p.b) throw new Error("part " + (i + j) + " missing in the database");
           const buf = Buffer.from(p.b, "base64");
-          await putBlock(db, f.name, i + j, buf);
+          await putBlock(db, f.name, i + j, buf, "s");
           const back = await getBlock(db, f.name, { store: "s" }, i + j);
           if (!back || back.length !== buf.length) throw new Error("Storage copy of part " + (i + j) + " did not match");
         }));
@@ -1098,7 +1123,7 @@ export async function moveMediaToStorage(db: Db, budgetMs: number): Promise<Json
       moved.push(f.name);
     } catch (e: any) { failed.push({ name: f.name, why: String(e?.message || e) }); }
   }
-  return { moved, failed, left: todo.length - moved.length };
+  return { moved, failed, left: todo.length - moved.length, ...mediaStoreInfo() };
 }
 /* Upload: one request for files under 4.3 MB. Larger files (long walkthrough videos) come in chunks, because Vercel caps a
    request at 4.5 MB: ?total=<bytes>&off=<byte offset>[&name=<from the first chunk>]; every chunk but the last is a whole
@@ -1121,10 +1146,12 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse, db: 
   if (off === 0) name = createHash("sha256").update(tok + Date.now() + Math.random() + total).digest("hex").slice(0, 24) + "." + ext;
   else if (!new RegExp("^[a-f0-9]{24}\\." + ext + "$").test(name)) return res.status(200).json({ error: "name from the first chunk is needed" });
   const first = off / MEDIA_PART, n = Math.ceil(body.length / MEDIA_PART);
-  await Promise.all(Array.from({ length: n }, (_, i) => putBlock(db, name, first + i, body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART))));
+  /* every chunk of one file goes to the same place: a later chunk follows where block 0 went */
+  const where: "s" | "db" = off === 0 ? newFileStore() : ((await readKey(db, "idesk_m_" + name + "_0")) ? "db" : "s");
+  await Promise.all(Array.from({ length: n }, (_, i) => putBlock(db, name, first + i, body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART), where)));
   if (!last) return res.status(200).json({ ok: true, name, next: off + body.length });
   const parts = Math.ceil(total / MEDIA_PART);
-  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: total, parts, store: "s", at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: total, parts, ...(where === "s" ? { store: "s" } : {}), at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
   return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: total, parts });
 }
 /* Vercel also caps a response at 4.5 MB, so a large file is only ever sent in byte ranges of up to MEDIA_SLICE (video
@@ -1203,8 +1230,9 @@ async function ourPdfPages(db: Db, url: string): Promise<number | null> {
 async function storeMediaBuf(db: Db, buf: Buffer, ext: string, title: string, leadId: string): Promise<string> {
   const name = createHash("sha256").update(title + Date.now() + Math.random()).digest("hex").slice(0, 24) + "." + ext;
   const parts = Math.ceil(buf.length / MEDIA_PART);
-  await Promise.all(Array.from({ length: parts }, (_, i) => putBlock(db, name, i, buf.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART))));
-  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: buf.length, parts, store: "s", at: nowIso(), lead: leadId, title: clip(title, 160) });
+  const where = newFileStore();
+  await Promise.all(Array.from({ length: parts }, (_, i) => putBlock(db, name, i, buf.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART), where)));
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: buf.length, parts, ...(where === "s" ? { store: "s" } : {}), at: nowIso(), lead: leadId, title: clip(title, 160) });
   return "https://seoseason.com/m/" + name;
 }
 function payLine(cfg: Json): string {
