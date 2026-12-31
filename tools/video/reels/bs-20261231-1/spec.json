@@ -1,0 +1,58 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_michael",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "upbeat",
+ "seed": 48,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "paper",
+   "kicker": "WHAT DO I DO? 4 DAYS",
+   "lines": [
+    "Google emailed me",
+    "*about an edit*"
+   ],
+   "n": "Google emailed me about an edit to my profile. What now?"
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "What Google says",
+   "items": [
+    "Someone suggested a change to your profile",
+    "You have 4 days to accept or reject it",
+    "No answer? Google may publish it"
+   ],
+   "n": "Someone suggested a change to your profile. You have four days to accept or reject it. No answer? Google may publish it, if public info, like your website, backs it up."
+  },
+  {
+   "f": "poster",
+   "pal": "navy",
+   "kicker": "SPOT GOOGLE'S CHANGES",
+   "lines": [
+    "Blue text means",
+    "*Google changed it*"
+   ],
+   "n": "Blue text in your profile shows what Google changed. If it's wrong, fix it."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Not sure what changed?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Not sure what changed? Get a free profile check. Follow for more Google fixes."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "GOOGLE EMAILED ME",
+   "ABOUT AN EDIT. NOW WHAT?"
+  ],
+  "sub": "You have 4 days to answer",
+  "pal": "sky"
+ }
+}
