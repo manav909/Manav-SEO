@@ -3186,3 +3186,29 @@ LAW_EXTRA = [
   "<a href=\"/google-profile-score\">free Google profile check for your law firm</a>.</p>"
   f'<p class="src">Source: <a href="{GOOGLE_LOCAL[0]}" rel="noopener">Google Business Profile Help: Tips to improve your local ranking on Google</a>, read December 30, 2026.</p>'),
 ]
+
+# 31 Dec 2026 (Business Santa daily, cloud, Normal mode). Next item of the waiting list (insight-BS-20261222-1, insight-BS-20261229-2,
+# insight-BS-20261230-2): the emergency plumber upgrade. Body only, on /guides/emergency-plumber-seo: the winter section said to set
+# Thanksgiving, Christmas and New Year hours, which is past from 1 Jan, so it now covers the January and February freeze weeks and the
+# next two US holidays (Martin Luther King Jr. Day, Mon Jan 18, 2027; Presidents' Day, Mon Feb 15, 2027), with Google's own rules for
+# special hours and 24 hour main hours (Google Business Profile Help 15300403 'Edit your business hours', stored copy of 21 Dec 2026,
+# read 31 Dec 2026), plus the closest real result (Hays HVAC, results.json "us-hvac-durham"). Title, H1, description, first answer,
+# list, FAQs and URL unchanged (page section last changed 25 Nov 2026, so the 14 day rule is met).
+GOOGLE_HOURS = ("https://support.google.com/business/answer/15300403?hl=en", "Google Business Profile Help: Edit your business hours")
+_ep = _g23("guides/emergency-plumber-seo")
+_ep["pre"] = [("January and February are <span class=\"ac\">emergency season</span>",
+  "<p>The holidays are over, but the coldest weeks are still ahead. Frozen and burst pipes, no heat and no hot water come in at night and on weekends, "
+  "and the plumber who shows as open and answers gets the job. Three things to check this week:</p>"
+  "<div class=\"grid\" data-track=\"ep-winter\"><div class=\"card\"><h3>Main hours that tell the truth</h3><p>If you really answer around the clock, "
+  "set each day to Open 24 hours in your Business Profile hours. Google's steps: for each day your business is open, select Opens at, then 24 hours, then Save. "
+  "If you only take emergency calls after hours, keep your normal hours and say so in your profile description and on your website.</p></div>"
+  "<div class=\"card\"><h3>Special hours for the next two holidays</h3><p>Google says special hours are for unusual hours such as holidays or special events. "
+  "Set them now for Martin Luther King Jr. Day (Monday, January 18, 2027) and Presidents' Day (Monday, February 15, 2027), so Google shows you open, "
+  "or closed, on the days you really are.</p></div>"
+  "<div class=\"card\"><h3>A frozen pipes section on your emergency page</h3><p>Name the problems people search for, such as a frozen pipe, a burst pipe or no hot water, "
+  "say what to do while waiting (where the main shutoff valve is), and put your number in big type at the top.</p></div></div>"
+  "<p>We do not have a plumbing client story yet. The closest real one is a home services company: "
+  "<a href=\"/results/hvac-seo-durham-nc\">Hays HVAC in Durham, NC</a>, #2 on Google US for \"hvac company durham nc\" in a live check on November 14, 2026. "
+  "For the full cold weather plan see <a href=\"/guides/winter-plumbing-and-heating-leads\">winter plumbing and heating leads</a>, "
+  "or start with a <a href=\"/google-profile-score\">free Google profile check</a>.</p>"
+  f'<p class="src">Source: <a href="{GOOGLE_HOURS[0]}" rel="noopener">{GOOGLE_HOURS[1]}</a>, read December 31, 2026. Rankings change over time and no one can guarantee them.</p>')]
