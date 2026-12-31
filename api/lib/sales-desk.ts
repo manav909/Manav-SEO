@@ -682,6 +682,10 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
     if (!who.owner) return res.status(200).json({ error: "Only the owner can see every file" });
     return res.status(200).json({ ok: true, ...(await allFiles(db)) });
   }
+  if (action === "desk_media_move") {
+    if (!who.owner) return res.status(200).json({ error: "Only the owner can move files" });
+    return res.status(200).json({ ok: true, ...(await moveMediaToStorage(db, 35_000)) });
+  }
   if (action === "desk_trash") {
     if (!who.owner) return res.status(200).json({ error: "Only the owner can see deleted items" });
     const { data, error } = await db.from("bd_settings").select("key,value").like("key", TRASH_PREFIX + "%").limit(500);
@@ -1004,7 +1008,7 @@ export async function deskPost(req: VercelRequest, res: VercelResponse, r: AuthR
 
 /* ── GET actions for the WhatsApp coach task (token, web-fetch) ───── */
 /* ── Lead media (personal videos, pictures, PDFs made for one lead): kept privately in this site's own
-   database (bd_settings, split into parts), uploaded by the desk task with its token, served here at
+   Supabase Storage (bucket desk-media, split into parts; older files in bd_settings parts), uploaded by the desk task with its token, served here at
    seoseason.com/m/<random>.<ext> with range support so phones can play video and the desk can share it
    as a file. Nothing is public anywhere else, and the CDN caches each file after the first view. ── */
 const MEDIA_TYPES: Record<string, string> = { mp4: "video/mp4", png: "image/png", jpg: "image/jpeg", pdf: "application/pdf" };
@@ -1016,6 +1020,85 @@ async function readBody(req: VercelRequest): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const c of req as any) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
   return Buffer.concat(chunks);
+}
+/* Where the bytes live (31 Dec 2026). The database filled up (1.3 GB of video in bd_settings) and stopped the whole site,
+   so file bytes now go to a private Supabase Storage bucket, in the same MEDIA_PART blocks (<name>/<n>), and the record
+   says store: "s". Older files still in bd_settings parts are read from there until moveMediaToStorage moves them; the
+   link (seoseason.com/m/<name>) never changes. */
+const MEDIA_BUCKET = "desk-media";
+let mediaBucketOk = false;
+async function ensureMediaBucket(db: Db): Promise<void> {
+  if (mediaBucketOk) return;
+  const { data } = await db.storage.getBucket(MEDIA_BUCKET);
+  if (!data) {
+    const { error } = await db.storage.createBucket(MEDIA_BUCKET, { public: false });
+    if (error && !/already exists|duplicate/i.test(String(error.message))) throw new Error("Storage bucket: " + error.message);
+  }
+  mediaBucketOk = true;
+}
+async function putBlock(db: Db, name: string, i: number, buf: Buffer): Promise<void> {
+  await ensureMediaBucket(db);
+  const { error } = await db.storage.from(MEDIA_BUCKET).upload(name + "/" + i, buf, { contentType: "application/octet-stream", upsert: true });
+  if (error) throw new Error("Storage upload: " + error.message);
+}
+async function getBlock(db: Db, name: string, meta: Json, i: number): Promise<Buffer | null> {
+  if (meta.store === "s") {
+    const { data, error } = await db.storage.from(MEDIA_BUCKET).download(name + "/" + i);
+    return error || !data ? null : Buffer.from(await data.arrayBuffer());
+  }
+  const p = await readKey(db, "idesk_m_" + name + "_" + i);
+  return p && p.b ? Buffer.from(p.b, "base64") : null;
+}
+async function readMediaRange(db: Db, name: string, meta: Json, a: number, b: number): Promise<Buffer | null> {
+  const first = Math.floor(a / MEDIA_PART), lastI = Math.floor(b / MEDIA_PART), bufs: Buffer[] = [];
+  for (let i = first; i <= lastI; i += 8) {
+    const got = await Promise.all(Array.from({ length: Math.min(8, lastI - i + 1) }, (_, k) => getBlock(db, name, meta, i + k)));
+    if (got.some((x) => !x)) return null;
+    bufs.push(...(got as Buffer[]));
+  }
+  const base = first * MEDIA_PART;
+  return Buffer.concat(bufs).subarray(a - base, b - base + 1);
+}
+/* Moves older files from bd_settings parts to Storage, one whole file at a time, within a time budget. Order per file:
+   copy every block, check each copy's size, point the record at Storage, and only then delete the database parts, so a
+   file is readable at every moment and never lost if a run stops halfway. */
+export async function moveMediaToStorage(db: Db, budgetMs: number): Promise<Json> {
+  const t0 = Date.now(), keys: string[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await db.from("bd_settings").select("key").like("key", "idesk_m_%").range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const r of data || []) if (/^idesk_m_[a-f0-9]{24}\.[a-z0-9]+$/.test(r.key)) keys.push(r.key);
+    if (!data || data.length < 1000) break;
+  }
+  const todo: Json[] = [];
+  for (let i = 0; i < keys.length; i += 200) {
+    const { data } = await db.from("bd_settings").select("key,value").in("key", keys.slice(i, i + 200));
+    for (const r of data || []) if (r.value && r.value.parts > 0 && r.value.store !== "s" && !r.value.removedAt) todo.push({ key: r.key, name: r.key.slice(8), meta: r.value });
+  }
+  const moved: string[] = [], failed: Json[] = [];
+  for (const f of todo) {
+    if (Date.now() - t0 > budgetMs) break;
+    try {
+      const partKeys = Array.from({ length: f.meta.parts }, (_, i) => "idesk_m_" + f.name + "_" + i);
+      for (let i = 0; i < f.meta.parts; i += 6) {
+        await Promise.all(partKeys.slice(i, i + 6).map(async (k, j) => {
+          const p = await readKey(db, k);
+          if (!p || !p.b) throw new Error("part " + (i + j) + " missing in the database");
+          const buf = Buffer.from(p.b, "base64");
+          await putBlock(db, f.name, i + j, buf);
+          const back = await getBlock(db, f.name, { store: "s" }, i + j);
+          if (!back || back.length !== buf.length) throw new Error("Storage copy of part " + (i + j) + " did not match");
+        }));
+      }
+      await writeKey(db, f.key, { ...f.meta, store: "s", movedAt: nowIso() });
+      for (let i = 0; i < partKeys.length; i += 100) {
+        const { error } = await db.from("bd_settings").delete().in("key", partKeys.slice(i, i + 100));
+        if (error) throw new Error("deleting database parts: " + error.message);
+      }
+      moved.push(f.name);
+    } catch (e: any) { failed.push({ name: f.name, why: String(e?.message || e) }); }
+  }
+  return { moved, failed, left: todo.length - moved.length };
 }
 /* Upload: one request for files under 4.3 MB. Larger files (long walkthrough videos) come in chunks, because Vercel caps a
    request at 4.5 MB: ?total=<bytes>&off=<byte offset>[&name=<from the first chunk>]; every chunk but the last is a whole
@@ -1038,10 +1121,10 @@ export async function deskMediaPut(req: VercelRequest, res: VercelResponse, db: 
   if (off === 0) name = createHash("sha256").update(tok + Date.now() + Math.random() + total).digest("hex").slice(0, 24) + "." + ext;
   else if (!new RegExp("^[a-f0-9]{24}\\." + ext + "$").test(name)) return res.status(200).json({ error: "name from the first chunk is needed" });
   const first = off / MEDIA_PART, n = Math.ceil(body.length / MEDIA_PART);
-  for (let i = 0; i < n; i++) await writeKey(db, "idesk_m_" + name + "_" + (first + i), { b: body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
+  await Promise.all(Array.from({ length: n }, (_, i) => putBlock(db, name, first + i, body.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART))));
   if (!last) return res.status(200).json({ ok: true, name, next: off + body.length });
   const parts = Math.ceil(total / MEDIA_PART);
-  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: total, parts, at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: total, parts, store: "s", at: nowIso(), lead: String(q.lead || "").replace(/\D/g, "").slice(0, 20), title: clip(q.title, 160) });
   return res.status(200).json({ ok: true, name, url: "https://seoseason.com/m/" + name, bytes: total, parts });
 }
 /* Vercel also caps a response at 4.5 MB, so a large file is only ever sent in byte ranges of up to MEDIA_SLICE (video
@@ -1063,12 +1146,7 @@ export async function deskMediaGet(req: VercelRequest, res: VercelResponse, db: 
   const meta = await readKey(db, "idesk_m_" + n);
   if (!meta || !meta.parts) return res.status(404).send("Not found");
   const size = Number(meta.size) || 0;
-  const readRange = async (a: number, b: number): Promise<Buffer | null> => {
-    const bufs: Buffer[] = [];
-    for (let i = Math.floor(a / MEDIA_PART); i <= Math.floor(b / MEDIA_PART); i++) { const p = await readKey(db, "idesk_m_" + n + "_" + i); if (!p || !p.b) return null; bufs.push(Buffer.from(p.b, "base64")); }
-    const base = Math.floor(a / MEDIA_PART) * MEDIA_PART;
-    return Buffer.concat(bufs).subarray(a - base, b - base + 1);
-  };
+  const readRange = (a: number, b: number) => readMediaRange(db, n, meta, a, b);
   res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   const dl = !!(req.query as any)?.dl;
@@ -1115,9 +1193,8 @@ async function ourPdfPages(db: Db, url: string): Promise<number | null> {
   const m = String(url).match(/^https:\/\/(?:www\.)?seoseason\.com\/m\/([a-f0-9]{24}\.pdf)$/);
   if (!m) return null;
   const meta = await readKey(db, "idesk_m_" + m[1]); if (!meta || !meta.parts) return null;
-  const bufs: Buffer[] = [];
-  for (let i = 0; i < meta.parts; i++) { const p = await readKey(db, "idesk_m_" + m[1] + "_" + i); if (!p || !p.b) return null; bufs.push(Buffer.from(p.b, "base64")); }
-  const txt = Buffer.concat(bufs).toString("latin1");
+  const whole = await readMediaRange(db, m[1], meta, 0, (Number(meta.size) || 1) - 1); if (!whole) return null;
+  const txt = whole.toString("latin1");
   const counts = [...txt.matchAll(/\/Type\s*\/Pages\b[^]*?\/Count\s+(\d+)/g)].map((x) => parseInt(x[1], 10));
   return counts.length ? Math.max(...counts) : (txt.match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
 }
@@ -1126,8 +1203,8 @@ async function ourPdfPages(db: Db, url: string): Promise<number | null> {
 async function storeMediaBuf(db: Db, buf: Buffer, ext: string, title: string, leadId: string): Promise<string> {
   const name = createHash("sha256").update(title + Date.now() + Math.random()).digest("hex").slice(0, 24) + "." + ext;
   const parts = Math.ceil(buf.length / MEDIA_PART);
-  for (let i = 0; i < parts; i++) await writeKey(db, "idesk_m_" + name + "_" + i, { b: buf.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART).toString("base64") });
-  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: buf.length, parts, at: nowIso(), lead: leadId, title: clip(title, 160) });
+  await Promise.all(Array.from({ length: parts }, (_, i) => putBlock(db, name, i, buf.subarray(i * MEDIA_PART, (i + 1) * MEDIA_PART))));
+  await writeKey(db, "idesk_m_" + name, { type: MEDIA_TYPES[ext], size: buf.length, parts, store: "s", at: nowIso(), lead: leadId, title: clip(title, 160) });
   return "https://seoseason.com/m/" + name;
 }
 function payLine(cfg: Json): string {
