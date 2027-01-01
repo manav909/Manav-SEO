@@ -1,0 +1,67 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "am_fenrir",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "cinematic",
+ "seed": 51,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "GOOGLE REVIEWS",
+   "lines": [
+    "Do I have to",
+    "reply to every",
+    "*Google review?*"
+   ],
+   "n": "Do I have to reply to every Google review? No. But Google's guide says you should."
+  },
+  {
+   "f": "stat",
+   "pal": "navy",
+   "number": "65%",
+   "label": "of consumers are more likely to choose a business that responds to reviews",
+   "context": "Google's own guide, citing the 2025 SOCi Consumer Behavior Index. Read Jan 1, 2027",
+   "n": "Google's own guide says sixty five percent of consumers are more likely to choose a business that responds to reviews."
+  },
+  {
+   "f": "steps",
+   "pal": "paper",
+   "title": "How to reply",
+   "items": [
+    "Find the review on your Business Profile",
+    "Select Reply next to it",
+    "Write a short reply, then select Reply"
+   ],
+   "n": "Good and bad, both matter. Find the review, select Reply, write a short answer, and publish it."
+  },
+  {
+   "f": "poster",
+   "pal": "sky",
+   "kicker": "GOOGLE'S GUIDE ALSO SAYS",
+   "lines": [
+    "A review QR code",
+    "*on your receipts*"
+   ],
+   "n": "Google's guide also suggests a review QR code on receipts or your window."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Want a second pair of eyes?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Want a real person to look at your profile? Get a free check. Follow for more Google fixes."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "DO I HAVE TO REPLY",
+   "TO EVERY GOOGLE REVIEW?"
+  ],
+  "sub": "What Google's own guide says",
+  "pal": "coral"
+ }
+}
