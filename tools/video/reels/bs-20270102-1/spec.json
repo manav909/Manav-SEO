@@ -1,0 +1,67 @@
+{
+ "brand": "brand_businesssanta",
+ "series": "fix",
+ "voice": "af_bella",
+ "lang": "en-us",
+ "speed": 1.08,
+ "beat": "lofi",
+ "seed": 52,
+ "scenes": [
+  {
+   "f": "poster",
+   "pal": "paper",
+   "kicker": "GOOGLE PROFILE",
+   "lines": [
+    "Can customers",
+    "text you",
+    "*from Google?*"
+   ],
+   "n": "Can customers text you right from Google? Yes. Add a chat button."
+  },
+  {
+   "f": "stat",
+   "pal": "navy",
+   "number": "3",
+   "label": "chat options Google lets you add: text message, WhatsApp or Messenger",
+   "context": "Google Business Profile Help, Chat with customers. Read Jan 2, 2027",
+   "n": "Google's help page lists three: text message, WhatsApp, or Facebook Messenger."
+  },
+  {
+   "f": "steps",
+   "pal": "sky",
+   "title": "How to add it",
+   "items": [
+    "Edit profile, then Contact",
+    "Select Edit next to Chat",
+    "Pick one, add your number or link, Save"
+   ],
+   "n": "Select Edit profile, Contact, then Edit next to Chat. Pick one, add your number or link, and save."
+  },
+  {
+   "f": "poster",
+   "pal": "coral",
+   "kicker": "GOOD TO KNOW",
+   "lines": [
+    "Select",
+    "*regions only*"
+   ],
+   "n": "Google says chat is only in select regions, so you may not see it yet."
+  },
+  {
+   "f": "cta",
+   "pal": "yellow",
+   "headline": "Want a second pair of eyes?",
+   "offer": "Free Google profile check",
+   "url": "businesssanta.com",
+   "n": "Want a real person to check yours? Get a free check. Follow for more Google fixes."
+  }
+ ],
+ "cover": {
+  "lines": [
+   "CAN CUSTOMERS TEXT YOU",
+   "FROM GOOGLE?"
+  ],
+  "sub": "Add a chat button: Google's steps",
+  "pal": "paper"
+ }
+}
